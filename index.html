@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v381';
+const APP_BUILD = 'v382';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -8960,7 +8960,7 @@ function viewAdmin(){
       <button type="button" class="btn act-tool sm" data-act="adm-reload" ${(a.loading||a.archLoading)?'disabled':''} style="flex:none;width:auto"
         title="تحديث الطلبات من السيرفر من غير ما تطلع من الشاشة" aria-label="تحديث الطلبات">${ico("refresh")}${(a.loading||a.archLoading)?'بيحدّث…':'تحديث الطلبات'}</button>
       </div>
-      <div class="note" style="margin-top:8px">اضغط اسم العميل عشان تركّز عليه وتشوف طلباته بس، واضغطه تاني ترجع القايمة كلها، واضغط رقم الطلب يفتحلك كارته الكامل بكل وظائفه.</div>
+      <div class="note" style="margin-top:8px">اضغط اسم العميل عشان تفتح طلباته وباقي العملاء يفضلوا ظاهرين، واضغطه تاني يتقفل، واضغط رقم الطلب يفتحلك كارته الكامل بكل وظائفه.</div>
       <div class="ad-legend"><span><i class="g"></i>جاهز</span><span><i class="a"></i>تحت التنفيذ</span><span><i class="r"></i>لسه ما بدأش</span></div>
       ${!lst.length
         ? `<div class="empty"><span class="em">${ico("clip","xl")}</span><p>مفيش طلبات نشطة لسه.</p></div>`
@@ -9245,10 +9245,9 @@ function viewAdmin(){
     groups[key].push(o);
   });
 
-  // وضع التركيز: ضغطة اسم العميل بتخفي باقي العملاء ويفضّل هو بطلباته بس،
-  // وضغطة تانية على نفس الاسم بترجع القايمة كلها (groupOpen بتفضى فوق).
-  const _focusName = Object.keys(gOpen)[0] || null;
-  const _visibleNames = _focusName ? order.filter(n=>n===_focusName) : order;
+  // v382: فتح جروب عميل مبيخفيش باقي العملاء — القايمة كلها بتفضل ظاهرة زي الأول،
+  // وجروب واحد بس مفتوح في نفس الوقت (عشان الرسمة متتقلش).
+  const _visibleNames = order;
 
   // كل كارت عميل بيتبني لوحده وبيتخزّن بمفتاحه — عشان الرسمة الجاية تقدر
   // تحدّث الكارت اللي اتغيّر بس بدل ما تستبدل الشاشة كلها.
