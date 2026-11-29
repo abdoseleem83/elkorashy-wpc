@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v382';
+const APP_BUILD = 'v383';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4132,6 +4132,7 @@ function renderNow(){
   _lastRenderedHTML = state.tab === 'admin' ? html : null;
   _lastAdminShell = state.tab === 'admin' ? _adminShell : null;
   _lastAdminCards = state.tab === 'admin' ? _adminCards : null;
+  if(state.tab === 'admin') applyAdmFilter_();   // v383: الفلتر يفضل شغّال بعد كل رسمة (بحث الطلبات والأرشيف)
 
   restoreFocus_(snap);
   // لو الصفحة قصرت فجأة المتصفح بيقفز لفوق — بنرجّع المكان زي ما كان
@@ -8924,15 +8925,21 @@ function viewAdmin(){
           <button class="btn brand" data-act="adm-toggle-archive" style="width:100%;margin-top:10px;padding:10px 12px;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px">${ico("undo")} إخفاء الأرشيف والرجوع للطلبات</button>
         </div>
         <div class="note" style="margin-top:8px">أي طلب يتأرشف من دلوقتي بينمسح نهائي بعد ٣٠ يوم من أرشفته. الأرشيف القديم (من قبل التحديث ده) بيفضل موجود لحد ما تمسحه يدوي.</div>
+        <div style="display:flex;gap:7px;align-items:center;margin-top:8px">
+          <input type="search" id="admQA" class="ad-q" placeholder="ابحث باسم العميل أو رقم الطلب…" value="${esc(_admQA)}" autocomplete="off" style="flex:1;min-width:0">
+        </div>
         <div style="display:flex;gap:7px;margin-top:8px">
           <button class="btn act-tool sm" data-act="adm-reload-arch" ${a.archLoading?'disabled':''}>${ico("refresh")}${a.archLoading?'بيحدّث…':'تحديث الأرشيف'}</button>
           <button class="btn act-del sm" data-act="adm-clear-delivered">${ico("trash")}حذف المؤرشف</button>
         </div>
+        <div data-archwrap="1">
         ${a.archLoading && !(a.archRows||[]).length
           ? `<div class="empty" style="margin-top:10px"><span class="em">${ico("clock","xl")}</span><p>جارٍ تحميل الأرشيف…</p></div>`
           : !(a.archRows||[]).length
             ? `<div class="empty" style="margin-top:10px"><span class="em">${ico("clip","xl")}</span><p>مفيش طلبات مؤرشفة.</p></div>`
             : `<div style="margin-top:10px">${groupsHtml_(a.archRows, true)}</div>`}
+        <div class="note" data-arch-none hidden style="margin-top:10px">${ico("search")} مفيش عميل ولا طلب بالبحث ده.</div>
+        </div>
       </div>`:''}
     </div>${srvBuildNote_()}`;
 
@@ -8956,7 +8963,7 @@ function viewAdmin(){
         <button class="btn act-tool sm" data-act="adm-archive-delivered-all" ${a.archBusy?'disabled':''}>${ico("archive")}${a.archBusy?'جارٍ الأرشفة…':'أرشفتهم كلهم'}</button>
       </div>`:''}
       <div style="display:flex;gap:7px;align-items:center">
-      <input type="search" id="admQ" class="ad-q" placeholder="اكتب اسم العميل…" value="${esc(_admQ)}" autocomplete="off" style="flex:1;min-width:0">
+      <input type="search" id="admQ" class="ad-q" placeholder="اكتب اسم العميل أو رقم الطلب…" value="${esc(_admQ)}" autocomplete="off" style="flex:1;min-width:0">
       <button type="button" class="btn act-tool sm" data-act="adm-reload" ${(a.loading||a.archLoading)?'disabled':''} style="flex:none;width:auto"
         title="تحديث الطلبات من السيرفر من غير ما تطلع من الشاشة" aria-label="تحديث الطلبات">${ico("refresh")}${(a.loading||a.archLoading)?'بيحدّث…':'تحديث الطلبات'}</button>
       </div>
@@ -9262,7 +9269,9 @@ function viewAdmin(){
     // باليت A3 المعتمدة: صبغات شبه بيضاء للكارت + أفاتار مشبع مطابق، ثابتة
     // لكل عميل من هاش اسمه (بدل عجلة الألوان اللي كانت بتطلع درجات طينية).
     const _pal = _CUST_PALETTE_[[...String(name)].reduce((h,c)=>(h*31+c.charCodeAt(0)),0) % _CUST_PALETTE_.length];
-    const كارت = `<div class="ord grpa" data-grp="${esc(name)}" style="padding:0;overflow:hidden;--av:${_pal[1]};--cardtint:${_pal[0]}">
+    // v383: أرقام طلبات العميل في الداتا-أتريبوت عشان البحث يلاقي العميل برقم الطلب
+    const _onums = orders.map(o=>{const n=String(o.displayNo||'').trim();const e=Number(o.editCount)||0;return [n,(n&&e)?(n+'/'+e):''].join(' ');}).join(' ');
+    const كارت = `<div class="ord grpa" data-grp="${esc(name)}" data-onums="${esc(_onums)}" style="padding:0;overflow:hidden;--av:${_pal[1]};--cardtint:${_pal[0]}">
       <div class="grp-hd" data-act="adm-toggle-group" data-name="${esc(name)}"${scopeAttr} data-ini="${esc(_ini)}" style="--av:${_pal[1]}">
         <span style="flex:1;min-width:0">
           <b class="grp-nm" style="font-size:14.5px">${esc(name)}</b>
@@ -12807,13 +12816,32 @@ document.addEventListener('click',e=>{ const b=e.target.closest && e.target.clos
 
 /* ===== بحث العملاء في شاشة المصنع (v238) ===== */
 let _admQ = '';
+let _admQA = '';   // v383: بحث الأرشيف — باسم العميل أو رقم الطلب
 function applyAdmFilter_(){
   const q = ordNorm_(_admQ);
-  document.querySelectorAll('.ord[data-grp]').forEach(c=>{ c.hidden = !!q && !ordNorm_(c.dataset.grp).includes(q); });
+  // v383: البحث بقى بالاسم أو برقم الطلب، وبقى لكل قايمة خانتها: الطلبات النشطة
+  // ليها admQ، والأرشيف ليه admQA. اللي جوّه الأرشيف بيتفلتر ببحث الأرشيف.
+  const qA = ordNorm_(_admQA);
+  document.querySelectorAll('.ord[data-grp]').forEach(c=>{
+    const inArch = !!(c.closest && c.closest('[data-archwrap]'));
+    const qq = inArch ? qA : q;
+    const hay = ordNorm_(String(c.dataset.grp||'') + ' ' + String(c.dataset.onums||''));
+    c.hidden = !!qq && !hay.includes(qq);
+  });
   // v290: كروت العملاء اتبدلت بتايلات cust-tile277 — الفلتر كان بيدوّر في الكروت
   // القديمة فقط، فالبحث كان «مش شغّال». التايلات والتفصيلة المفتوحة بتتفلتر بالاسم.
   document.querySelectorAll('.cust-tile277[data-name]').forEach(c=>{ c.hidden = !!q && !ordNorm_(c.dataset.name).includes(q); });
   document.querySelectorAll('[data-customer-detail277]').forEach(c=>{ c.hidden = !!q && !ordNorm_(c.dataset.customerDetail277).includes(q); });
+  // v383: «مفيش نتايج» في الأرشيف لما البحث ما يطابقش أي عميل
+  const aw = document.querySelector('[data-archwrap]');
+  if(aw){
+    const note = aw.querySelector('[data-arch-none]');
+    if(note){
+      const all = aw.querySelectorAll('.ord[data-grp]');
+      let shown = 0; all.forEach(c=>{ if(!c.hidden) shown++; });
+      note.hidden = !(qA && all.length && !shown);
+    }
+  }
 }
 document.addEventListener('input',e=>{ if(e.target && e.target.id==='admQ'){ _admQ=e.target.value;
   // البحث بيلغي وضع التركيز: لو عميل مركّز عليه والمستخدم كتب حاجة، نرجّع
@@ -12821,6 +12849,7 @@ document.addEventListener('input',e=>{ if(e.target && e.target.id==='admQ'){ _ad
   // renderNow متزامنة عشان الفلتر يتطبّق على الكروت الجديدة مش القديمة.
   if(_admQ && Object.keys(state.admin.groupOpen).length){ state.admin.groupOpen={}; renderNow(); }
   applyAdmFilter_(); } });
+document.addEventListener('input',e=>{ if(e.target && e.target.id==='admQA'){ _admQA=e.target.value; applyAdmFilter_(); } });   // v383: بحث الأرشيف
 
 /* ===== استرجاع الطلبات على جهاز جديد برقم الموبايل (v241) ===== */
 function phoneKey_(){ const p = toLatinDigits_(state.profile.phone||'').replace(/[\s+\-]/g,'').replace(/^(00)?20/,''); return phoneOk(p) ? p.replace(/^0/,'') : ''; }
