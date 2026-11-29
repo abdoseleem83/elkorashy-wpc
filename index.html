@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v383';
+const APP_BUILD = 'v384';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -11563,6 +11563,40 @@ function sortSizeKeys_(keys){
   }).map(x=>x.k);
 }
 
+// v384: البند المتكرر — لو سطرين متطابقين تمامًا (نفس الكود والمقاس والحلق والبرور
+// ونفس الرسمة) بيتجمعوا في سطر واحد بكمية واحدة في ورقة الأوردر والـPDF وصورة
+// الطلب. أي فرق حقيقي في أي خانة مطبوعة بيمنع الدمج.
+// الرسمة المعتمدة من الكتالوج بتتطبع من الكتالوج نفسه، وكل بند بياخد معرّف ملف
+// جديد حتى لو نفس الرسمة — وده كان سبب إن السطور مكانتش بتتجمع. الرسمة المرفوعة
+// (أو بند قديم) بنقارن صورتها بالبايت، فبندين برسمتين مختلفتين مايتجمعوش أبدًا.
+function docArtKey_(it,field){
+  const r=String((it&&it[field])||''); if(!r)return '';
+  const flow=flowMeta_(it);
+  if(flow&&flow.source&&flow.source!=='custom')return 'F|'+(flow.pattern||flow.source);
+  if(/^data:image\//i.test(r))return r;
+  const t=_printOriginalThumbs.get(r);
+  return t?('T'+t):('R'+r);
+}
+function docItemKey_(it){
+  const skip={qty:1,produced:1,id:1,lineId:1,received:1,rowN:1,avail:1};
+  const parts=[];
+  Object.keys(it||{}).sort().forEach(k=>{
+    if(skip[k]||k.charAt(0)==='_')return;
+    if(k==='printArt'||k==='engraveArt'){parts.push(k+'='+docArtKey_(it,k));return;}
+    const v=it[k];
+    parts.push(k+'='+(v===null||v===undefined?'':String(v)));
+  });
+  return parts.join('\u0001');
+}
+function docMergeItems_(items){
+  const out=[],idx=new Map();
+  (items||[]).forEach(it=>{
+    const k=docItemKey_(it),at=idx.get(k);
+    if(at===undefined){idx.set(k,out.length);out.push(Object.assign({},it));}
+    else out[at].qty=(Number(out[at].qty)||0)+(Number(it.qty)||0);
+  });
+  return out;
+}
 function docRows(o, priced, showFrameHCol, eco){
   // v375: صفوف «تدعيم خشب» مش بتتعرض في ورقة الأوردر/الـPDF (البند لسه في الطلب).
   const items=(o.items||[]).filter(it=>!woodServiceLine_(it));
@@ -11889,6 +11923,8 @@ function docHTMLraw352_(o,mode,priced,eco){
   // للمصنع مالهاش دعوة بيه: هي ورقة شغل، والمصنع بيقرا القص من المقاس نفسه.
   // الإجمالي المكتوب تحت مابيتغيّرش — هو إجمالي الطلب زي ما هو متسجّل.
   o = isQuote ? withCutLines_(o) : withoutCutLines_(o);
+  // v384: نفس البند المتكرر يظهر سطر واحد بكمية مجمّعة
+  o = Object.assign({}, o, { items: docMergeItems_(o.items||[]) });
   if(priced===undefined) priced = pricesVisible();
   // عمود "ارتفاع الحلق" شرطي — بيظهر بس لو صنف باب واحد على الأقل في الطلب ده متسجّل له ارتفاع حلق فعلي
   const showFrameHCol = (o.items||[]).some(it=>it.kind==='door' && it.frame && it.frameHeight);
