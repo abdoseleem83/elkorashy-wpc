@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v380';
+const APP_BUILD = 'v381';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12491,11 +12491,74 @@ function flowShowImageShare_(blob,filename,title){
  if(action==='send'){button.disabled=true;try{await navigator.share({files:[file],title:title||filename});status.textContent='كمّل الإرسال من التطبيق اللي اخترته.';}catch(err){if(err&&err.name==='AbortError')status.textContent='الصورة لسه جاهزة، تقدر تحاول تاني أو تحفظها.';else status.textContent='المشاركة المباشرة ما كملتش. جرّب تاني، أو احفظ الصورة وأرفقها يدويًا في واتساب.';}finally{button.disabled=false;}}
  });dialog.addEventListener('cancel',ev=>{ev.preventDefault();flowCloseImageShare_();});document.body.appendChild(dialog);if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');return current;
 }
+/* v381: صورة الطلب بتتقسّم لصفحات A4 بنفس تقسيم الـ PDF حرفيًا (نفس الفواصل
+   ونفس تكرار رأس الطلب ورأس الجدول) — بنشغّل مسار التقسيم مع مُسجّل صفحات بدل
+   jsPDF، وبعدها نركّب كل صفحة كصورة مستقلة. الصورة الواحدة الطويلة كانت
+   بتتطبع «تصغير للملاءمة» على ورقة واحدة فتطلع خطوطها صغيرة جدًا؛ كل صفحة
+   هنا بتملى ورقة A4 بحجم مقروء. */
+async function docOrderPageImages381_(canvas){
+  const pages=[];
+  function PdfRec(){pages.push([]);}
+  PdfRec.prototype.addPage=function(){pages.push([]);};
+  PdfRec.prototype.addImage=function(d,f,x,y,w,h){pages[pages.length-1].push({d,x,y,w,h});};
+  PdfRec.prototype.setFontSize=function(){};PdfRec.prototype.setTextColor=function(){};
+  PdfRec.prototype.text=function(){};
+  PdfRec.prototype.output=function(){return new Blob(['']);};PdfRec.prototype.save=function(){};
+  const prevJspdf=window.jspdf;window.jspdf={jsPDF:PdfRec};
+  try{await canvasToDocPdf_(canvas,'pages.pdf',{share:false});}
+  finally{window.jspdf=prevJspdf;}
+  if(!pages.length||!pages[0].length)throw new Error('تعذّر تقسيم صورة الطلب لصفحات');
+  const ppm=canvas.width/210,PH=297,out=[];
+  const loadIm=d=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('تعذّر تركيب صفحة من صورة الطلب'));im.src=d;});
+  for(let i=0;i<pages.length;i++){
+    const c=document.createElement('canvas');c.width=canvas.width;c.height=Math.round(PH*ppm);
+    const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    for(const pc of pages[i]){const im=await loadIm(pc.d);ctx.drawImage(im,pc.x*ppm,pc.y*ppm,pc.w*ppm,pc.h*ppm);}
+    if(pages.length>1){ctx.fillStyle='rgb(120,130,145)';ctx.font=Math.max(10,Math.round(2.82*ppm))+'px Arial';ctx.textAlign='center';ctx.fillText(String(i+1)+' / '+pages.length,canvas.width/2,(PH-2.5)*ppm);}
+    out.push(c);
+    if(i%2===1)await yield_(0);
+  }
+  return out;
+}
+function flowShowImageSharePages381_(blobs,base,title){
+ const files=blobs.map((b,i)=>new File([b],base+'_صفحة_'+(i+1)+'.png',{type:'image/png'}));
+ let native=false;try{native=!!(navigator.share&&navigator.canShare&&navigator.canShare({files}));}catch(e){}
+ const old=document.getElementById('flowImgPages381');if(old)old.remove();
+ const urls=blobs.map(b=>URL.createObjectURL(b));
+ const dialog=document.createElement('dialog');dialog.id='flowImgPages381';dialog.className='flow-image-share';dialog.dir='rtl';dialog.setAttribute('aria-label','إرسال صور الطلب');
+ dialog.innerHTML='<div class="flow-image-toolbar"><b>صور الطلب جاهزة — '+blobs.length+' صفحات A4</b><button type="button" class="btn ghost" data-pages381="close" aria-label="إغلاق">إغلاق</button></div>'
+  +'<div class="flow-image-preview">'+urls.map((u,i)=>'<img src="'+u+'" alt="صفحة '+(i+1)+' من صورة الطلب" style="display:block;width:100%;margin-bottom:8px">').join('')+'</div>'
+  +'<div class="flow-image-footer"><p class="flow-image-status" role="status"></p><div class="btnrow"><button type="button" class="btn brand" data-pages381="send">إرسال '+blobs.length+' صور</button><button type="button" class="btn ghost" data-pages381="save">حفظ الصور</button></div></div>';
+ const status=dialog.querySelector('[role="status"]');
+ status.textContent=native?'كل صفحة صورة A4 مستقلة — ابعتهم كلهم للمصنع.':'احفظ الصور وابعتها من المعرض أو الملفات في واتساب.';
+ dialog.querySelector('[data-pages381="send"]').hidden=!native;
+ const cleanup=()=>{urls.forEach(u=>URL.revokeObjectURL(u));dialog.remove();};
+ dialog.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-pages381]');if(!btn)return;const a=btn.dataset.pages381;
+  if(a==='close'){try{dialog.close();}catch(e){}cleanup();return;}
+  if(a==='save'){for(let i=0;i<files.length;i++){downloadBlob(blobs[i],files[i].name);await new Promise(r=>setTimeout(r,350));}status.textContent='اتحفظت '+blobs.length+' صور على الجهاز.';return;}
+  if(a==='send'){btn.disabled=true;try{await navigator.share({files,title:title||base});status.textContent='كمّل الإرسال من التطبيق اللي اخترته.';}catch(err){status.textContent=(err&&err.name==='AbortError')?'الصور لسه جاهزة، تقدر تحاول تاني.':'المشاركة المباشرة ما كملتش. احفظ الصور وابعتها يدويًا في واتساب.';}finally{btn.disabled=false;}}
+ });
+ dialog.addEventListener('cancel',ev=>{ev.preventDefault();try{dialog.close();}catch(e){}cleanup();});
+ document.body.appendChild(dialog);if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
+}
 async function shareOrderImage(o){
  if(!await needLibs_('html2canvas'))return;
  if(!o.displayNo&&APPS_SCRIPT_URL){busy(true,'جارٍ تأكيد رقم الطلب…');try{await Promise.race([verifyOrderArrived_(o,3),new Promise(r=>setTimeout(r,15000))]);}catch(e){}finally{busy(false);}}
  busy(true,'جارٍ تجهيز صورة الطلب…');
- try{await preparePrintDocument_(o);const {canvas}=await renderPaper_(docHTML(o,'order'),{scale:3,imageQuality:true});const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png',0.95));const number=String(orderNoText_(o)).replace(/[\\/:*?"<>|]/g,'-');flowShowImageShare_(blob,'طلب_'+number+'.png','طلب أوردر '+orderNoText_(o));}
+ try{
+  await preparePrintDocument_(o);
+  const {canvas}=await renderPaper_(docHTML(o,'order'),{scale:3,imageQuality:true});
+  const number=String(orderNoText_(o)).replace(/[\\/:*?"<>|]/g,'-');
+  const pages=await docOrderPageImages381_(canvas);
+  if(pages.length===1){
+   const blob=await new Promise(resolve=>pages[0].toBlob(resolve,'image/png',0.95));
+   flowShowImageShare_(blob,'طلب_'+number+'.png','طلب أوردر '+orderNoText_(o));
+  }else{
+   const blobs=[];
+   for(let i=0;i<pages.length;i++)blobs.push(await new Promise(r=>pages[i].toBlob(r,'image/png',0.95)));
+   flowShowImageSharePages381_(blobs,'طلب_'+number,'طلب أوردر '+orderNoText_(o));
+  }
+ }
  catch(err){toast('تعذّر تجهيز صورة الطلب: '+(err&&err.message||''),7000);}finally{busy(false);}
 }
 async function shareAdminOrderImageWith_(o,items){return shareOrderImage(buildAdminDocOrder_(o,items));}
