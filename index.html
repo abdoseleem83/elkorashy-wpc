@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v398';
+const APP_BUILD = 'v399';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -11807,8 +11807,8 @@ function docCounts387_(o){
 function docCountsHTML387_(o,eco){
   const c=docCounts387_(o);
   const F="font-family:Arial,'Helvetica Neue',sans-serif;";
-  const line=(l,v)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;justify-content:space-between;align-items:baseline;padding:0 7px;border-top:1.5px solid #2E3A48;font-size:12px;line-height:1.2;font-weight:900;color:#000;-webkit-text-stroke:.5px currentColor;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="white-space:nowrap;letter-spacing:-.2px">${l}</span><b style="font-size:13.5px;font-weight:900;color:#000">${z?'—':v}</b></div>`;};
-  const box=(title,total,lines,g)=>`<div class="keep-blk" style="${F}display:flex;flex-direction:column;height:100%;box-sizing:border-box;border:1.5px solid ${eco?'#9AA7B5':g.bd||'#9AA7B5'};border-radius:8px;overflow:hidden;background:#fff;color:#000;break-inside:avoid;-webkit-text-stroke:.5px currentColor"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:2px 8px;background:${eco?'#F3F6FA':g.hb};color:#000;font-weight:900"><span style="font-size:13px;line-height:1.2">${title}</span><span style="font-size:18px;line-height:1.2">${total}</span></div><div style="flex:1">${lines}</div></div>`;
+  const line=(l,v)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;justify-content:space-between;align-items:baseline;padding:0 7px;border-top:1.5px solid #2E3A48;font-size:12px;line-height:1.2;font-weight:900;color:#000;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="white-space:nowrap">${l}</span><b style="font-size:13.5px;font-weight:900;color:#000">${z?'—':v}</b></div>`;};
+  const box=(title,total,lines,g)=>`<div class="keep-blk" style="${F}display:flex;flex-direction:column;height:100%;box-sizing:border-box;border:1.5px solid ${eco?'#9AA7B5':g.bd||'#9AA7B5'};border-radius:8px;overflow:hidden;background:#fff;color:#000;break-inside:avoid"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:2px 8px;background:${eco?'#F3F6FA':g.hb};color:#000;font-weight:900"><span style="font-size:13px;line-height:1.2">${title}</span><span style="font-size:18px;line-height:1.2">${total}</span></div><div style="flex:1">${lines}</div></div>`;
   const anyBoth=Object.values(c.cats).some(d=>d.both);
   const anySp=true;
   const dl=d=>{d=d||{s:0,p:0,h:0,both:0};return line('ستاندرد',d.s)+line('طباعة',d.p)+line('حفر',d.h)+(anyBoth?line('حفر وطباعة',d.both):'')+(anySp?line('مقاس خاص',d.sp||0):'');};
@@ -11819,7 +11819,7 @@ function docCountsHTML387_(o,eco){
     if(c.special)boxes.push(box('مقاس خاص',c.special,dl(c.cats.special),sizeGroupColor_('مقاس خاص')));
   }
   const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,null],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F3F6FA',tx:'#14243A',bd:'#9AA7B5'})));
-  const tot=c.hasDoors?`<div style="${F}margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;padding:2px 12px;border-radius:8px;${eco?'background:#fff;color:#0A1F44;border:2px solid #0A1F44':'background:#002050;color:#fff'};font-weight:900;-webkit-text-stroke:.5px currentColor"><span style="font-size:14px">إجمالي الأبواب</span><span style="font-size:20px">${c.total}</span></div>`:'';
+  const tot=c.hasDoors?`<div style="${F}margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;padding:2px 12px;border-radius:8px;${eco?'background:#fff;color:#0A1F44;border:2px solid #0A1F44':'background:#002050;color:#fff'};font-weight:900"><span style="font-size:14px">إجمالي الأبواب</span><span style="font-size:20px">${c.total}</span></div>`:'';
   return `<div data-order-counts="1" style="margin-top:6px"><div style="font-size:10px;color:#526171;margin-bottom:2px;line-height:1.2">ملخص الأعداد؛ المقاسات والأعداد بالجدول هي المعتمدة.</div><div style="display:grid;grid-template-columns:repeat(${boxes.length<=4?Math.max(1,boxes.length):Math.min(6,Math.ceil(boxes.length/2))},minmax(0,1fr));grid-auto-rows:1fr;gap:3px;align-items:stretch">${boxes.join('')}</div>${tot}</div>`;
 }
 function docTotalsHTML(o,eco){
