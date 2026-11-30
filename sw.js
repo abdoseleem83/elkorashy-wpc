@@ -1,8 +1,8 @@
 /* App assets only. Orders, accounts, artwork and server requests never enter this cache. */
-const SHELL_CACHE='wpc-shell-v398';
-const RES_CACHE='wpc-resources-v398';
+const SHELL_CACHE='wpc-shell-v399';
+const RES_CACHE='wpc-resources-v399';
 const CORE=['./index.html','./offline.html','./manifest.json','./img/logo.png','./img/mark.png','./html2canvas.js','./jspdf.js','./exceljs.js','./data-images.js',...['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'].map(c=>'./img/doors/'+c+'.jpg')];
-/* v398: فحص سلامة index.html قبل التخزين أو العرض — بعد ما نسخة مكسورة اتخزّنت
+/* v399: فحص سلامة index.html قبل التخزين أو العرض — بعد ما نسخة مكسورة اتخزّنت
    عند مستخدم وهنّجت التطبيق. الصفحة السليمة: HTML كامل بينتهي بـ </html>،
    فيه تعريف APP_BUILD مرة واحدة بالظبط، وحجمه أقل من سقف معقول. */
 const HTML_MAX_BYTES=1600000;
@@ -25,7 +25,7 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
 if(r.mode==='navigate'){event.respondWith((async()=>{const c=await caches.open(SHELL_CACHE);
   // v287: طلب المستخدم — قفل وفتح يجيب آخر نسخة على طول. بنجرب الشبكة الأول بسقف
   // 1.5 ثانية؛ لو النت فصل أو بطيء بنرجع للنسخة المحفوظة فورًا ونحدّثها في الخلفية.
-  // v398: أي نسخة مش سليمة (مخزّنة أو من الشبكة) مبتتخزنش ومبتتعرضش.
+  // v399: أي نسخة مش سليمة (مخزّنة أو من الشبكة) مبتتخزنش ومبتتعرضش.
   let cached=await c.match('./index.html');
   if(cached&&!(await saneHtml_(cached))){await c.delete('./index.html');cached=null;}
   const keep=async n=>{if(await saneHtml_(n))await c.put('./index.html',n.clone());};
