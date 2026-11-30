@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v397';
+const APP_BUILD = 'v398';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12069,6 +12069,36 @@ function docHTMLraw352_(o,mode,priced,eco){
 }
 
 let _pdfDocBusy_=false;
+
+/* v398: ضغط تلقائي لورقة الأوردر الكبيرة — الأوردر الطويل ميفضلش يطلع صفحتين.
+   بنجرّب معاملات تصغير متدرجة على كل قيم الـpx (خطوط/حشوات/مسافات) لحد ما الورقة
+   تدخل صفحة واحدة، بحد أدنى للخط عشان القراءة (9px للنصوص، 8px للتلميحات الصغيرة).
+   لو ولا معامل كفى، بنستخدم أصغر معامل — والصفحة التانية بتبقى فيها بلوكات كاملة
+   (الملخص/الإجمالي/الملاحظات) مش بقايا سطرين. */
+function scaleDocPx_(html,f){
+  const urls=[];
+  html=html.replace(/url\((?:[^()]*)\)/g,m=>{urls.push(m);return '\u0003'+(urls.length-1)+'\u0004';});
+  html=html.replace(/-webkit-text-stroke:\s*([\d.]+)px/g,(m,v)=>'-webkit-text-stroke:'+v+'\u0001');
+  html=html.replace(/font-size:\s*([\d.]+)px/g,(m,v)=>{const o=+v,fl=o>=10?9:8;return 'font-size:'+Math.max(fl,+(o*f).toFixed(2))+'\u0002';});
+  html=html.replace(/([\d.]+)px/g,(m,v)=>{const n=+v*f;return (n<1?1:+n.toFixed(2))+'px';});
+  html=html.replace(/\u0001/g,'px').replace(/\u0002/g,'px');
+  html=html.replace(/\u0003(\d+)\u0004/g,(m,i)=>urls[+i]);
+  return html;
+}
+const AUTOFIT_LEVELS_=[0.94,0.88,0.82,0.76,0.72,0.68,0.64];
+async function autoFitDocHtml_(html){
+  const paper=document.getElementById('paper');
+  if(!paper)return html;
+  const measure=async h=>{paper.innerHTML=h;await yield_(40);const el=paper.firstElementChild;if(!el)return {h:0,cap:1};return {h:el.offsetHeight,cap:Math.floor((el.offsetWidth||794)*292/210)};};
+  let m=await measure(html);
+  if(m.h<=m.cap)return html;
+  for(const f of AUTOFIT_LEVELS_){
+    const h2=scaleDocPx_(html,f);
+    m=await measure(h2);
+    if(m.h<=m.cap)return h2;
+  }
+  return scaleDocPx_(html,AUTOFIT_LEVELS_[AUTOFIT_LEVELS_.length-1]);
+}
 async function makeDoc(o,mode,priced,eco){
   if(!o.items || !o.items.length){toast('مفيش أصناف');return;}
   if(_pdfDocBusy_){toast('تجهيز PDF شغّال بالفعل، انتظر النتيجة');return;}
@@ -12078,7 +12108,9 @@ async function makeDoc(o,mode,priced,eco){
     busy(true,'٢ / ٤ · تجهيز صور ومرفقات الطلب…');
     await waitExportResource_(preparePrintDocument_(o,eco?{skipArt:true}:undefined),90000,'انتهت مهلة تجهيز المرفقات؛ الطلب والصور الأصلية محفوظين');
     busy(true,'٣ / ٤ · رسم صفحات الطلب…');await yield_(0);
-    const {canvas}=await renderPaper_(docHTML(o,mode,priced,eco));
+    let docHtmlFinal_=docHTML(o,mode,priced,eco);
+    if(mode==='order')docHtmlFinal_=await autoFitDocHtml_(docHtmlFinal_);
+    const {canvas}=await renderPaper_(docHtmlFinal_);
     busy(true,'٤ / ٤ · تجهيز ملف PDF…');await yield_(0);
     await canvasToPdf_(canvas,(mode==='quote'?'عرض_سعر_':'طلب_')+orderNoText_(o).replace('/','-')+(priced?'_بالسعر':'')+(eco?'_للطباعة':'')+'.pdf');
   }catch(err){toast('تعذّر تجهيز الـ PDF: '+(err&&err.message?err.message:err),7000);}
