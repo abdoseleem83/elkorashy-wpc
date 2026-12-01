@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v402';
+const APP_BUILD = 'v403';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -11799,7 +11799,7 @@ function docCounts387_(o){
   const lenLbl=cm=>cm>0?('عود '+(+(cm/100).toFixed(3))+' م'):'عود (بدون طول)';
   const brorCode_=it=>(doorCode_(it.code||'')||String(it.code||'')||((/A0?\d+/i.exec(it.title||'')||[''])[0])||'').trim();
   const brorList=grp(sb,it=>rodLen(it)+'|'+brorCode_(it),q).map(([k,v])=>{const i=k.indexOf('|');return [+k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>(b[0]-a[0])||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([len,code,v])=>[(code?code+' · ':'')+lenLbl(len),v]);
-  const frameList=grp(sa,it=>(it.isSet||String(it.unit||'')==='set')?-1:rodLen(it),it=>(it.isSet||String(it.unit||'')==='set')?q(it)*RODS_PER_SET:q(it)).sort((a,b)=>b[0]-a[0]).map(([k,v])=>[k===-1?'طقم حلق (أعواد)':lenLbl(k),v]);
+  const frameList=grp(sa,it=>((it.isSet||String(it.unit||'')==='set')?-1:rodLen(it))+'|'+brorCode_(it),it=>(it.isSet||String(it.unit||'')==='set')?q(it)*RODS_PER_SET:q(it)).map(([k,v])=>{const i=k.indexOf('|');return [+k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>(b[0]-a[0])||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([len,code,v])=>[(code?code+' · ':'')+(len===-1?'طقم حلق (أعواد)':lenLbl(len)),v]);
   const panelList=grp(sp,it=>(doorCode_(it.code||'')||String(it.code||'')||((/A0?\d+/i.exec(it.title||'')||[''])[0])||'—'),q).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
   const accItems=items.filter(it=>!['door','frame','bror','panel','mabra'].includes(it.kind)&&!isCutLine_(it)&&!woodServiceLine_(it)&&q(it)>0);
   const accList=grp(accItems,it=>String(flowDisplayTitle_(it.title||it.titleEn||it.id||'')||it.title||'صنف').trim(),q);
