@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v403';
+const APP_BUILD = 'v404';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -11985,7 +11985,7 @@ function docHTMLraw352_(o,mode,priced,eco){
   const showFrameHCol = (o.items||[]).some(it=>it.kind==='door' && it.frame && it.frameHeight);
   return `
   <div style="position:relative;font-family:Arial,'Helvetica Neue',sans-serif;direction:rtl;background:#fff;padding:14px 32px 4px;color:#14243A;${isQuote?'':'display:flex;flex-direction:column;min-height:1100px;'}">
-    ${!eco?`<div style="position:absolute;inset:0;background:url('${ASSETS.mark}') no-repeat center center;background-size:34% auto;opacity:.06;"></div>`:''}
+    ${!eco?`<div style="position:absolute;inset:0;background:url('${ASSETS.logo}') no-repeat center center;background-size:62% auto;opacity:.07;"></div>`:''}
     <div style="position:relative;${isQuote?'':'display:flex;flex-direction:column;flex:1;'}">
       ${docPageIdentityHTML_(o,mode)}
 
