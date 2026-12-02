@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v404';
+const APP_BUILD = 'v406';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -2597,8 +2597,9 @@ const CUT_SERVICE_CODE_ = 'CUT';
 const SIZE_GROUP_COLORS_={a:{bg:'#E6F0FA',bd:'#9DC0E4',hb:'#DCEAF8',tx:'#1D4E89'},b:{bg:'#E5F4EB',bd:'#8DCBA4',hb:'#D9F0E2',tx:'#1E6B3F'},c:{bg:'#FFF2DA',bd:'#E7C377',hb:'#FCEBC9',tx:'#8A5A00'},x:{bg:'#DCF2F2',bd:'#7FC4C6',hb:'#C8EBEC',tx:'#0D6670'}};
 function sizeGroupColor_(label){
   const t=String(label==null?'':label);
-  if(/مقاس خاص|مقاس الفتحة المعمارية|\d\s*[×x]\s*\d/.test(t)) return SIZE_GROUP_COLORS_.x;
-  const m=/(\d+(?:\.\d+)?)/.exec(t);
+  // v406: المقاس الخاص بياخد لون عرضه زي الستاندرد (80 أزرق، 90 أخضر، 100 برتقالي)؛ لو مفيش عرض واضح بيفضل اللون الخاص
+  const m=/^\s*(?:أبواب\s*)?(?:مقاس\s*)?(\d+(?:\.\d+)?)\s*(?:[×x]|سم)/.exec(t);
+  if(!m) return SIZE_GROUP_COLORS_.x;
   const w=m?Number(m[1]):0;
   return w===70||w===80?SIZE_GROUP_COLORS_.a:w===90?SIZE_GROUP_COLORS_.b:w===100?SIZE_GROUP_COLORS_.c:SIZE_GROUP_COLORS_.x;
 }
@@ -11551,10 +11552,12 @@ function sortSizeKeys_(keys){
   // (عرض/ارتفاع مختلف أو خاص) دايمًا تحت، بغض النظر عن ترتيب اختيار المستخدم.
   const info=k=>{
     const s=String(k).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-    const w=(s.match(/^\s*(?:أبواب مقاس\s*)?(\d+)\s*سم/)||[])[1];
-    const h=(s.match(/ارتفاع\s*(\d+)/)||[])[1];
-    const W=w?parseInt(w):NaN, H=h?parseInt(h):DOOR_STD_HEIGHT;
-    const std=!isNaN(W) && [70,80,90,100].indexOf(W)>=0 && H===DOOR_STD_HEIGHT;
+    // v406: المقاس الخاص بصيغة «90×212.5 سم» (عرض×ارتفاع) بيتفهم برضه، فيترتب بالعرض ثم الارتفاع
+    const wx=s.match(/^\s*(?:أبواب مقاس\s*)?(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)/);
+    const w=wx?wx[1]:(s.match(/^\s*(?:أبواب مقاس\s*)?(\d+)\s*سم/)||[])[1];
+    const h=wx?wx[2]:(s.match(/ارتفاع\s*(\d+(?:\.\d+)?)/)||[])[1];
+    const W=w?parseFloat(w):NaN, H=h?parseFloat(h):DOOR_STD_HEIGHT;
+    const std=!isNaN(W) && [70,80,90,100].indexOf(W)>=0 && H===DOOR_STD_HEIGHT && !/مقاس خاص/.test(s);
     return {std, W:isNaN(W)?1e9:W, H};
   };
   return keys.map((k,i)=>({k,i,v:info(k)})).sort((a,b)=>{
@@ -11800,10 +11803,11 @@ function docCounts387_(o){
   const brorCode_=it=>(doorCode_(it.code||'')||String(it.code||'')||((/A0?\d+/i.exec(it.title||'')||[''])[0])||'').trim();
   const brorList=grp(sb,it=>rodLen(it)+'|'+brorCode_(it),q).map(([k,v])=>{const i=k.indexOf('|');return [+k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>(b[0]-a[0])||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([len,code,v])=>[(code?code+' · ':'')+lenLbl(len),v]);
   const frameList=grp(sa,it=>((it.isSet||String(it.unit||'')==='set')?-1:rodLen(it))+'|'+brorCode_(it),it=>(it.isSet||String(it.unit||'')==='set')?q(it)*RODS_PER_SET:q(it)).map(([k,v])=>{const i=k.indexOf('|');return [+k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>(b[0]-a[0])||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([len,code,v])=>[(code?code+' · ':'')+(len===-1?'طقم حلق (أعواد)':lenLbl(len)),v]);
+  const mabraList=grp(sm,it=>brorCode_(it)+'|'+(String(it.spec||'').trim()),q).map(([k,v])=>{const i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([code,spec,v])=>{const m=/^(\d+(?:\.\d+)?)\s*سم\s*—\s*(\d+(?:\.\d+)?×\d+(?:\.\d+)?)/.exec(spec);const lbl=m?'\u2066'+(code?code+' · ':'')+m[2]+'\u2069 · '+m[1]+' سم':(code?'\u2066'+code+'\u2069 · ':'')+(spec||'معبرة');return [lbl,v];});
   const panelList=grp(sp,it=>(doorCode_(it.code||'')||String(it.code||'')||((/A0?\d+/i.exec(it.title||'')||[''])[0])||'—'),q).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
   const accItems=items.filter(it=>!['door','frame','bror','panel','mabra'].includes(it.kind)&&!isCutLine_(it)&&!woodServiceLine_(it)&&q(it)>0);
   const accList=grp(accItems,it=>String(flowDisplayTitle_(it.title||it.titleEn||it.id||'')||it.title||'صنف').trim(),q);
-  return {cats,total,by,other,special,hafr,print,accList,brorList,frameList,panelList,frameRods,brorRods:sb.reduce((s,it)=>s+q(it),0),panels:sp.reduce((s,it)=>s+q(it),0),mabra:sm.reduce((s,it)=>s+q(it),0),hasDoors:doors.length>0};
+  return {cats,total,by,other,special,hafr,print,accList,brorList,frameList,mabraList,panelList,frameRods,brorRods:sb.reduce((s,it)=>s+q(it),0),panels:sp.reduce((s,it)=>s+q(it),0),mabra:sm.reduce((s,it)=>s+q(it),0),hasDoors:doors.length>0};
 }
 function docCountsHTML387_(o,eco){
   const c=docCounts387_(o);
@@ -11819,7 +11823,7 @@ function docCountsHTML387_(o,eco){
     Object.keys(c.other).forEach(w=>{if(c.other[w])boxes.push(box('مقاس '+w+' سم',c.other[w],dl(c.cats['o'+w]),sizeGroupColor_(w+' سم')));});
     if(c.special)boxes.push(box('مقاس خاص',c.special,dl(c.cats.special),sizeGroupColor_('مقاس خاص')));
   }
-  const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,null],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F3F6FA',tx:'#14243A',bd:'#9AA7B5'})));
+  const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F3F6FA',tx:'#14243A',bd:'#9AA7B5'})));
   const tot=c.hasDoors?`<div style="${F}margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;padding:2px 12px;border-radius:8px;${eco?'background:#fff;color:#0A1F44;border:2px solid #0A1F44':'background:#002050;color:#fff'};font-weight:900"><span style="font-size:14px">إجمالي الأبواب</span><span style="font-size:20px">${c.total}</span></div>`:'';
   return `<div data-order-counts="1" style="margin-top:6px"><div style="font-size:10px;color:#526171;margin-bottom:2px;line-height:1.2">ملخص الأعداد؛ المقاسات والأعداد بالجدول هي المعتمدة.</div><div style="display:grid;grid-template-columns:repeat(${boxes.length<=4?4:Math.min(6,Math.ceil(boxes.length/2))},minmax(0,1fr));grid-auto-rows:1fr;gap:3px;align-items:stretch">${boxes.join('')}</div>${tot}</div>`;
 }
@@ -12086,13 +12090,40 @@ function scaleDocPx_(html,f){
   html=html.replace(/\u0003(\d+)\u0004/g,(m,i)=>urls[+i]);
   return html;
 }
+/* v405: الطلب القصير (سطر أو كام سطر) كان بيسيب فراغ كبير في نص الورقة.
+   بنكبّر خطوط وحشوات جدول الأصناف بس (مش الملخص ولا الملاحظات) لأكبر معامل
+   لسه بيدخل الصفحة الواحدة. الطلب الطويل مبيتأثرش. */
+function scaleUpTable_(html,g){
+  const a0=html.indexOf('<table data-order-lines="1"');if(a0<0)return html;const a=html.indexOf('<tbody',a0);if(a<0)return html;
+  const b=html.indexOf('</table>',a);if(b<0)return html;
+  let t=html.slice(a,b);
+  t=t.replace(/font-size:\s*([\d.]+)px/g,(m,v)=>'font-size:'+(+(+v*g).toFixed(2))+'px');
+  t=t.replace(/(padding[a-z-]*:)([^;"']*)/g,(m,k,v)=>k+v.replace(/([\d.]+)px/g,(mm,n)=>(+(+n*g).toFixed(2))+'px'));
+  return html.slice(0,a)+t+html.slice(b);
+}
+const UPSCALE_LEVELS_=[1.4,1.25,1.1];
 const AUTOFIT_LEVELS_=[0.94,0.88,0.82,0.76,0.72,0.68,0.64,0.58,0.52,0.46,0.4];
 async function autoFitDocHtml_(html){
   const paper=document.getElementById('paper');
   if(!paper)return html;
   const measure=async h=>{paper.innerHTML=h;await yield_(40);const el=paper.firstElementChild;if(!el)return {h:0,cap:1};return {h:el.offsetHeight,cap:Math.floor((el.offsetWidth||794)*292/210)};};
   let m=await measure(html);
-  if(m.h<=m.cap)return html;
+  if(m.h<=m.cap){
+    // الطلب القصير: الملخص والملاحظات تطلع تحت الجدول على طول (مش مثبّتة تحت الورقة)
+    const unpin=h=>h.replace('<div style="margin-top:auto">','<div style="margin-top:16px">');
+    const wmFree=(h)=>h;
+    const nat=unpin(html);
+    const mn=await measure(nat.replace('min-height:1100px;',''));
+    if(mn.h<=950){
+      for(const g of UPSCALE_LEVELS_){
+        const h2=scaleUpTable_(nat,g);
+        const m2=await measure(h2.replace('min-height:1100px;',''));
+        if(m2.h<=1000)return wmFree(h2,m2.h);
+      }
+      return wmFree(nat,mn.h);
+    }
+    return html;
+  }
   for(const f of AUTOFIT_LEVELS_){
     const h2=scaleDocPx_(html,f);
     m=await measure(h2);
