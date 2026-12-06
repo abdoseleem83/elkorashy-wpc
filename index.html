@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v406';
+const APP_BUILD = 'v408';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -2569,7 +2569,7 @@ const WAREHOUSE   = 'مصنع إنشاص';
 // إن حد نسخ apps_script.gs مرة وماعملش Deploy ▸ New version بعد كده — التطبيق
 // شغّال والسيرفر ناقص حاجة، وده بيطلع على شكل باجات غريبة (رصيد باب مش لاقيه،
 // تعديل صنف بيترفض). بنسأل السيرفر عن نسخته ونقول للمصنع بدل ما يخمّن.
-const SRV_BUILD_WANT = 'v294r4';
+const SRV_BUILD_WANT = 'v408';
 
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2aVRVaUVubR3w4a3weiQTHGp03SvMozh83NY3OtBD14n1YugCjbcWdYEJUPJb-s3E/exec';
 
@@ -5534,6 +5534,10 @@ function deviceId_(){
 
 // بتزوّد باراميترات شاشة المصنع (كلمة السر + معرّف الجهاز) على أي رابط
 function admParams_(){
+  // v408: التوكن بدل كلمة السر. لو مفيش توكن (لسه بيدخل) بنرجع للطريقة القديمة
+  // مؤقتًا لحد ما السيرفر يرجّع التوكن — بعد كده كلمة السر ما تخرجش في أي رابط.
+  const _tk = (state.admin.tk && (!state.admin.tkExp || Date.now() < state.admin.tkExp - 60000)) ? state.admin.tk : '';
+  if(_tk) return '&st=' + encodeURIComponent(_tk) + '&dev=' + encodeURIComponent(deviceId_());
   return '&pw=' + encodeURIComponent(state.admin.pw || '') + '&dev=' + encodeURIComponent(deviceId_());
 }
 
@@ -5545,6 +5549,31 @@ function admParams_(){
 // الشبكة بيوصل فورًا من sc.onerror مش بالمهلة — فالمهلة الطويلة مابتأخّرش
 // المستخدم في حالة العطل، بس بتديه فرصة لما السيرفر يكون بطيء وخلاص.
 const JSONP_TIMEOUT_MS = 25000;
+/* ===================== v408 (prepared, NOT deployed) =====================
+   توكن المصنع: كلمة السر تتبعت POST مرة واحدة، والتوكن هو اللي يروح في الروابط.
+   (ربط الجهاز بالموبايل اتشال بقرار المستخدم — قايمة الطلبات بترجع بالرقم زي ما هي.)
+   ======================================================================== */
+let _adminTokenBusy = null;
+function adminToken_(){
+  if(_adminTokenBusy) return _adminTokenBusy;
+  const pw = state.admin.pw || '';
+  if(!pw || !APPS_SCRIPT_URL) return Promise.resolve(false);
+  const dev = deviceId_();
+  _adminTokenBusy = (async () => {
+    try{
+      const op = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2,'0')).join('');
+      await fetch(APPS_SCRIPT_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({ action:'v408adminLogin', pw, dev, op }) });
+      const d = await jsonp(APPS_SCRIPT_URL + '?action=v408adminToken&op=' + op + '&dev=' + encodeURIComponent(dev), 15000);
+      if(d && d.ok && d.tk){ state.admin.tk = d.tk; state.admin.tkExp = Number(d.exp) || 0; return true; }
+      state.admin.tk = ''; state.admin.tkExp = 0;
+      return false;
+    }catch(e){ state.admin.tk = ''; state.admin.tkExp = 0; return false; }
+    finally{ _adminTokenBusy = null; }
+  })();
+  return _adminTokenBusy;
+}
+
 function jsonp(url, timeout){
   return new Promise((res, rej) => {
     const cb = 'wpcb' + Date.now() + Math.floor(Math.random()*999);
@@ -5759,6 +5788,7 @@ async function adminLoad(){
     state.admin.staleAt = null;         // البيانات بقت من السيرفر مباشرة
     saveAdminCache_(state.admin.rows);
     sessionStorage.setItem('wpc_adm', state.admin.pw);
+    adminToken_();   // v408: بدّل كلمة السر بتوكن قصير عشان ما تخرجش في الروابط
     markAdminSeen_(state.admin.rows);       // فتح الشاشة فعليًا = المصنع شاف كل الطلبات الحالية
     state.admin.pendingCount = 0; updateAdmBadge();
     if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
@@ -5967,7 +5997,7 @@ function archMeta377_(o){
 
 async function deleteOrder(id){
   // v377: السيرفر الجديد (v294r4) بينقل للمحذوف بدل المسح النهائي — النص لازم يطابق السلوك
-  const softDel377_ = state.admin && state.admin.srv === 'v294r4';
+  const softDel377_ = state.admin && (state.admin.srv === 'v408' || state.admin.srv === 'v294r4');
   if(!confirm(softDel377_
     ? 'نقل الطلب '+adminOrderNoText_(id)+' لأرشيف المحذوف؟ هيفضل هناك ٣٠ يوم وتقدر ترجّعه من شاشة الأرشيف، وبعدها بينمسح نهائي.'
     : 'تأكيد حذف الطلب '+adminOrderNoText_(id)+'؟ الإجراء ده نهائي ومش هيترجع.')) return;
@@ -12341,7 +12371,7 @@ async function doInstall(){
    التشغيل
    ============================================================ */
 const savedPw = sessionStorage.getItem('wpc_adm');
-if(savedPw){ state.admin.pw = savedPw; queueMicrotask(()=>{ adminLoad(); startAdminPolling(); }); }
+if(savedPw){ state.admin.pw = savedPw; try{ adminToken_(); }catch(e){} queueMicrotask(()=>{ adminLoad(); startAdminPolling(); }); }
 document.getElementById('hdrLogo').src = ASSETS.logo;
 document.documentElement.style.setProperty('--mark', 'url('+ASSETS.mark+')');
 document.getElementById('vsVer').textContent = APP_BUILD;
