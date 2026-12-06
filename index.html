@@ -2357,6 +2357,32 @@ html[data-theme="dark"] .flow-back284{color:#06131F!important;font-weight:800}
 .flow-back284{border:2px solid var(--tap410-bd)!important}
 </style>
 
+<style id="tap411">
+/* v411: كروت اللون + مكان «اضغط هنا» + حركة نبض خفيفة زي جيفز (بتقف مع تقليل الحركة) */
+:root:root .sol-h:has(+ .chips),:root:root .sol-h:has(+ .miniChips),:root:root .cfg345 .rw348>h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px;white-space:normal}
+.sol-h:has(+ .chips)::after,.sol-h:has(+ .miniChips)::after,.cfg345 .rw348>h3::after,.fld>span:first-child::after,.dd357>summary::before,.tapH410,[data-act="fr-nonstd-toggle"]::after{margin-inline-start:0!important;flex:0 0 auto}
+.fld>span:first-child{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.chips:has(.cc411){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+:root:root .chip.cc411{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px!important;min-height:86px!important;border-radius:14px!important;background:var(--card,#fff)!important;color:var(--ink)!important;text-align:center;white-space:normal;line-height:1.2}
+.cc411 .sw411{width:34px;height:34px;border-radius:50%;border:2px solid;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.25);display:block}
+.cc411 b{font-size:14px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.cc411 small{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.25;min-height:14px}
+:root:root .chip.cc411.on{background:var(--tap410-tint)!important;border:3px solid var(--tap410-bd)!important;color:var(--ink)!important;position:relative;box-shadow:0 0 0 3px color-mix(in srgb,var(--tap410-bd) 28%,transparent)}
+.cc411.on::after{content:"✓";position:absolute;top:3px;inset-inline-start:5px;width:18px;height:18px;border-radius:50%;background:var(--tap410-bg);color:var(--tap410-fg);font-size:12px;line-height:18px;text-align:center}
+.cc411.on small{color:var(--ink)}
+.chips>.chip.cc411o{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:54px!important;padding:8px 12px!important;border-style:dashed!important;text-align:start;background:var(--tap410-tint)!important;color:var(--ink)!important}
+.cc411o .sw411{width:30px;height:30px;border-radius:50%;border:2px solid;flex:none}
+.cc411o b{font-size:15px;direction:ltr}.cc411o small{flex:1;font-size:12.5px;color:var(--ink)}
+.cc411o .tapH410{margin:0!important;font-size:11px;padding:3px 10px}
+@keyframes cue411{0%,100%{box-shadow:0 0 0 0 rgba(31,111,235,.35)}55%{box-shadow:0 0 0 5px rgba(31,111,235,0)}}
+@keyframes nud411{0%,60%,100%{transform:translateY(0)}70%{transform:translateY(3px)}82%{transform:translateY(0)}}
+@media (prefers-reduced-motion:no-preference){
+.sol-h:has(+ .chips)::after,.sol-h:has(+ .miniChips)::after,.cfg345 .rw348>h3::after,.fld>span:first-child::after,.tapH410,[data-act="fr-nonstd-toggle"]::after,.dd357>summary::before{animation:cue411 2.6s ease-in-out infinite}
+.dd357:not([open])>summary::after{display:inline-block;animation:nud411 2.6s ease-in-out infinite}
+}
+@media (prefers-reduced-motion:reduce){.tapH410,.dd357>summary::after{animation:none!important}}
+html[data-theme="dark"] .flow-category-nav276 button.on,html[data-theme="dark"] .flow-category-nav276 button.on *{color:#06131F!important;font-weight:800}
+</style>
 </head>
 <body>
 
@@ -2527,7 +2553,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v410';
+const APP_BUILD = 'v411';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12590,8 +12616,10 @@ async function flowAction_(a){const f=doorFlow_;
 /* v357 */
 const _cc357={};
 function colorPick357_(key,sel,act){
-  const all=DOORS.map(d=>`<button class="chip ${sel===d.code?'on':''}" data-cc357="${key}" data-act="${act}" data-code="${d.code}"${doorChipStyle_(d.code,sel===d.code)}>${d.code} — ${esc(d.name)}</button>`).join('');
-  if(sel&&!_cc357[key]){const d=DOORS.find(x=>x.code===sel);return `<div class="chips"><button class="chip on" data-cc357-open="${key}">${esc(sel)} — ${esc(d?d.name:'')} · اضغط هنا للتغيير</button></div>`;}
+  const swOf=c=>{const r=realSwatch361_(c);if(r)return r;const d=DOORS.find(x=>x.code===doorCode_(c));const w=d&&DOOR_COLOR_SWATCH[d.name];return w||{bg:'#EEE',border:'#999'};};
+  const swI=c=>{const w=swOf(c);return `<i class="sw411" style="background:${w.bg};border-color:${w.border}"></i>`;};
+  const all=DOORS.map(d=>`<button class="chip cc411 ${sel===d.code?'on':''}" data-cc357="${key}" data-act="${act}" data-code="${d.code}">${swI(d.code)}<b>${d.code}</b><small>${esc(d.name)}</small></button>`).join('');
+  if(sel&&!_cc357[key]){const d=DOORS.find(x=>x.code===sel);return `<div class="chips"><button class="chip on cc411o" data-cc357-open="${key}">${swI(sel)}<b>${esc(sel)}</b><small>${esc(d?d.name:'')}</small><span class="tapH410">اضغط هنا للتغيير</span></button></div>`;}
   return `<div class="chips">${all}</div>`;
 }
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cc357],[data-cc357-open]');if(!t)return;if(t.dataset.cc357)_cc357[t.dataset.cc357]=false;else{_cc357[t.dataset.cc357Open]=true;render();}},true);
