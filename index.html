@@ -2499,7 +2499,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v408';
+const APP_BUILD = 'v409';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4926,6 +4926,17 @@ function viewCart(){
   ${verBar()}`;
 }
 
+/* v409: نص واحد لمكان واحد — عشان مايبقاش كل فرع بيكتب وصفه بنفسه. */
+function pendingLabel409_(o){
+  // التخزين مباشرةً: الشاشة دي بتترسم عند الفتح قبل ما سكربت الإرسال (اللي فيه
+  // dispatchLedger294_) يتحمّل، فنداءه هنا كان بيرمي ويفضّي الشاشة.
+  const e = (load('wpc_dispatch_v294', {}) || {})[String(o.id)] || {};
+  if(e.legacy409) return 'طلب معلّق من نسخة قديمة — محفوظ على جهازك ولسه ما اتبعتش. مش هيتبعت لوحده؛ اضغط «راجع الإرسال للمصنع» لو عايز تبعته';
+  if(recv327_(o)) return esc(recvText327_(o));
+  if(o.displayNo) return 'الطلب محفوظ على الجهاز برقم '+esc(orderNoText_(o))+'، لكن استلام المصنع لم يتأكد. لا تعيد الإرسال';
+  if(e.preWire309) return 'الطلب لم يصل المصنع: الفشل حصل قبل بدء الإرسال. «راجع الإرسال للمصنع» بيسألك قبل أي إرسال';
+  return 'استلام المصنع لم يتأكد بعد، الطلب محفوظ على الجهاز ومش هيتبعت تلقائي';
+}
 function viewOrders(){
   if(!state.orders.length){
     const hasPh = !!phoneKey_();
@@ -4949,7 +4960,7 @@ function viewOrders(){
   const errNote = t.err ? `<div class="note" style="color:var(--danger);margin-bottom:10px">${esc(t.err)}</div>` : '';
   const pendingNote = pendingIds.size ? `<div class="note" style="margin-bottom:10px;background:#FFF6E5;
       border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:8px;padding:9px 12px;font-weight:700">
-      ${ico('warn')} فيه ${pendingIds.size} طلب تأكيده لسه مش مكتمل — محفوظين على الجهاز بدون إعادة إرسال تلقائي.
+      ${ico('warn')} فيه ${pendingIds.size} طلب محفوظ على الجهاز ولسه ما اتبعتش للمصنع — مفيش أي إرسال تلقائي، لا لما النت يرجع ولا لما التطبيق يفتح.
       «تحقق من الاستلام» قراءة فقط ولا يرسل شيئًا. «راجع الإرسال للمصنع» بيقرأ المصنع الأول، ولا يعرض إرسالًا يدويًا إلا لطلب ثبت إنه ما بدأ إرساله، وبعد تأكيدك الصريح.</div>` : '';
 
   // v378: الطلبات المُسلّمة بتتأرشف عند المصنع — فبتتشال من القايمة النشطة هنا كمان
@@ -4976,7 +4987,7 @@ function viewOrders(){
     return `
     <div class="ord" data-q="${esc(_q)}" data-st="${_grp}"${o.restored?' data-restored="1"':''}${ordMatch_(_q,_grp)?'':' hidden'}${معلّق?' style="border:1.5px solid rgba(217,164,65,.55);background:rgba(217,164,65,.09)"':''}${مرفوض?' style="border:1.5px solid rgba(240,115,106,.6);background:rgba(240,115,106,.08)"':''}>
       ${مرفوض?`<div style="font-size:11.5px;font-weight:700;color:var(--danger-ink);margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("warn")}⛔ المصنع رفض الطلب${مرفوض.msg?': '+esc(مرفوض.msg):''} — عدّله وابعته تاني؛ مش هيتبعت لوحده</div>`:''}
-      ${معلّق?`<div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("warn")}${recv327_(o)?esc(recvText327_(o)):o.displayNo?'الطلب محفوظ على الجهاز برقم '+esc(orderNoText_(o))+'، لكن استلام المصنع لم يتأكد. لا تعيد الإرسال':((dispatchLedger294_()[String(o.id)]||{}).preWire309?'الطلب لم يصل المصنع: الفشل حصل قبل بدء الإرسال. «راجع الإرسال للمصنع» بيسألك قبل أي إرسال':'استلام المصنع لم يتأكد بعد، الطلب محفوظ على الجهاز ومش هيتبعت تلقائي')}</div>`:''}
+      ${معلّق?`<div style="font-size:11.5px;font-weight:700;color:var(--warn-ink);margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("warn")}${pendingLabel409_(o)}</div>`:''}
       <div class="oh"><span class="oid" title="الكود الداخلي: ${esc(o.id)}">${esc(orderNoText_(o))}</span>${Number(o.editCount)>0?`<span style="font-size:10px;font-weight:700;color:var(--warn-ink);background:rgba(217,164,65,.15);border:1px solid rgba(217,164,65,.4);border-radius:20px;padding:1px 8px">معدّل</span>`:''}${o.replacesId?`<span title="الكود الداخلي للطلب القديم: ${esc(o.replacesId)}" style="font-size:10.5px;font-weight:700;color:var(--danger-ink);background:rgba(240,115,106,.15);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${ico("undo")}تعديل على ${esc(prevOrderNoText_(o))}</span>`:''}${live?statusPill(live.status):''}</div>
       ${orderStepper344_(o)}<div class="os">${esc(dateStr(o.ts))} · ${(o.items||[]).filter(x=>!isCutLine_(x)).length} صنف${priced?' · إجمالي '+money(o.total)+' ج':''}
         ${o.customer?`<br><b style="color:var(--info-ink)">صاحب الأوردر: ${esc(o.customer)}</b>`:''}${o.customerRegion?`<br><b style="color:var(--info-ink)">عنوان العميل: ${esc(o.customerRegion)}</b>`:''}<br>
@@ -7883,6 +7894,7 @@ async function exportAllocDoorsExcel_(){
 
 // بيجيب بيانات الطلبات المعلّقة بالتفصيل من السيرفر — مشتركة بين التلات أزرار التصدير
 async function fetchPendingOrders_(){
+  if(!navigator.onLine){ toast('التقرير ده بيقرا من المصنع ومحتاج نت. مستندات الطلبات المحفوظة على جهازك بتطلع PDF أوفلاين عادي',7000); return null; }
   if(!APPS_SCRIPT_URL || !state.admin.pw) return null;
   const d = await jsonp(APPS_SCRIPT_URL + '?action=listWithItems' + admParams_());
   if(!d || !d.ok) throw new Error((d && d.error) || 'رد غير متوقع');
@@ -10784,6 +10796,8 @@ function serverMsg332_(code){const c=String(code==null?'':code).trim();const M={
  if(Object.prototype.hasOwnProperty.call(M,c))return M[c];if(/^[A-Z][A-Z0-9_ ]{4,}$/.test(c)||/CREATE_IN_DOUBT|UNCONFIRMED|UNCERTAIN/i.test(c))return '';return c;}
 let _lastSendError = null;
 async function sendOrderToServer_(o){
+  // v409: آخر سدّ قبل المصنع — مفيش إرسال من غير ضغطة الموزّع.
+  if(!sendIntentFresh409_()){_lastSendError={msg:'الإرسال بيحصل بضغطتك إنت بس؛ الطلب محفوظ على جهازك ولم يُرسل',permanent:false};return false;}
   // التعديل (replacesId) له مساره المنفصل: أكشن newOrder اللي بيورّث رقم الطلب
   // ويزوّد عدّاد التعديل على السيرفر. مسار createOrder294 مابيدعمش التعديل
   // (بيحرق رقم جديد بعدّاد صفر) — ومن غير الفصل ده كان التعديل بيرفض محليًا
@@ -10923,6 +10937,7 @@ function preWireEligible309_(o,e){
  return false;
 }
 async function manualSendPreWire309_(o){
+ markSendIntent409_();   // v409: اتنادت من ضغطة «راجع الإرسال للمصنع»
  const id=String(o.id);
  if(!navigator.locks){toast('المتصفح لا يدعم قفل الإرسال؛ لم يُرسل شيء',7000);return false;}
  const busyMsg='فيه محاولة إرسال شغالة لنفس الطلب (يمكن في نافذة تانية). استنى تخلص وبعدين راجع تاني؛ لم يُرسل شيء';
@@ -11316,6 +11331,7 @@ function showSameDayDialog_(hit){
 let _printSubmitBusy=false;
 async function submitOrder(){
   if(_printSubmitBusy)return;
+  markSendIntent409_();   // v409: دي ضغطة الموزّع
   if(!state.cart.length){toast('السلة فاضية');return;}
   if(!doorFlow_.ownerConfirmedV276&&!state.editingId&&!state.editingMeta){doorFlow_.ownerReturnCart276=true;state.tab='new';render();window.scrollTo({top:0});toast('اختار صاحب الطلب أولًا، السلة محفوظة ولم يُرسل شيء',6000);return;}
   if(!state.editingMeta){
@@ -11473,7 +11489,12 @@ async function submitOrder(){
     // ⚠️ نفس باج v137: الرسالة كانت بتكتب الكود الداخلي بينما المستند والواتساب
     // وكل الشاشات بيكتبوا الرقم التسلسلي. الرقم لسه ممكن مايكونش وصل من السيرفر
     // في اللحظة دي، فـ orderNoText_ بترجّع الكود الداخلي لوحدها وقتها.
-    toast((wasEditing?'اتحفظ تعديل الطلب على الجهاز ':'اتسجّل طلب الأوردر ') + orderNoText_(o) + (wasEditing?'. بانتظار تأكيد استلام المصنع':''));
+    if(!navigator.onLine){
+      toast((wasEditing?'اتحفظ تعديل الطلب على جهازك ':'الطلب اتحفظ على جهازك ')+orderNoText_(o)
+        +'. لسه ما اتبعتش للمصنع ومش هيتبعت لوحده — من «تابع طلبك» اضغط «راجع الإرسال للمصنع» لما تحب تبعته.',9000);
+    } else {
+      toast((wasEditing?'اتحفظ تعديل الطلب على الجهاز ':'اتسجّل طلب الأوردر ') + orderNoText_(o) + (wasEditing?'. بانتظار تأكيد استلام المصنع':''));
+    }
   } else {
     // الطلب اتبعت للمصنع بس مقدرناش نحفظه على الجهاز — لازم المستخدم يعرف،
     // لأنه هيختفي من «تابع طلبك» أول ما يقفل التطبيق.
@@ -12785,7 +12806,55 @@ canvasToDocPdf_=async function(canvas,filename,opts){
 var _res373=false;try{const _r281=JSON.parse(sessionStorage.getItem('wpc_resume281')||'null');sessionStorage.removeItem('wpc_resume281');if(_r281&&Date.now()-(_r281.at||0)<10*60*1000){_res373=true;state.tab=_r281.tab||state.tab;state.newSection=_r281.section||'';save(LS_TAB,state.tab);save(LS_SECTION,state.newSection);}}catch(e){}
 if(!_res373&&inProgress376_()){try{const _t376=String(load(LS_TAB,'home')||'home');if(_t376==='cart'||_t376==='new'){state.tab=_t376;state.newSection=load(LS_SECTION,state.newSection)||'';}}catch(e){}}
 else if(!_res373&&!state.editingId&&!state.editingMeta&&!(doorFlow_&&doorFlow_.edit)){state.tab='home';state.newSection='';try{save(LS_SECTION,'');}catch(e){}doorFlow_.stage='categories';doorFlow_.ownerConfirmedV276=false;doorFlow_.ownerChosen=false;doorFlow_.ownerChoice278='';}
-renderNow();
+/* v409: طلب معلّق قديم (اتسجّل في قايمة الانتظار قبل وجود «سجل الإرسال») كان بيفضل
+   معلّق للأبد: مفيش سجل = زرار «راجع الإرسال للمصنع» كان بيقرا حالة المصنع بس ومابيعرضش
+   أي إرسال يدوي. الهجرة دي بتعمله سجل «مستني قرارك» من غير ما تبعت حاجة، فتقدر تبعته
+   بضغطتك إنت. مابتلمسش أي بيانات تانية على الجهاز. */
+function migrateLegacyPending409_(){
+  try{
+    const pend = loadPendingSync_().map(String);
+    if(!pend.length) return 0;
+    // ملاحظة: السجل بيتقرا من التخزين مباشرةً — الهجرة بتشتغل قبل ما سكربت الإرسال
+    // (اللي فيه dispatchLedger294_ وLS_DISPATCH294) يتحمّل، فأي نداء ليه هنا بيرمي.
+    const all = load('wpc_dispatch_v294', {}) || {};
+    const sent = new Set(loadSent_().map(String)), rej = new Set(loadRejected_().map(String));
+    let n = 0;
+    for(const id of pend){
+      if(all[id] || sent.has(id) || rej.has(id)) continue;
+      const o = state.orders.find(x=>String(x.id)===String(id));
+      if(!o) continue;
+      all[id] = {state:'queued', snapshot:JSON.stringify(o), created:Date.now(), v:409, preWire309:Date.now(), legacy409:true};
+      n++;
+    }
+    if(!n) return 0;
+    return save('wpc_dispatch_v294', all) ? n : 0;
+  }catch(e){ return 0; }
+}
+const _legacy409_ = migrateLegacyPending409_();
+function offlineStrip409_(){
+  try{
+    let el = document.getElementById('offlineStrip409');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'offlineStrip409';
+      el.style.cssText = 'background:#7a4b00;color:#fff;font:700 12.5px/1.5 system-ui,Tahoma,sans-serif;'
+        + 'text-align:center;padding:6px 10px;display:none';
+      el.textContent = 'إنت أوفلاين — كل حاجة بتتحفظ على جهازك، ومفيش أي طلب هيتبعت لوحده';
+      const bar = document.getElementById('appbar');
+      if(bar && bar.parentNode) bar.parentNode.insertBefore(el, bar.nextSibling);
+      else document.body.insertBefore(el, document.body.firstChild);
+    }
+    el.style.display = navigator.onLine ? 'none' : 'block';
+  }catch(e){}
+}
+window.addEventListener('online',offlineStrip409_);
+window.addEventListener('offline',offlineStrip409_);
+offlineStrip409_();
+if(_legacy409_) setTimeout(()=>toast('فيه '+_legacy409_+' طلب محفوظ على جهازك من نسخة قديمة ولسه ما اتبعتش. مش هيتبعت لوحده — افتح «تابع طلبك» واضغط «راجع الإرسال للمصنع» لما تحب تبعته.',9000),1200);
+/* v409: أول رسمة كانت بتتنفّذ فورًا ولسه سكربتات تانية (فلتر الطلبات وأدواته) ما اتحمّلتش،
+   فلو التطبيق رجع على «تابع طلبك» بعد تحديث تلقائي كان بيرمي (Cannot access '_ordF' before
+   initialization) والشاشة تفضل نص مرسومة. لو الرسمة الفورية وقعت، بنأجّلها لإطار جاي. */
+try{ renderNow(); }catch(e){ try{ render(); }catch(e2){} }
 setTimeout(loadStock,3000);   // أرصدة المخزن بتتحمّل في الخلفية من غير ما تعطّل فتح التطبيق
 if(state.orders.length || phoneKey_()) setTimeout(maybeLoadTrack_, 4500);   // حالة الأوردرات للصفحة الرئيسية
 setTimeout(preloadDoorImages_, 5000);   // نبدأ تحميل صور الأبواب بدري عشان تبقى جاهزة وقت التصدير
@@ -13086,6 +13155,7 @@ new ResizeObserver(stickyOffset276_).observe(document.getElementById('appbar'));
 <script>
 async function readPendingReceipt276_(o){if(!APPS_SCRIPT_URL||!o.phone)throw new Error('رقم الحساب الأصلي أو اتصال المصنع غير متاح');const d=await jsonp(APPS_SCRIPT_URL+'?action=list&dev='+encodeURIComponent(deviceId_())+'&phone='+encodeURIComponent(o.phone));if(!d||!d.ok)throw new Error(d&&d.error||'تعذّر التحقق من المصنع');return(d.orders||[]).find(x=>String(x.id)===String(o.id));}
 async function recoverLegacyEdit310_(o){
+ markSendIntent409_();   // v409: اتنادت من ضغطة الموزّع
  const id=String(o.id);
  if(!navigator.locks){toast('المتصفح لا يدعم قفل الإرسال؛ لم يُرسل شيء',7000);return false;}
  let rows;try{const d=await jsonp(APPS_SCRIPT_URL+'?action=list&dev='+encodeURIComponent(deviceId_())+'&phone='+encodeURIComponent(o.phone));if(!d||!d.ok)throw new Error(d&&d.error||'تعذّر قراءة حالة المصنع');rows=d.orders||[];}catch(err){toast('تعذّر التأكد من المصنع قبل الإرسال؛ لم يُرسل شيء ('+(err.message||err)+')',8000);return false;}
@@ -13115,7 +13185,7 @@ async function reviewPending276_(o){
  if(e&&e.state==='queued'){toast('مفيش دليل قاطع إن الطلب ما وصلش المصنع؛ بنقرأ حالته بدون إرسال',7000);return verifyReceipt276_(o);}
  return verifyReceipt276_(o);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="review-pending-276"]');if(b){const o=state.orders.find(x=>String(x.id)===String(b.dataset.id));if(o)reviewPending276_(o);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="review-pending-276"]');if(b){const o=state.orders.find(x=>String(x.id)===String(b.dataset.id));if(o){markSendIntent409_();reviewPending276_(o);}}});
 </script><script>
 function cacheReceipt277_(o,hit){if(!o||!hit||!hit.displayNo||String(o.id)!==String(hit.id))return false;o.displayNo=hit.displayNo;o.editCount=Number(hit.editCount)||0;const local=state.orders.find(x=>String(x.id)===String(o.id));if(local){local.displayNo=o.displayNo;local.editCount=o.editCount;}return saveOrders_(state.orders);}
 </script>
@@ -13150,6 +13220,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 // PRIVATE candidate. Automatic resumption is disabled until server protection is deployed.
 const LS_DISPATCH294='wpc_dispatch_v294';
 const resumeProtection294_=false;
+/* v409: الإرسال بضغطة صريحة من الموزّع بس.
+   بوّابة واحدة على مسار الإرسال كله: مفيش أي كود يبعت طلب (لا مؤقت، ولا رجوع شبكة،
+   ولا استئناف خلفي) من غير ضغطة مستخدم حديثة. أي مسار جديد يتكتب بكرة وينسى البوّابة
+   بيتقفل هنا، والطلب يفضل على الجهاز بدل ما يروح المصنع من غير قرار الموزّع. */
+let _sendIntent409_=0;
+function markSendIntent409_(){_sendIntent409_=Date.now();}
+function sendIntentFresh409_(){return Date.now()-(_sendIntent409_||0)<120000;}
 function dispatchLedger294_(){const x=load(LS_DISPATCH294,{});return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}
 async function queueDispatch294_(o){
  if(!navigator.locks)return false;
@@ -13181,19 +13258,11 @@ async function guardedDispatch294_(o,work){
  });
 }
 async function resumeQueued294_(){
- // Old tabs bypass new browser locks. No automatic write until the server
- // protects every creation path including legacy newOrder and uploadPrint.
- if(!resumeProtection294_||!navigator.onLine)return;
- const all=dispatchLedger294_();
- for(const [id,e] of Object.entries(all)){
-  if(e.state!=='queued')continue;
-  const o=state.orders.find(o=>String(o.id)===id);
-  if(!o||JSON.stringify(o)!==e.snapshot||o.replacesId)continue;
-  await syncOrder_(o);
- }
+ /* v409: مفيش استئناف تلقائي خلاص — لا عند رجوع الشبكة، ولا بعد فتح التطبيق، ولا بمؤقت.
+    الطلب اللي ما اتبعتش بيفضل على الجهاز زي ما هو، وبيبان في «تابع طلبك» إنه لسه ما اتبعتش،
+    ومابيتحركش غير لما الموزّع يضغط «راجع الإرسال للمصنع» بنفسه. */
+ return 0;
 }
-window.addEventListener('online',()=>resumeQueued294_());
-setTimeout(()=>resumeQueued294_(),1500);
 </script>
 <script>
 // Private UI for the new server transaction. Not enabled on a deployed backend.
