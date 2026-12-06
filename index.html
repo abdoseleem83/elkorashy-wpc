@@ -2408,6 +2408,7 @@ html[data-theme="dark"]{--tap412-bg:#FF7A4D;--tap412-fg:#1A0B05;--tap412-bd:#FF7
 @media (min-width:700px){:root:root .chips:has(.cc411){grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:9px!important}:root:root .chip.cc411{min-height:92px!important}.cc411 .sw411{width:34px;height:34px}.cc411 b{font-size:14px}.cc411 small{font-size:11px}}
 
 </style>
+<style id="pdnm413">.pdnm413{display:block;font-size:9.5px;font-weight:700;color:var(--muted);line-height:1.2;margin-top:1px}</style>
 </head>
 <body>
 
@@ -2578,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v412';
+const APP_BUILD = 'v413';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3358,13 +3359,15 @@ async function attachPreparedPrintPreview_(entry,field,file,reset=false){
 // Approved print catalog revision 1. Images are immutable reference samples from the approved PDF.
 const APPROVED_PRINT_REV_='1';
 const APPROVED_PRINT_COLORS_=['A01','A02','A03','A04','A010'];
-const APPROVED_PRINT_CODES_=Array.from({length:9},(_,i)=>'EK'+(i+1));
+const APPROVED_PRINT_CODES_=Array.from({length:10},(_,i)=>'EK'+(i+1));
+const PRINT_NAME_413={EK10:'تصميم طباعة ١٠'};
+function printName413_(k){return PRINT_NAME_413[k]?`<small class="pdnm413">${PRINT_NAME_413[k]}</small>`:'';}
 function approvedPrintSampleColor_(color){return APPROVED_PRINT_COLORS_.includes(color)?color:'A02';}
 function approvedPrintMeta_(it){
   if(!it)return null;
-  const marker=/\[(EK[1-9])\/R([1-9]\d*)(?:@(A\d+))?\]/.exec(String(it.titleEn||'')+' '+String(it.title||''));
+  const marker=/\[(EK\d+)\/R([1-9]\d*)(?:@(A\d+))?\]/.exec(String(it.titleEn||'')+' '+String(it.title||''));
   const code=String(it.printDesign||marker&&marker[1]||''),rev=String(it.printDesignRev||marker&&marker[2]||'');
-  if(!/^EK[1-9]$/.test(code)||!/^\d+$/.test(rev))return null;
+  if(!/^EK\d+$/.test(code)||!/^\d+$/.test(rev))return null;
   const color=String(it.printDesignColor||it.code||''),sampleColor=String(it.printDesignSampleColor||marker&&marker[3]||color);
   return {code,rev,color,sampleColor};
 }
@@ -12507,7 +12510,7 @@ const flowLegacyView_=viewNew;
 function flowMeta_(it){
   if(!it)return null;
   if(it.doorDesignV1&&it.doorDesignV1.version===1)return it.doorDesignV1;
-  const m=/\[DW1\/(PLAIN|CUSTOM|EK[1-9])\]/.exec(String(it.titleEn||'')+' '+String(it.title||''));
+  const m=/\[DW1\/(PLAIN|CUSTOM|EK\d+)\]/.exec(String(it.titleEn||'')+' '+String(it.title||''));
   return m?{version:1,source:m[1]==='PLAIN'?'plain':m[1]==='CUSTOM'?'custom':'catalog',pattern:/^EK/.test(m[1])?m[1]:'',color:it.code||''}:null;
 }
 function flowHasLegacy_(){return !!(state.pick.code&&(Object.keys(state.pick.sizes||{}).length||state.pick.customOn||state.pick.note));}
@@ -12568,7 +12571,7 @@ function flowConfig345_(f){
  const on=f.source!=='plain';
  const print=`<div class="cfg345-sec"><button type="button" class="tg345${on?' on':''}" data-flow-choice="source" data-value="${on?'plain':'catalog'}"><span class="tt"><b>طباعة أو حفر برسمة</b><small>${on?(f.source==='custom'?'رسمة خاصة':f.pattern?'من الكتالوج: '+esc(f.pattern):'اختار الرسمة'):'الصورة بالكود'}</small></span><i class="sw"></i></button>`
   +(on?`<div class="cfg345-pn"><div class="flow-chips"><button type="button" class="chip ${f.source==='catalog'?'on':''}" data-flow-choice="source" data-value="catalog">من الكتالوج</button><button type="button" class="chip ${f.source==='custom'?'on':''}" data-flow-choice="source" data-value="custom">رسمة خاصة (صورتي)</button></div>`
-   +(f.source==='catalog'&&f.pattern&&!_catOpen347?'':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.map(k=>`<button type="button" class="card${f.pattern===k?' on':''}" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi></button>`).join('')}</div>${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
+   +(f.source==='catalog'&&f.pattern&&!_catOpen347?'':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.filter(k=>FLOW_CATALOG_[f.code+'|'+k]).map(k=>`<button type="button" class="card${f.pattern===k?' on':''}" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi>${printName413_(k)}</button>`).join('')}</div>${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
     :`<div class="note custom341"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>`)
    +`<div class="flow-chips"><button type="button" class="chip ${f.method==='print'?'on':''}" data-flow-choice="method" data-value="print">طباعة</button><button type="button" class="chip ${f.method==='engrave'?'on':''}" data-flow-choice="method" data-value="engrave">حفر</button>${f.source==='catalog'&&f.pattern&&!_catOpen347?`<button type="button" class="chip" data-flow-action="catalog-open347">الرسمة ${esc(f.pattern)} · اضغط هنا للتغيير</button>`:''}</div></div>`:'')+'</div>';
  const vs=f.variants.map((v,i)=>`<div class="flow-summary cfg345-v">${f.variants.length>1?`<h3>المقاس ${i+1}</h3>`:''}${'<div class="szrow357">'+flowChoices_('widthPreset',SIZES.map(s=>[s.w,String(s.w)]).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)+'</div>'}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNotes344_(v)}<div class="rw348"><h3>الحلق</h3>${flowChoices_('frame',[[10,'10'],[15,'15'],[20,'20'],[0,'بدون']],v.frame,i)}</div>${v.frame?`<details class="dd357"${String(v.frameHeight||'').trim()!==''?' open':''}><summary>ارتفاع الحلق: ${String(v.frameHeight||'').trim()!==''?esc(v.frameHeight)+' سم':'عادي'}</summary>${flowNum_('ارتفاع الحلق بالسم','frameHeight',v.frameHeight,i)}</details>`:''}<div class="rw348"><h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>${flowNum_('الكمية','qty',v.qty,i)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('');
@@ -12585,7 +12588,7 @@ function flowView_(){
  else if(f.stage==='doors')body=`<h2>اختر الباب</h2><div class="fchips344">${['',...DOORS.map(x=>x.name).filter((n,i,a)=>a.indexOf(n)===i)].map(n=>`<button type="button" class="fc344${_doorColF344===n?' on':''}" data-flow-colf="${esc(n)}">${n||'الكل'}</button>`).join('')}</div><div class="flow-doors">${DOORS.filter(x=>!_doorColF344||x.name===_doorColF344).map(d=>{const im=`<img src="${FLOW_PLAIN_[d.code]}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,FLOW_PLAIN_[d.code])}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,FLOW_PLAIN_[d.code])}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi><small class="dn344">${d.name}</small></button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
  else if(f.stage==='config345')body=flowConfig345_(f);
  else if(f.stage==='source')body=`<h2>الباب ${esc(f.code)}</h2>${flowPhoto_()}<div class="flow-src281"><button type="button" class="flow-src281-b dsn" data-flow-action="with-design"><b>برسمة</b><span>طباعة أو حفر على الباب</span></button><button type="button" class="flow-src281-b pln" data-flow-action="plain"><b>بدون</b><span>سادة من غير رسمة أو طباعة أو حفر</span></button></div>${flowActions_(null,'doors')}`;
- else if(f.stage==='designs')body=`<h2>اختر الرسمة</h2>${flowChoices_('source',[['catalog','كتالوج'],['custom','رسمة خاصة']],f.source)}<div class="note">معاينة توضيحية، مش ملف تشغيل ماكينة ولا ضمانًا لدرجة اللون.</div>${!f.source?'<p class="note">اختار كتالوج التصميمات المعتمدة أو رسمة خاصة من عندك.</p>':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.map(k=>`<button type="button" class="card" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi></button>`).join('')}</div>`:`<div class="note custom341"><b>رسمة خاصة</b><p>هتتسجل في الأوردر باسم «رسمة خاصة». الموزع هو اللي يبعت صورة الرسمة للمصنع برّه التطبيق، ومفيش رفع صور من هنا.</p>`}${flowActions_('design-next','source')}`;
+ else if(f.stage==='designs')body=`<h2>اختر الرسمة</h2>${flowChoices_('source',[['catalog','كتالوج'],['custom','رسمة خاصة']],f.source)}<div class="note">معاينة توضيحية، مش ملف تشغيل ماكينة ولا ضمانًا لدرجة اللون.</div>${!f.source?'<p class="note">اختار كتالوج التصميمات المعتمدة أو رسمة خاصة من عندك.</p>':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.filter(k=>FLOW_CATALOG_[f.code+'|'+k]).map(k=>`<button type="button" class="card" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi>${printName413_(k)}</button>`).join('')}</div>`:`<div class="note custom341"><b>رسمة خاصة</b><p>هتتسجل في الأوردر باسم «رسمة خاصة». الموزع هو اللي يبعت صورة الرسمة للمصنع برّه التطبيق، ومفيش رفع صور من هنا.</p>`}${flowActions_('design-next','source')}`;
  else if(f.stage==='dimensions')body=`<h2>المقاسات والكميات</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><h3>المقاس ${i+1}</h3>${flowChoices_('widthPreset',SIZES.map(s=>[s.w,s.w+' سم']).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNum_('الكمية','qty',v.qty,i)}${flowNotes344_(v)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('')}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowActions_('dimensions-next',f.source==='plain'?'source':'designs')}`;
  else if(f.stage==='components')body=`<h2>الحلق والبرور</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><b>${esc(v.w)} × ${esc(v.h)} سم · ${esc(v.qty)} باب</b><h3>الحلق</h3>${flowChoices_('frame',[[10,'10 سم'],[15,'15 سم'],[20,'20 سم'],[0,'بدون']],v.frame,i)}${v.frame?flowNum_('ارتفاع الحلق بالسم · اختياري','frameHeight',v.frameHeight,i):''}<h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>`).join('')}${flowActions_('components-next','dimensions')}`;
  else if(f.stage==='extras')body=`<h2>طريقة التنفيذ والتدعيم</h2>${f.source!=='plain'?`<div class="flow-src281"><button type="button" class="flow-src281-b prt${f.method==='print'?' on':''}" data-flow-choice="method" data-value="print"><b>طباعة</b><span>الرسمة مطبوعة على الباب</span></button><button type="button" class="flow-src281-b eng${f.method==='engrave'?' on':''}" data-flow-choice="method" data-value="engrave"><b>حفر</b><span>الرسمة محفورة في الباب</span></button></div><p>نفس الرسمة المختارة، مفيش صورة ثانية.</p>`:'<p>بدون رسمة، لا طباعة ولا حفر.</p>'}<h3>التدعيم</h3>${flowChoices_('wood',[[0,'بدون'],[1,'تدعيم خشب']],f.wood?1:0)}${flowActions_('review','components')}`;
@@ -12704,7 +12707,7 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('input',ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-input]');if(x){const k=x.dataset.flowInput;if(x.dataset.flowIndex!=null)doorFlow_.variants[Number(x.dataset.flowIndex)][k]=x.value;else doorFlow_[k]=x.value;flowPersist_();}queueMicrotask(flowProductPersist_);});
 document.addEventListener('change',async ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-file]');if(!x||!x.files[0])return;window._flowFileBusy281=true;try{const file=x.files[0];busy(true,'جارٍ حفظ الصورة على الجهاز…');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة حتى٥ ميجا');const data=await printDataUrl_(file),thumb=await printPreview_(data),rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};await printPut_(rec);doorFlow_.art=rec.ref;_printThumbs.set(rec.ref,thumb);_printOriginalThumbs.set(rec.ref,thumb);if(!flowPersist_())throw new Error('الصورة محفوظة لكن تعذّر حفظ المسودة، لا تغلق الصفحة');render();}catch(err){toast(err.message,6500);}finally{window._flowFileBusy281=false;busy(false);}});
-function flowDisplayTitle_(s){return String(s||'').replace(/\s*\[DW1\/(PLAIN|CUSTOM|EK[1-9])\]/g,(_,k)=>k==='PLAIN'?'':' · '+(k==='CUSTOM'?'رسمة خاصة':k));}
+function flowDisplayTitle_(s){return String(s||'').replace(/\s*\[DW1\/(PLAIN|CUSTOM|EK\d+)\]/g,(_,k)=>k==='PLAIN'?'':' · '+(k==='CUSTOM'?'رسمة خاصة':k));}
 function flowDrawingCard_(g,eco){
  const m=g.flow,src=m.source==='catalog'?FLOW_CATALOG_[g.code+'|'+m.pattern]:m.source==='plain'?FLOW_PLAIN_[g.code]:_printOriginalThumbs.get(g.art||g.engraving),method=m.source==='plain'?'':g.isE?'حفر':'طباعة';
  // الحلق/البرور المختاران بيتركبوا على الرسمة زي الكارت القديم — ورقة الأوردر
