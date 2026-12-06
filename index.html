@@ -2329,6 +2329,34 @@ html[data-theme="dark"] .ex357{background:#3B2F19;color:#F7DBA1}
 .pc357 i{display:inline-block;background:#8A5A12;border-radius:1px}.pc357 .pv,.pc357 i.pv{width:4px;height:14px}.pc357 i.ph{width:12px;height:4px}
 .art361{margin:6px 0}.art361p{display:flex;gap:8px;align-items:center;margin-top:6px;background:#fff;border:1px solid #E0B25A;border-radius:10px;padding:6px}.art361p img{width:64px;height:96px;object-fit:contain;border-radius:6px;background:#f6f6f6}.art361p>div{display:flex;flex-direction:column;gap:6px;flex:1}.art361n{font-size:11px;color:#6b7684;text-align:center;margin-top:4px}
 </style>
+<style id="tap410">
+/* v410: كل حاجة بتتضغط تبان إنها بتتضغط — كلمة «اضغط هنا» + شكل زرار. عرض بس، مفيش منطق ولا بيانات. */
+:root{--tap410-bg:#1F6FEB;--tap410-fg:#fff;--tap410-bd:#1F6FEB;--tap410-tint:#EAF2FF}
+html[data-theme="dark"]{--tap410-bg:#3FA9F5;--tap410-fg:#06131F;--tap410-bd:#3FA9F5;--tap410-tint:#15283A}
+.sol-h:has(+ .chips)::after,.sol-h:has(+ .miniChips)::after,.cfg345 .rw348>h3::after,.szrow357::before,.flow-root h2:has(+ .fchips344)::after,.dd357>summary::before,.fld:has(textarea)>span:first-child::after,.fld:has(input[type=number]):not(:has(.flow-qty282))>span:first-child::after,.tapH410{content:"اضغط هنا";display:inline-block;background:var(--tap410-bg);color:var(--tap410-fg);font-size:11px;font-weight:700;line-height:1.5;padding:1px 9px;border-radius:999px;margin-inline-start:8px;white-space:nowrap;vertical-align:middle}
+.szrow357::before{content:"المقاس  ·  اضغط هنا";display:block;width:max-content;max-width:100%;margin:0 0 5px;padding:1px 10px}
+.cfg345 .rw348{flex-wrap:wrap}.cfg345 .rw348>h3{flex:1 1 100%}.cfg345 .rw348 .flow-chips{flex:1 1 100%}
+.flow-root h2:has(+ .fchips344)::after{content:"اضغط على الباب اللي عايزه"}
+.fld:has(textarea)>span:first-child::after{content:"اضغط هنا واكتب"}
+.fld:has(input[type=number]):not(:has(.flow-qty282))>span:first-child::after{content:"اضغط هنا واكتب"}
+.dd357>summary::before{margin-inline-start:0;margin-inline-end:8px}
+.dd357>summary{border:2px solid var(--tap410-bd);border-radius:10px;background:var(--tap410-tint);min-height:40px;justify-content:flex-start;gap:6px}
+.dd357>summary::after{margin-inline-start:auto;font-size:18px;opacity:1;color:var(--tap410-bd)}
+:root:root .flow-root .chip:not(.on),:root:root .flow-root .miniChip:not(.on),:root:root .specol .colchip:not(.on),:root:root .fc344:not(.on){border:2px solid var(--tap410-bd)!important;box-shadow:0 2px 0 color-mix(in srgb,var(--tap410-bd) 45%,transparent)}
+:root:root .cfg345 .chip,:root:root .flow-root .miniChip{min-height:40px!important}
+:root:root .szrow357 .chip{min-height:42px!important}
+:root:root .flow-root .chip.on,:root:root .flow-root .miniChip.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--tap410-bd) 35%,transparent)}
+:root:root .fld textarea{border:2px dashed var(--tap410-bd)!important;background:var(--tap410-tint)!important;min-height:52px!important}
+:root:root .fld input[type=number]{border:2px solid var(--tap410-bd)!important}
+.chips>.chip[data-cc357-open]{border-style:dashed!important}
+.fld:has(input[type=text]):not(:has(.flow-qty282))>span:first-child::after{content:"اضغط هنا واكتب";display:inline-block;background:var(--tap410-bg);color:var(--tap410-fg);font-size:11px;font-weight:700;line-height:1.5;padding:1px 9px;border-radius:999px;margin-inline-start:8px;white-space:nowrap;vertical-align:middle}
+:root:root .fld:has(input[type=text]):not(:has(.flow-qty282)) input[type=text]{border:2px dashed var(--tap410-bd)!important;background:var(--tap410-tint)!important}
+[data-act="fr-nonstd-toggle"]::after{content:"اضغط هنا";display:inline-block;background:var(--tap410-bg);color:var(--tap410-fg);font-size:11px;font-weight:700;padding:1px 9px;border-radius:999px;margin-inline-start:8px}
+:root:root .flow-root .btn.ghost,:root:root [data-act="fr-nonstd-toggle"]{border:2px solid var(--tap410-bd)!important}
+html[data-theme="dark"] .flow-back284{color:#06131F!important;font-weight:800}
+.flow-back284{border:2px solid var(--tap410-bd)!important}
+</style>
+
 </head>
 <body>
 
@@ -2499,7 +2527,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v409';
+const APP_BUILD = 'v410';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12491,9 +12519,9 @@ function flowConfig345_(f){
   +(on?`<div class="cfg345-pn"><div class="flow-chips"><button type="button" class="chip ${f.source==='catalog'?'on':''}" data-flow-choice="source" data-value="catalog">من الكتالوج</button><button type="button" class="chip ${f.source==='custom'?'on':''}" data-flow-choice="source" data-value="custom">رسمة خاصة (صورتي)</button></div>`
    +(f.source==='catalog'&&f.pattern&&!_catOpen347?'':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.map(k=>`<button type="button" class="card${f.pattern===k?' on':''}" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi></button>`).join('')}</div>${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
     :`<div class="note custom341"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>`)
-   +`<div class="flow-chips"><button type="button" class="chip ${f.method==='print'?'on':''}" data-flow-choice="method" data-value="print">طباعة</button><button type="button" class="chip ${f.method==='engrave'?'on':''}" data-flow-choice="method" data-value="engrave">حفر</button>${f.source==='catalog'&&f.pattern&&!_catOpen347?`<button type="button" class="chip" data-flow-action="catalog-open347">الرسمة ${esc(f.pattern)} · تغيير</button>`:''}</div></div>`:'')+'</div>';
+   +`<div class="flow-chips"><button type="button" class="chip ${f.method==='print'?'on':''}" data-flow-choice="method" data-value="print">طباعة</button><button type="button" class="chip ${f.method==='engrave'?'on':''}" data-flow-choice="method" data-value="engrave">حفر</button>${f.source==='catalog'&&f.pattern&&!_catOpen347?`<button type="button" class="chip" data-flow-action="catalog-open347">الرسمة ${esc(f.pattern)} · اضغط هنا للتغيير</button>`:''}</div></div>`:'')+'</div>';
  const vs=f.variants.map((v,i)=>`<div class="flow-summary cfg345-v">${f.variants.length>1?`<h3>المقاس ${i+1}</h3>`:''}${'<div class="szrow357">'+flowChoices_('widthPreset',SIZES.map(s=>[s.w,String(s.w)]).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)+'</div>'}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNotes344_(v)}<div class="rw348"><h3>الحلق</h3>${flowChoices_('frame',[[10,'10'],[15,'15'],[20,'20'],[0,'بدون']],v.frame,i)}</div>${v.frame?`<details class="dd357"${String(v.frameHeight||'').trim()!==''?' open':''}><summary>ارتفاع الحلق: ${String(v.frameHeight||'').trim()!==''?esc(v.frameHeight)+' سم':'عادي'}</summary>${flowNum_('ارتفاع الحلق بالسم','frameHeight',v.frameHeight,i)}</details>`:''}<div class="rw348"><h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>${flowNum_('الكمية','qty',v.qty,i)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('');
- return `<div class="cfg345"><h2>الباب ${esc(f.code)}</h2>${flowPhotoPlain346_(f)}${print}${vs}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowOk345_(f)}<label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note">${esc(f.note)}</textarea></label><div class="add345">${flowButton_('add-cart-345',f.edit?'احفظ تعديل البند':'إضافة للأوردر')}</div></div>`;
+ return `<div class="cfg345"><h2>الباب ${esc(f.code)}</h2>${flowPhotoPlain346_(f)}${print}${vs}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowOk345_(f)}<label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note" placeholder="اضغط هنا واكتب ملحوظتك">${esc(f.note)}</textarea></label><div class="add345">${flowButton_('add-cart-345',f.edit?'احفظ تعديل البند':'إضافة للأوردر')}</div></div>`;
 }
 function flowView_(){
  const f=doorFlow_;if(!flowAccountOk_())return `<section class="card">${flowRegistrationHTML_()}</section>`;
@@ -12510,7 +12538,7 @@ function flowView_(){
  else if(f.stage==='dimensions')body=`<h2>المقاسات والكميات</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><h3>المقاس ${i+1}</h3>${flowChoices_('widthPreset',SIZES.map(s=>[s.w,s.w+' سم']).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNum_('الكمية','qty',v.qty,i)}${flowNotes344_(v)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('')}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowActions_('dimensions-next',f.source==='plain'?'source':'designs')}`;
  else if(f.stage==='components')body=`<h2>الحلق والبرور</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><b>${esc(v.w)} × ${esc(v.h)} سم · ${esc(v.qty)} باب</b><h3>الحلق</h3>${flowChoices_('frame',[[10,'10 سم'],[15,'15 سم'],[20,'20 سم'],[0,'بدون']],v.frame,i)}${v.frame?flowNum_('ارتفاع الحلق بالسم · اختياري','frameHeight',v.frameHeight,i):''}<h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>`).join('')}${flowActions_('components-next','dimensions')}`;
  else if(f.stage==='extras')body=`<h2>طريقة التنفيذ والتدعيم</h2>${f.source!=='plain'?`<div class="flow-src281"><button type="button" class="flow-src281-b prt${f.method==='print'?' on':''}" data-flow-choice="method" data-value="print"><b>طباعة</b><span>الرسمة مطبوعة على الباب</span></button><button type="button" class="flow-src281-b eng${f.method==='engrave'?' on':''}" data-flow-choice="method" data-value="engrave"><b>حفر</b><span>الرسمة محفورة في الباب</span></button></div><p>نفس الرسمة المختارة، مفيش صورة ثانية.</p>`:'<p>بدون رسمة، لا طباعة ولا حفر.</p>'}<h3>التدعيم</h3>${flowChoices_('wood',[[0,'بدون'],[1,'تدعيم خشب']],f.wood?1:0)}${flowActions_('review','components')}`;
- else if(f.stage==='review')body=`<h2>راجع الباب</h2>${flowPhoto_()}<h3 style="text-align:center">${[esc(f.code),esc(f.pattern||''),f.source==='plain'?'بدون رسمة':f.method==='engrave'?'حفر':'طباعة'].filter(x=>x).join(' · ')}</h3>${f.source==='custom'&&_printOriginalThumbs.get(f.art)?`<img class="flow-custom" src="${_printOriginalThumbs.get(f.art)}" alt="مرجع الرسمة الخاصة">`:''}${flowSummary_()}<p>${f.wood?'تدعيم خشب':'بدون تدعيم'}</p><label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note">${esc(f.note)}</textarea></label>${flowButton_('add-cart',f.edit?'احفظ تعديل البند':'أضف للسلة')}${flowButton_('extras','رجوع',true)}`;
+ else if(f.stage==='review')body=`<h2>راجع الباب</h2>${flowPhoto_()}<h3 style="text-align:center">${[esc(f.code),esc(f.pattern||''),f.source==='plain'?'بدون رسمة':f.method==='engrave'?'حفر':'طباعة'].filter(x=>x).join(' · ')}</h3>${f.source==='custom'&&_printOriginalThumbs.get(f.art)?`<img class="flow-custom" src="${_printOriginalThumbs.get(f.art)}" alt="مرجع الرسمة الخاصة">`:''}${flowSummary_()}<p>${f.wood?'تدعيم خشب':'بدون تدعيم'}</p><label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note" placeholder="اضغط هنا واكتب ملحوظتك">${esc(f.note)}</textarea></label>${flowButton_('add-cart',f.edit?'احفظ تعديل البند':'أضف للسلة')}${flowButton_('extras','رجوع',true)}`;
  else body=flowButton_('categories','عرض الأصناف');
  const backT284=flowBackMap_[f.stage];const backBar284=backT284?`<div class="flow-backbar284"><button type="button" class="flow-back284" data-flow-action="back-one" aria-label="رجوع للخطوة السابقة">→ رجوع</button></div>`:'';
  return `<section class="card flow-root">${backBar284}${body}</section>`;
@@ -12563,7 +12591,7 @@ async function flowAction_(a){const f=doorFlow_;
 const _cc357={};
 function colorPick357_(key,sel,act){
   const all=DOORS.map(d=>`<button class="chip ${sel===d.code?'on':''}" data-cc357="${key}" data-act="${act}" data-code="${d.code}"${doorChipStyle_(d.code,sel===d.code)}>${d.code} — ${esc(d.name)}</button>`).join('');
-  if(sel&&!_cc357[key]){const d=DOORS.find(x=>x.code===sel);return `<div class="chips"><button class="chip on" data-cc357-open="${key}">${esc(sel)} — ${esc(d?d.name:'')} · تغيير</button></div>`;}
+  if(sel&&!_cc357[key]){const d=DOORS.find(x=>x.code===sel);return `<div class="chips"><button class="chip on" data-cc357-open="${key}">${esc(sel)} — ${esc(d?d.name:'')} · اضغط هنا للتغيير</button></div>`;}
   return `<div class="chips">${all}</div>`;
 }
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cc357],[data-cc357-open]');if(!t)return;if(t.dataset.cc357)_cc357[t.dataset.cc357]=false;else{_cc357[t.dataset.cc357Open]=true;render();}},true);
