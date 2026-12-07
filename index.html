@@ -2579,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v414';
+const APP_BUILD = 'v415';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3376,7 +3376,7 @@ async function attachPreparedPrintPreview_(entry,field,file,reset=false){
   let thumb;
   if(reset)thumb=await printPreview_(previous.data);
   else{
-    if(!file||file.type!=='image/png'||!file.size||file.size>5*1024*1024)throw new Error('اختار رسمة PNG بخلفية شفافة حتى ٥ ميجا');
+    if(!file||file.type!=='image/png'||!file.size||file.size>5*1024*1024)throw new Error('اختار رسمة PNG بخلفية شفافة حتى 5 ميجا');
     const data=await printDataUrl_(file);
     if(!await printHasAlpha_(data))throw new Error('الملف لازم يكون PNG بخلفية شفافة؛ صورة الباب الكاملة لا تنفصل تلقائيًا');
     thumb=await printPreview_(data);
@@ -3391,7 +3391,7 @@ async function attachPreparedPrintPreview_(entry,field,file,reset=false){
 const APPROVED_PRINT_REV_='1';
 const APPROVED_PRINT_COLORS_=['A01','A02','A03','A04','A010'];
 const APPROVED_PRINT_CODES_=Array.from({length:10},(_,i)=>'EK'+(i+1));
-const PRINT_NAME_413={EK10:'تصميم طباعة ١٠'};
+const PRINT_NAME_413={EK10:'تصميم طباعة 10'};
 function printName413_(k){return PRINT_NAME_413[k]?`<small class="pdnm413">${PRINT_NAME_413[k]}</small>`:'';}
 function approvedPrintSampleColor_(color){return APPROVED_PRINT_COLORS_.includes(color)?color:'A02';}
 function approvedPrintMeta_(it){
@@ -3468,7 +3468,7 @@ function customPrintUploadHTML_(e,w,type='print'){
     ${thumb?`<img src="${esc(thumb)}" alt="معاينة شكل الطباعة" style="width:52px;height:88px;object-fit:contain;display:block;margin:7px auto">`:''}
     <label class="btn outline" style="display:inline-flex;margin-top:7px;cursor:pointer">${ready?'تغيير صورة '+label:'اختار صورة '+label}<input type="file" accept="image/png,image/jpeg,image/webp" data-print-file="${esc(w)}" data-print-kind="${type}" style="position:absolute;width:1px;height:1px;opacity:0"></label>
     ${ready?'<div style="font-size:12px;line-height:1.6;margin-top:8px">تظهر الصورة كاملة كمرجع منفصل بجوار الموديل والمقاسات والتجهيزات. لا تحتاج فصل الرسمة أو تجهيز ملف إضافي.</div>':''}
-    <div style="font-size:11.5px;line-height:1.5;margin-top:6px">${ready?'الصورة محفوظة على الجهاز، وتترفع للمصنع مع الطلب.':'اختار صورة قبل إضافة الباب للسلة.'} الأصل كما هو، حتى ٥ ميجا. المعاينة تقريبية ولا تحدد موضع التنفيذ النهائي. تتحذف نسخة Drive نهائيًا بعد ٧٢ ساعة من «جاهز للتحميل»، والمراجعة كل ساعة.</div>
+    <div style="font-size:11.5px;line-height:1.5;margin-top:6px">${ready?'الصورة محفوظة على الجهاز، وتترفع للمصنع مع الطلب.':'اختار صورة قبل إضافة الباب للسلة.'} الأصل كما هو، حتى 5 ميجا. المعاينة تقريبية ولا تحدد موضع التنفيذ النهائي. تتحذف نسخة Drive نهائيًا بعد 72 ساعة من «جاهز للتحميل»، والمراجعة كل ساعة.</div>
   </div>`;
 }
 document.addEventListener('input',()=>queueMicrotask(()=>{const meta={};for(const k of ['customer','custMode','orderNote','editingId','editingMeta','editingDate','editingDisplayNo','editingEditCount','editingDue'])meta[k]=state[k];save('wpc_order_draft_meta_v265',meta);save('wpc_pick_draft_v265',state.pick);}));
@@ -3478,7 +3478,7 @@ document.addEventListener('change',async ev=>{
   if(!entry)return;
   const file=input.files[0];
   try{
-    if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة JPG أو PNG أو WEBP حتى ٥ ميجا');
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة JPG أو PNG أو WEBP حتى 5 ميجا');
     busy(true,'جارٍ حفظ شكل الطباعة على الجهاز…');
     const data=await printDataUrl_(file),thumb=await printPreview_(data);
     const rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};
@@ -3649,7 +3649,7 @@ async function preparePrintDocument_(o,opts){
 }
 async function downloadPrintOriginal_(orderId,ref){
   try{
-    if(_printExpiredRefs.has(ref)||artworkExpiredForOrder_({id:orderId}))throw new Error('انتهت مدة حفظ التصميم بعد ٧٢ ساعة من جاهز للتحميل');
+    if(_printExpiredRefs.has(ref)||artworkExpiredForOrder_({id:orderId}))throw new Error('انتهت مدة حفظ التصميم بعد 72 ساعة من جاهز للتحميل');
     let data;
     const rec=await printGet_(ref);
     if(rec&&rec.data)data=rec.data;
@@ -3844,7 +3844,7 @@ function decIn_(v){
 /* ============================================================
    أرصدة المخزن — الأصناف الجاهزة تتسلّم خلال ٤٨ ساعة
    ============================================================ */
-const READY_HOURS_TXT = 'التسليم خلال ٤٨ ساعة من المصنع';
+const READY_HOURS_TXT = 'التسليم خلال 48 ساعة من المصنع';
 
 // بيرجّع الرصيد المتاح لكود + مقاس (المقاس بالسم كرقم، أو '' لأي مقاس)
 // المطلوب/المحجوز لعملاء: بيجمع كل الطلبات المعلّقة (اللي لسه ما اتسلّمتش) وبيحسب المتبقي
@@ -4075,6 +4075,11 @@ function isoLocal_(ts){
   const p = n => String(n).padStart(2,'0');
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
 }
+/* v415: أرقام التواريخ إنجليزي (0–9) في كل التطبيق زي ورقة الطلب — الشكل نفسه زي ما هو */
+function enDigits415_(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u200e\u200f]/g,'');}
+(function(){try{const _d=Date.prototype.toLocaleDateString,_t=Date.prototype.toLocaleTimeString;
+ Date.prototype.toLocaleDateString=function(){return enDigits415_(_d.apply(this,arguments));};
+ Date.prototype.toLocaleTimeString=function(){return enDigits415_(_t.apply(this,arguments));};}catch(e){}})();
 function dateStr(ts){return new Date(ts).toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit',year:'numeric'});}
 // نفس الفكرة بس بأرقام إنجليزية وشكل يوم/شهر/سنة ثابت — مستخدمة في صيغة "طلب أوردر رقم (...) بتاريخ ..." في المستند المطبوع
 function dateStrDMY_(ts){
@@ -4733,7 +4738,7 @@ function viewNew(){ensureMeter357_();
     <div class="step"><span class="n">${ico(m.icon,"lg")}</span><h2>${m.ar}</h2><span class="hint">${pricesVisible()&&m.price()>0?'المتر '+money(m.price())+' ج':'بالمتر'}</span></div>
     <div class="sol-h" style="margin-bottom:6px">اللون (كود الباب) <b class="req">*</b></div>
     ${colorPick357_(m.st,st.code,m.st+'-code')}
-    <label class="fld" style="margin-top:12px"><span>${k==='strip'?'الكمية بالمتر':'الكمية بالمتر (عرض اللوح ١.٢٦ م)'}</span>
+    <label class="fld" style="margin-top:12px"><span>${k==='strip'?'الكمية بالمتر':'الكمية بالمتر (عرض اللوح 1.26 م)'}</span>
       <span class="flow-qty282 qty285" dir="ltr"><button type="button" data-q285="1" aria-label="زيادة الكمية">+</button><input type="text" inputmode="decimal" value="${esc(st.qty)}" placeholder="مثال 2.5" data-act="${m.st}-qty"><button type="button" data-q285="-1" aria-label="تقليل الكمية">−</button></span></label>
     
     <div data-sumlabel="add-${m.st}" style="margin:9px 2px 0;font-size:13px;font-weight:700;color:#5A6B7C;text-align:center">
@@ -6125,7 +6130,7 @@ async function deleteOrder(id){
   // v377: السيرفر الجديد (v294r4) بينقل للمحذوف بدل المسح النهائي — النص لازم يطابق السلوك
   const softDel377_ = state.admin && (state.admin.srv === 'v408' || state.admin.srv === 'v294r4');
   if(!confirm(softDel377_
-    ? 'نقل الطلب '+adminOrderNoText_(id)+' لأرشيف المحذوف؟ هيفضل هناك ٣٠ يوم وتقدر ترجّعه من شاشة الأرشيف، وبعدها بينمسح نهائي.'
+    ? 'نقل الطلب '+adminOrderNoText_(id)+' لأرشيف المحذوف؟ هيفضل هناك 30 يوم وتقدر ترجّعه من شاشة الأرشيف، وبعدها بينمسح نهائي.'
     : 'تأكيد حذف الطلب '+adminOrderNoText_(id)+'؟ الإجراء ده نهائي ومش هيترجع.')) return;
   const رقم_الطلب = adminOrderNoText_(id);
   state.admin.delBusy = id; render();
@@ -6142,7 +6147,7 @@ async function deleteOrder(id){
     }
     forgetOrderLocally_(id, !!(r && r.archived));
     toast(r.already ? ('الطلب ' + رقم_الطلب + ' كان متحذف خلاص — اتشال من القايمة')
-                    : r.archived ? ('الطلب ' + رقم_الطلب + ' اتنقل لأرشيف المحذوف — ترجّعه من شاشة الأرشيف خلال ٣٠ يوم')
+                    : r.archived ? ('الطلب ' + رقم_الطلب + ' اتنقل لأرشيف المحذوف — ترجّعه من شاشة الأرشيف خلال 30 يوم')
                     : ('اتحذف الطلب ' + رقم_الطلب));
   }catch(err){
     toast('تعذّر الحذف: ' + (err.message || err));
@@ -12313,16 +12318,16 @@ async function autoFitDocHtml_(html){
 async function makeDoc(o,mode,priced,eco){
   if(!o.items || !o.items.length){toast('مفيش أصناف');return;}
   if(_pdfDocBusy_){toast('تجهيز PDF شغّال بالفعل، انتظر النتيجة');return;}
-  _pdfDocBusy_=true;busy(true,'١ / ٤ · تحميل أدوات PDF…');
+  _pdfDocBusy_=true;busy(true,'1 / 4 · تحميل أدوات PDF…');
   try{
     if(!await needLibs_('html2canvas','jspdf'))return;
-    busy(true,'٢ / ٤ · تجهيز صور ومرفقات الطلب…');
+    busy(true,'2 / 4 · تجهيز صور ومرفقات الطلب…');
     await waitExportResource_(preparePrintDocument_(o,eco?{skipArt:true}:undefined),90000,'انتهت مهلة تجهيز المرفقات؛ الطلب والصور الأصلية محفوظين');
-    busy(true,'٣ / ٤ · رسم صفحات الطلب…');await yield_(0);
+    busy(true,'3 / 4 · رسم صفحات الطلب…');await yield_(0);
     let docHtmlFinal_=docHTML(o,mode,priced,eco);
     if(mode==='order')docHtmlFinal_=await autoFitDocHtml_(docHtmlFinal_);
     const {canvas}=await renderPaper_(docHtmlFinal_);
-    busy(true,'٤ / ٤ · تجهيز ملف PDF…');await yield_(0);
+    busy(true,'4 / 4 · تجهيز ملف PDF…');await yield_(0);
     await canvasToPdf_(canvas,(mode==='quote'?'عرض_سعر_':'طلب_')+orderNoText_(o).replace('/','-')+(priced?'_بالسعر':'')+(eco?'_للطباعة':'')+'.pdf');
   }catch(err){toast('تعذّر تجهيز الـ PDF: '+(err&&err.message?err.message:err),7000);}
   finally{_pdfDocBusy_=false;busy(false);const paper=document.getElementById('paper');if(paper)paper.innerHTML='';}
@@ -12482,13 +12487,13 @@ function showInstallHelp(){
       ٣ — من هناك جرّب زرار التثبيت تاني`;
   } else if(isIOS){
     body = `<b>للتثبيت على الآيفون:</b><br><br>
-      ١ — افتح الصفحة من متصفح Safari<br>
-      ٢ — اضغط زرار المشاركة ⬆️ تحت<br>
+      1 — افتح الصفحة من متصفح Safari<br>
+      2 — اضغط زرار المشاركة ⬆️ تحت<br>
       ٣ — اختار «إضافة إلى الشاشة الرئيسية»`;
   } else {
     body = `<b>للتثبيت على أندرويد:</b><br><br>
-      ١ — دوس على قائمة المتصفح ⋮ فوق يمين الشاشة<br>
-      ٢ — اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»`;
+      1 — دوس على قائمة المتصفح ⋮ فوق يمين الشاشة<br>
+      2 — اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»`;
   }
   const old = document.getElementById('installHelpOverlay'); if(old) old.remove();
   const ov = document.createElement('div');
@@ -12670,7 +12675,7 @@ const flowBackMap_={config345:'doors',doors:'categories',source:'doors',designs:
 async function flowAction_(a){const f=doorFlow_;
  if(a==='back-one'){const t=flowBackMap_[f.stage];if(!t)return;if(t==='owner'){f.ownerConfirmedV276=false;flowPersist_();render();window.scrollTo({top:0});return;}flowGo_(t==='__src__'?(f.source==='plain'?'source':'designs'):t);return;}
  if(a==='another-item279'){const held=_flowBusy_;_flowBusy_=false;const ok=freshItem296_();_flowBusy_=held;if(!ok)return;doorFlow_.choosingAnother279=true;flowGo_('categories');return;}
- if(a==='register'){if(!flowAccountOk_())throw new Error('اكتب الاسم ورقم من ١١ رقم يبدأ بـ01');if(!save(LS_PROFILE,state.profile))throw new Error('تعذّر حفظ الحساب على الجهاز');flowGo_('owner');return;}
+ if(a==='register'){if(!flowAccountOk_())throw new Error('اكتب الاسم ورقم من 11 رقم يبدأ بـ01');if(!save(LS_PROFILE,state.profile))throw new Error('تعذّر حفظ الحساب على الجهاز');flowGo_('owner');return;}
  if(a==='owner-next'){if(!fOwnerChoice278_())throw new Error('اختار صاحب الطلب');if(!ownerOk_())throw new Error('اكتب اسم العميل');f.ownerChosen=true;f.ownerConfirmedV276=true;const dest281=f.afterOwner281||'';f.afterOwner281='';if(f.ownerReturnCart276){f.ownerReturnCart276=false;state.newSection='';save(LS_SECTION,'');f.stage='categories';flowPersist_();state.tab='cart';render();}else if(dest281==='doors'){state.newSection='doors';save(LS_SECTION,'doors');flowGo_('doors');}else if(dest281){state.newSection=dest281;save(LS_SECTION,dest281);flowGo_('categories');}else{state.newSection='';save(LS_SECTION,'');flowGo_('categories');}return;}
  if(a==='with-design'){if(f.source!=='catalog'&&f.source!=='custom')f.source='';flowGo_('designs');return;}
  if(a==='plain'){f.source='plain';f.pattern='';flowGo_('dimensions');return;}
@@ -12752,7 +12757,7 @@ document.addEventListener('click',async ev=>{
  }catch(err){toast(err.message||'تعذّر حفظ الاختيار',6500);}finally{_flowBusy_=false;}
 });
 document.addEventListener('input',ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-input]');if(x){const k=x.dataset.flowInput;if(x.dataset.flowIndex!=null)doorFlow_.variants[Number(x.dataset.flowIndex)][k]=x.value;else doorFlow_[k]=x.value;flowPersist_();}queueMicrotask(flowProductPersist_);});
-document.addEventListener('change',async ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-file]');if(!x||!x.files[0])return;window._flowFileBusy281=true;try{const file=x.files[0];busy(true,'جارٍ حفظ الصورة على الجهاز…');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة حتى٥ ميجا');const data=await printDataUrl_(file),thumb=await printPreview_(data),rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};await printPut_(rec);doorFlow_.art=rec.ref;_printThumbs.set(rec.ref,thumb);_printOriginalThumbs.set(rec.ref,thumb);if(!flowPersist_())throw new Error('الصورة محفوظة لكن تعذّر حفظ المسودة، لا تغلق الصفحة');render();}catch(err){toast(err.message,6500);}finally{window._flowFileBusy281=false;busy(false);}});
+document.addEventListener('change',async ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-file]');if(!x||!x.files[0])return;window._flowFileBusy281=true;try{const file=x.files[0];busy(true,'جارٍ حفظ الصورة على الجهاز…');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة حتى5 ميجا');const data=await printDataUrl_(file),thumb=await printPreview_(data),rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};await printPut_(rec);doorFlow_.art=rec.ref;_printThumbs.set(rec.ref,thumb);_printOriginalThumbs.set(rec.ref,thumb);if(!flowPersist_())throw new Error('الصورة محفوظة لكن تعذّر حفظ المسودة، لا تغلق الصفحة');render();}catch(err){toast(err.message,6500);}finally{window._flowFileBusy281=false;busy(false);}});
 function flowDisplayTitle_(s){return String(s||'').replace(/\s*\[DW1\/(PLAIN|CUSTOM|EK\d+)\]/g,(_,k)=>k==='PLAIN'?'':' · '+(k==='CUSTOM'?'رسمة خاصة':k));}
 function flowDrawingCard_(g,eco){
  const m=g.flow,src=m.source==='catalog'?FLOW_CATALOG_[g.code+'|'+m.pattern]:m.source==='plain'?FLOW_PLAIN_[g.code]:_printOriginalThumbs.get(g.art||g.engraving),method=m.source==='plain'?'':g.isE?'حفر':'طباعة';
@@ -12890,7 +12895,10 @@ async function shareOrderImage(o){
  busy(true,'جارٍ تجهيز صورة الطلب…');
  try{
   await preparePrintDocument_(o);
-  const {canvas}=await renderPaper_(docHTML(o,'order'),{scale:3,imageQuality:true});
+  // v415: نفس ضغط الصفحة اللي بيستخدمه ملف الـ PDF، عشان صورة الطلب المشتركة تطلع بنفس عدد صفحاته
+  let _shareHtml415=docHTML(o,'order');
+  try{_shareHtml415=await autoFitDocHtml_(_shareHtml415);}catch(_){}
+  const {canvas}=await renderPaper_(_shareHtml415,{scale:3,imageQuality:true});
   const number=String(orderNoText_(o)).replace(/[\\/:*?"<>|]/g,'-');
   const pages=await docOrderPageImages381_(canvas);
   if(pages.length===1){
@@ -13438,7 +13446,7 @@ async function factoryItemEdit294_(id,index){
     const file=input.files[0];if(!file)return;
     stageIssues.add(field);stageBusy.add(field);delete staged[field];input.disabled=true;ov.querySelector('[data-save294]').disabled=true;
     try{
-     if(!file.size||file.size>5*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('اختار صورة حتى٥ ميجا');
+     if(!file.size||file.size>5*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('اختار صورة حتى5 ميجا');
      const data=await printDataUrl_(file),thumb=await printPreview_(data),ref='pa_'+printRandom_(16),key=printRandom_(32),opId='art294_'+printRandom_(16);
      await printPut_({ref,key,data,thumb,orders:[id],created:Date.now()});
      const journal=load('wpc_factory_art_stages294',{});journal[ref]={id,index,field,opId,expectedOrderHash:snap.hash,expectedHash:item.hash,state:'unconfirmed'};
