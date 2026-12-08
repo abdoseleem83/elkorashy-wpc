@@ -2579,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v417';
+const APP_BUILD = 'v418';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -11767,7 +11767,11 @@ function docItemKey_(it){
   });
   return parts.join('\u0001');
 }
+// v418: مفتاح واحد — false = كل سطر باب يفضل لوحده زي ما اتسجل، من غير تجميع
+// تلقائي للسطور المتطابقة في ورقة الأوردر/الـPDF/صورة الطلب. رجّعه true عشان الدمج يرجع.
+var DOC_MERGE_LINES = false;
 function docMergeItems_(items){
+  if(!DOC_MERGE_LINES) return (items||[]).map(it=>Object.assign({},it)); // v418: الدمج متوقف
   const out=[],idx=new Map();
   (items||[]).forEach(it=>{
     const k=docItemKey_(it),at=idx.get(k);
@@ -11975,8 +11979,9 @@ function docCounts387_(o){
     if(it.hafr||/\(حفر\)|\(Carved\)/i.test((it.title||'')+(it.titleEn||'')))hafr+=n;
     if(it.print||PRINT_MARK_RE_.test((it.title||'')+(it.titleEn||'')))print+=n;
     const isH=!!(it.hafr||/\(حفر\)|\(Carved\)/i.test((it.title||'')+(it.titleEn||''))),isP=!!(it.print||PRINT_MARK_RE_.test((it.title||'')+(it.titleEn||'')));
+    const isPCat=isP&&approvedPrintMode_(it)!=='custom'; // v418: طباعة من الكتالوج مقابل طباعة خاصة
     const cat=isH&&isP?'both':isH?'h':isP?'p':'s';
-    const add=(key)=>{const d=cats[key]||(cats[key]={s:0,p:0,h:0,both:0});d[cat]+=n;};
+    const add=(key)=>{const d=cats[key]||(cats[key]={s:0,p:0,h:0,both:0});d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}};
     const w=widthOf(it);
     if(doorNeedsCut_(it)){
       const home=w>0?std.find(x=>w<=x):0;
@@ -12006,7 +12011,7 @@ function docCountsHTML387_(o,eco){
   const box=(title,total,lines,g)=>`<div class="keep-blk" style="${F}display:flex;flex-direction:column;height:100%;box-sizing:border-box;border:1.5px solid ${eco?'#9AA7B5':g.bd||'#9AA7B5'};border-radius:8px;overflow:hidden;background:#fff;color:#000;break-inside:avoid"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;background:${eco?'#F3F6FA':g.hb};color:#000;font-weight:900"><span style="font-size:13px;line-height:1.2">${title}</span><span style="font-size:18px;line-height:1.2">${total}</span></div><div style="flex:1">${lines}</div></div>`;
   const anyBoth=Object.values(c.cats).some(d=>d.both);
   const anySp=true;
-  const dl=d=>{d=d||{s:0,p:0,h:0,both:0};return line('ستاندرد',d.s)+line('طباعة',d.p)+line('حفر',d.h)+(anyBoth?line('حفر وطباعة',d.both):'')+(anySp?line('مقاس خاص',d.sp||0):'');};
+  const dl=d=>{d=d||{s:0,p:0,h:0,both:0};return line('ستاندرد',d.s)+line('طباعة من الكتالوج',d.pc||0)+line('طباعة خاصة',d.px||0)+line('حفر',d.h)+(anyBoth?line('حفر وطباعة',d.both):'')+(anySp?line('مقاس خاص',d.sp||0):'');};
   const boxes=[];
   if(c.hasDoors){
     [70,80,90,100].forEach(w=>{if(c.by[w])boxes.push(box('مقاس '+w+' سم',c.by[w],dl(c.cats[String(w)]),sizeGroupColor_(w+' سم')));});
