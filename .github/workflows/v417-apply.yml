@@ -1,0 +1,29 @@
+name: v417 apply
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/v417.patch'
+      - '.github/workflows/v417-apply.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: git apply -v .github/v417.patch
+      - name: Verify hashes
+        run: |
+          sha256sum index.html sw.js
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "04dd49b99560ef320a5624305250ebc9a8aeb9a4a8208c1b5e39596b05e8121a"
+          test "$(sha256sum sw.js | cut -d' ' -f1)" = "1cca2c6cc91474e6073cb33300bb87ebec87103b330dbcf6d257309bd7daa908"
+      - name: Commit and push
+        run: |
+          git config user.name "elkorashy-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add index.html sw.js
+          git commit -m "v417: custom-size badge in order table (summary unchanged, same as v415)"
+          git push
