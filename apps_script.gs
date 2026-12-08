@@ -387,6 +387,19 @@ function rateOk_(kind, devId) {
   } catch (e) { return true; }   // الكاش مش متاح؟ ما نوقفش الشغل
 }
 
+// عدّاد مشترك لكل الأجهزة لمسار البحث برقم الموبايل. العدّاد اللي للجهاز لوحده
+// بيتفك لو الطلب بعت معرّف جهاز مختلف في كل مرة، فالعدّاد ده بيتحسب كمان.
+var LIST_PHONE_SHARED_LIMIT_ = 600;   // نفس سقف الدلو المشترك (١٢٠ × ٥) في ١٠ دقايق
+function rateOkShared_(kind, limit, windowSec) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = 'rl_' + kind + '_shared';
+    var n = Number(cache.get(key) || 0) + 1;
+    cache.put(key, String(n), windowSec);
+    return n <= limit;
+  } catch (e) { return true; }   // الكاش مش متاح؟ ما نوقفش الشغل
+}
+
 var RATE_MSG_ = 'محاولات كتير في وقت قصير — استنى شوية وجرّب تاني';
 
 // فحص شكل الطلب قبل ما يتكتب في الشيت. الهدف: طلب مشوّه أو ضخم مايبوّظش
@@ -555,7 +568,8 @@ function doGet(e) {
         // مستخدم عادي بيجيب طلباته هو برقم موبايله — مفيش كلمة سر، بس فيه حد
         // للمحاولات عشان حد ما يقعدش يجرّب أرقام واحد ورا التاني
         isAdmin = isAdminPwQuiet_(e.parameter.pw);
-        if (!isAdmin && !rateOk_('listPhone', e.parameter.dev)) {
+        if (!isAdmin && !(rateOk_('listPhone', e.parameter.dev) &&
+            rateOkShared_('listPhone', LIST_PHONE_SHARED_LIMIT_, RATE_LIMITS_.listPhone.window))) {
           return reply({ ok: false, error: RATE_MSG_ }, cb);
         }
       } else {
