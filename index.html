@@ -3797,12 +3797,6 @@ function brRodCm_(v, unit){
 }
 // طول من شاشة «حلق فقط» بالسنتي — المكان الوحيد اللي بيقرا وحدة الشاشة
 function frCm_(v){ return lenToCm_(v, (state.fr||{}).unit); }
-// شرايح اختيار الوحدة (سنتيمتر / متر)
-function unitChips_(cur, act){
-  return ['cm','m'].map(u=>
-    `<button class="miniChip ${cur===u?'on':''}" data-act="${act}" data-u="${u}">${LEN_UNITS_[u].ar}</button>`
-  ).join('');
-}
 // ⚠️ الفلوس بتتخزّن وبتتبعت زي ما هي — مش بس بتتعرض. سعر العود المتوسط بقى
 // بأربع خانات عشرية (عشان إجمالي السطر يطلع مظبوط بالقرش)، فحاصل الضرب كان
 // بيطلع 7199.499999999999 ويتسجّل كده في الشيت وفي الطلب المبعوت.
@@ -10925,61 +10919,6 @@ async function sendOrderToServer_(o){
   // v325: edits and additions use the same atomic createOrder294 path (order.replacesId); the server numbers the revision.
   return guardedDispatch294_(o,()=>transportOrder294_(o));
 }
-async function sendEditedOrderToServer_(o){
-  _lastSendError = null;
-  // حارس ترقيم التعديل: قبل الإرسال بنسحب وضع الطلب الأصلي الحقيقي من المصنع.
-  // لو الرقم الأساسي مش عندنا محليًا (رد السيرفر ضاع وقت الإرسال الأصلي) ما نبعتش
-  // أبدًا من غيره — غير كده التعديل كان هيتحجز كطلب برقم أساسي جديد. ولو المصنع
-  // عنده مراجعة أحدث (تعديل اتعمل من جهاز تاني) بنبني العدّاد عليها بدل ما
-  // نتشارك نفس اللاحقة. الإرسال نفسه بعد التأكد بس؛ ومفيش إلغاء للقديم ولا
-  // إعادة تلقائية قبل ما الوصول يتأكد (موجودين في مسار الحفظ).
-  const hasBase = !!String(o.displayNo||'').trim();
-  try{
-    const d = await jsonp(APPS_SCRIPT_URL+'?action=list&dev='+encodeURIComponent(deviceId_())+'&phone='+encodeURIComponent(o.phone||''), 20000);
-    const prev = d && d.ok ? (d.orders||[]).find(r=>String(r.id)===String(o.replacesId)) : null;
-    if(prev && prev.displayNo){
-      o.displayNo = prev.displayNo;
-      o.editCount = (Number(prev.editCount)||0) + 1;
-      const idx = state.orders.findIndex(x=>String(x.id)===String(o.id));
-      if(idx>-1){ state.orders[idx].displayNo=o.displayNo; state.orders[idx].editCount=o.editCount; saveOrders_(state.orders); }
-    } else if(!hasBase){
-      _lastSendError={msg:'لم يتأكد رقم الطلب الأصلي من المصنع؛ التعديل محفوظ على الجهاز ولم يُرسل',permanent:false};
-      return false;
-    }
-  }catch(e){
-    if(!hasBase){
-      _lastSendError={msg:'تعذّر تأكيد رقم الطلب الأصلي (تحقق من الاتصال)؛ التعديل محفوظ على الجهاز ولم يُرسل',permanent:false};
-      return false;
-    }
-  }
-  let proofs={};
-  try{await requireOrderCaps_(o);await requirePrintLocal_(o.items);proofs=await uploadOrderPrints_(o);}
-  catch(err){_lastSendError={msg:err.message||'تعذّر حفظ التصميمات',permanent:false};return false;}
-  const wire=Object.assign({},o,{artProofs:proofs});
-  if(!await markWire309_(o.id)){_lastSendError={msg:'تعذّر حفظ مرجع الإرسال؛ لم يُرسل شيء',permanent:false};return false;}   // v309: persisted BEFORE the factory write
-  const payload = JSON.stringify(wire);
-  const jsonpUrl = APPS_SCRIPT_URL + '?action=newOrder&dev=' + encodeURIComponent(deviceId_())
-                 + '&payload=' + encodeURIComponent(payload);
-  if(!orderArtRefs_(o).length && jsonpUrl.length < 7500){
-    try{
-      const d = await jsonp(jsonpUrl);
-      _lastSendError = (d && !d.ok) ? { msg: serverMsg332_(d.error), permanent: !!d.permanent } : null;
-      if(d && d.ok && d.displayNo){
-        o.displayNo = d.displayNo; o.editCount = d.editCount||0;
-        const idx = state.orders.findIndex(x=>String(x.id)===String(o.id));
-        if(idx>-1){ state.orders[idx].displayNo=d.displayNo; state.orders[idx].editCount=d.editCount||0; saveOrders_(state.orders); }
-      }
-      if(d&&d.ok&&String(o.customerRegion||'').trim())return await verifyOrderArrived_(o,2);
-      return !!(d && d.ok);
-    }catch(err){ return false; }
-  }
-  try{
-    await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'newOrder', dev:deviceId_(), order:wire})});
-  }catch(err){ return false; }
-  return await verifyOrderArrived_(o);
-}
 // Private atomic-create transport. Automatic resume remains disabled pending rollout.
 async function wireDigest294_(o){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(o)))),v=>v.toString(16).padStart(2,'0')).join('');}
 async function createReceiptRead294_(id,entry){
@@ -11885,16 +11824,9 @@ function doorRingStyle_(code,photo,exact){
   const px=o[2]<0.999?(100*o[0]/(1-o[2])):0, py=o[3]<0.999?(100*o[1]/(1-o[3])):0;
   return base+`background-image:url('${photo}');background-size:${(100/o[2]).toFixed(2)}% ${(100/o[3]).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%;background-repeat:no-repeat;`;
 }
-function docWoodU_(code,width,height,thickness){
-  const paint=docFinishStyle_(code),edge='border:1px solid #746B5F;box-sizing:border-box;';
-  return `<div data-part-shape="frame-set" data-finish-code="${esc(doorCode_(code||''))}" style="width:${width}px;height:${height}px;position:relative"><div style="position:absolute;left:0;top:0;width:${thickness}px;height:100%;${paint}${edge}"></div><div style="position:absolute;right:0;top:0;width:${thickness}px;height:100%;${paint}${edge}"></div><div style="position:absolute;left:0;top:0;width:100%;height:${thickness}px;${paint}${edge}"></div></div>`;
-}
 function brSwap352_(a,b){a=String(a);b=String(b);return (a==='6'&&b==='9')||(a==='4'&&b==='8')?[b,a]:[a,b];}
 function ltrDims_(value){return esc(value).replace(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/g,(m,a,b)=>{const q=brSwap352_(a,b);return '<span dir="ltr" style="display:inline-flex;flex-direction:row;direction:ltr;white-space:nowrap;unicode-bidi:isolate"><span>'+q[0]+'</span><span>×</span><span>'+q[1]+'</span></span>';});}
 function docInlineDims_(value){return ltrDims_(value);}
-function docInlineDimsOld_(value){
-  return esc(value).replace(/(\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?)/g,'<span dir="ltr" style="display:inline-block;direction:ltr">$1</span>');
-}
 function docDrawingNotes_(o,eco){
   const text=String(o.note||o.ordNote||'').trim();
   if(!text) return '';
@@ -11925,50 +11857,6 @@ function docRealThumb350_(code,tag,w){const k=doorCode_(code||''),m=DOORS.find(x
  if(tag==='frame-set'){const W=w||52,H=72,t=11;return wrap(`<div style="position:absolute;left:0;top:0;width:${t}px;height:100%;${tex}${edge}"></div><div style="position:absolute;right:0;top:0;width:${t}px;height:100%;${tex}${edge}"></div><div style="position:absolute;left:0;top:0;width:100%;height:${t}px;${tex}${edge}"></div>`,W,H);}
  if(tag==='rod'){return wrap(`<div style="position:absolute;left:0;top:0;width:100%;height:100%;${tex}${edge}"></div>`,16,76);}
  return wrap(`<div style="position:absolute;left:0;top:0;width:100%;height:100%;${tex}${edge}"></div>`,w||40,tag==='mabra'?30:76);}
-function docStandaloneDrawingCards_(items, palette,eco){
-  return items.filter(it=>it.kind==='frame'||it.kind==='bror'||it.kind==='mabra'||it.kind==='panel').map((it,i)=>{
-    // المعبرة والبروديوم المطلوبان مستقلًا كانا بيختفوا من رسم الملخص خالص —
-    // بقت ليهم كروت بنفس لغة الرسم التخطيطي ولون الكود الفعلي، والمقاسات
-    // تُقرأ من الجدول زي باقي الرسم.
-    if(it.kind==='mabra'||it.kind==='panel'){
-      const isMabra=it.kind==='mabra';
-      const [bgS,bdS]=eco?['#FFFFFF','#C9D2DC']:palette[(i+2)%palette.length];
-      const shape=isMabra
-        ? docRealThumb350_(it.code,'mabra')
-        : docRealThumb350_(it.code,'panel');
-      return `<div data-standalone-part="${it.kind}" class="keep-blk" style="min-width:0;max-width:none;background:${bgS};border:1.5px solid ${bdS};border-radius:10px;padding:4px 1px;text-align:center;color:#000;box-sizing:border-box;break-inside:avoid;overflow-wrap:anywhere">
-        <div style="font-size:9.5px;font-weight:800;line-height:1.3">${isMabra?'معبرة':'لوح بروديوم'} <span dir="ltr" style="display:inline-block;font-size:9px">${esc(doorCode_(it.code||''))||''}</span></div>
-        <div style="font-size:8.5px;line-height:1.4;font-weight:800;margin:2px 0">${docInlineDims_(it.spec||'')}</div>
-        ${eco?'':`<div style="display:flex;align-items:center;justify-content:center;height:72px">${shape}</div>`}
-        <div data-part-quantity="1" style="display:inline-block;background:#fff;border:1.5px solid ${bdS};border-radius:8px;padding:1px 3px;margin-top:2px;font-size:10px;font-weight:900;line-height:1.35">${Number(it.qty)||0} <span style="font-size:8.5px">${isMabra?'معبرة':'لوح'}</span></div>
-      </div>`;
-    }
-    const isFrame=it.kind==='frame', isSet=isFrame&&(!!it.isSet||String(it.unit||'')==='set');
-    const parts=isFrame&&!isSet?docDrawingParts_(it):[];
-    const composed=isFrame&&(isSet||(parts.some(p=>p.label==='قائم')&&parts.some(p=>p.label.indexOf('عارضة')===0)));
-    const [bg,bd]=eco?['#FFFFFF','#C9D2DC']:palette[(i+2)%palette.length];
-    const paint=docFinishStyle_(it.code);
-    const qty=Number(it.qty)||0, partsTotal=parts.reduce((s,p)=>s+p.qty,0);
-    const mismatch=parts.length>0&&Math.abs(partsTotal-qty)>.0001;
-    const measure=isFrame?docFrameCm_(it):docBrorSize_(it);
-    const rod=Number(it.rodCm)>0?Number(it.rodCm):Number((String(it.unit||'').match(/^rod\s+(\d+(?:\.\d+)?)/)||[])[1])||0;
-    const detail=parts.length
-      ? parts.map(p=>`<div>${esc(p.label)} ${esc(p.cm)} سم${mismatch?'':` × ${esc(p.qty)}`}</div>`).join('')
-      : isSet?'<div>أطوال الطقم: استاندر</div>'
-      : `<div>${rod?'طول العود '+esc(rod)+' سم':'طول العود غير مسجّل'}</div>`;
-    const drawing=docRealThumb350_(it.code,isFrame?'frame-set':'rod');
-    const label=isFrame?(isSet?'حلق كامل':composed?'حلق مفصّل':'حلق أعواد'):'برور';
-    return `<div data-standalone-part="${isFrame?'frame':'bror'}" class="keep-blk" style="min-width:0;max-width:none;background:${bg};border:1.5px solid ${bd};border-radius:10px;padding:4px 1px;text-align:center;color:#000;box-sizing:border-box;break-inside:avoid;overflow-wrap:anywhere">
-      <div style="font-size:9.5px;font-weight:800;line-height:1.3">${label} <span dir="ltr" style="display:inline-block;font-size:9px">${esc(doorCode_(it.code||''))||'بدون كود'}</span></div>
-      <div style="font-size:8.5px;line-height:1.4;font-weight:800;margin:2px 0">${isFrame?'مقاس الحلق: ':'مقاس البرور: '}${measure?ltrDims_(measure)+(isFrame?' سم':''):'غير مسجّل'}</div>
-      ${eco?'':`<div style="display:flex;align-items:center;justify-content:center;height:72px">${drawing}</div>`}
-      <div data-part-dimensions="1" style="font-size:8.5px;line-height:1.4;font-weight:700">${detail}${it.doorW?`<div>لباب مقاس ${esc(it.doorW)} سم</div>`:''}</div>
-      ${mismatch?'<div data-part-warning="1" style="font-size:8.5px;font-weight:800;color:#A32119;margin-top:3px">تفصيل العدد لا يطابق إجمالي الأعواد المسجّل، يُراجع قبل التنفيذ.</div>':''}
-      <div data-part-quantity="1" style="display:inline-block;background:#fff;border:1.5px solid ${bd};border-radius:8px;padding:1px 3px;margin-top:2px;font-size:10px;font-weight:900;line-height:1.35">${qty} <span style="font-size:8.5px">${isSet?'طقم':'عود'}</span></div>
-      ${isSet?`<div style="font-size:8.5px;margin-top:2px">= ${qty*RODS_PER_SET} عود حلق</div>`:''}
-    </div>`;
-  }).join('');
-}
 function docCounts387_(o){
   const items=o.items||[], doors=items.filter(it=>it.kind==='door');
   const q=it=>Number(it.qty)||0;
