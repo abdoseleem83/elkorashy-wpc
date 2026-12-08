@@ -1,0 +1,29 @@
+name: v418 apply
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/v418.patch'
+      - '.github/workflows/v418-apply.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: git apply -v .github/v418.patch
+      - name: Verify hashes
+        run: |
+          sha256sum index.html sw.js
+          test "$(sha256sum index.html | cut -d' ' -f1)" = "a0ed87e54bbc9cc1f5c33502ce8cc78f20924645d2f34099971f18e8e95917fe"
+          test "$(sha256sum sw.js | cut -d' ' -f1)" = "f1c498df66ce77e5ffd3722d2fdb7f6b730aedea627da61bac279ab2729b3b06"
+      - name: Commit and push
+        run: |
+          git config user.name "elkorashy-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add index.html sw.js
+          git commit -m "v418: separate print lines in summary + no line merging in order table"
+          git push
