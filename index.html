@@ -2579,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v418';
+const APP_BUILD = 'v419';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4138,6 +4138,7 @@ function restoreFocus_(snap){
 }
 
 let _renderQueued = false;
+let _keepScrollY = null;   // v419: مكان التمرير المطلوب الحفاظ عليه بعد الرسم الجاي
 // أي scrollTo بيطلبه الكود نفسه (رجوع لأول الصفحة بعد تغيير القسم…) لازم الرسم
 // ما يلغيهوش برجوع المكان القديم — فبنفتكر آخر طلب تمرير متعمّد.
 let _progScrollAt = 0;
@@ -4206,7 +4207,8 @@ function renderNow(){
 
   const v=document.getElementById('view');
   const snap = captureFocus_();
-  const sy = window.scrollY;
+  const sy = (_keepScrollY != null) ? _keepScrollY : window.scrollY;
+  _keepScrollY = null;
 
   // حركة الدخول للكروت بتتفعّل بس لما التبويب يتغيّر فعلاً
   const tabChanged = (_lastRenderedTab !== state.tab);
@@ -4250,9 +4252,19 @@ function renderNow(){
   if(state.tab === 'admin') applyAdmFilter_();   // v383: الفلتر يفضل شغّال بعد كل رسمة (بحث الطلبات والأرشيف)
 
   restoreFocus_(snap);
-  // لو الصفحة قصرت فجأة المتصفح بيقفز لفوق — بنرجّع المكان زي ما كان
-  if(!tabChanged && window.scrollY !== sy && Date.now() - _progScrollAt > 600) _origScrollTo({top:sy, behavior:'instant'});
-  if(v.style.minHeight) requestAnimationFrame(()=>{ v.style.minHeight=''; });
+  // لو الصفحة قصرت فجأة المتصفح بيقفز لفوق — بنرجّع المكان زي ما كان.
+  // على الموبايل الرسمة بتاخد وقت، فالمتصفح بيقصّر التمرير وقت الاستبدال،
+  // والنداء الواحد هنا بيحصل قبل ما الطول الجديد يستقر فبيتم قصّه هو كمان.
+  // عشان كده بنرجّع المكان كذا إطار بعد ما نسيب تثبيت الارتفاع.
+  if(!tabChanged){
+    const رجّع_المكان = () => { if(Math.abs(window.scrollY - sy) > 1) _origScrollTo({top:sy, behavior:'instant'}); };
+    if(window.scrollY !== sy) رجّع_المكان();
+    requestAnimationFrame(()=>{
+      if(v.style.minHeight) v.style.minHeight='';
+      رجّع_المكان();
+      requestAnimationFrame(()=>{ رجّع_المكان(); requestAnimationFrame(رجّع_المكان); });
+    });
+  } else if(v.style.minHeight) requestAnimationFrame(()=>{ v.style.minHeight=''; });
 
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===state.tab));
   const cb=document.getElementById('cartBadge');
@@ -9669,6 +9681,9 @@ document.addEventListener('click',e=>{
     case 'adm-toggle-qtymode': { const o=adminOrderById_(el.dataset.id); if(o) toggleQtyEditMode_(o); } break;
     case 'adm-add-items': { const o=adminOrderById_(el.dataset.id); if(o) adminEditOrder(o); } break;
     case 'adm-toggle-group': { const n=el.dataset.name; const arch=el.dataset.scope==='1';
+      // v419: بنمسك مكان التمرير قبل الرسم — الرسم الكامل بيفضّي الشاشة لحظة
+      // فالمتصفح بيقصّر التمرير لأول الصفحة قبل ما renderNow يقرا المكان.
+      _keepScrollY = window.scrollY;
       if(arch){ const open=!(state.admin.groupOpenA&&state.admin.groupOpenA[n]); state.admin.groupOpenA={}; if(open)state.admin.groupOpenA[n]=true; state.admin.focusOrderA=null; }
       else { const open=!state.admin.groupOpen[n];state.admin.groupOpen={};if(open)state.admin.groupOpen[n]=true;state.admin.focusOrder=null; }
       render(); } break;
