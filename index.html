@@ -2579,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v419';
+const APP_BUILD = 'v422';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3614,6 +3614,20 @@ async function printNetSlot311_(work){
   _printNetSlots311_--;
   try{return await work();}finally{_printNetSlots311_++;const w=_printNetWaiters311_.shift();if(w)w();}
 }
+function catalogArtForRef_(o,ref){
+  const items=(o&&o.items)||[];
+  for(const it of items){
+    if(!it||it.kind!=='door')continue;
+    if(String(it.printArt||'')!==ref&&String(it.engraveArt||'')!==ref)continue;
+    const code=doorCode_(it.code||'');
+    if(!code)continue;
+    let pat='';
+    try{const m=flowMeta_(it);if(m&&m.source==='catalog')pat=String(m.pattern||'');}catch(e){}
+    if(!pat){const t=String(it.title||'')+String(it.titleEn||'');const mk=t.match(/\[DW1\/(EK\d+)\]/);if(mk)pat=mk[1];}
+    if(pat&&FLOW_CATALOG_[code+'|'+pat])return FLOW_CATALOG_[code+'|'+pat];
+  }
+  return '';
+}
 async function preparePrintDocument_(o,opts){
   // v311: artwork is fetched up to 3 per order and 4 overall at a time (was strictly one after another, up to 60s each, and group previews fired every order at once). With opts.preview (on-screen preview only) the server's <=1MB preview image is read first instead of the up-to-5MB original; PDF/image exports still read the original.
   const wantPreview=!!(opts&&opts.preview);
@@ -3641,11 +3655,17 @@ async function preparePrintDocument_(o,opts){
     if(!d||!d.ok||!d.dataUrl)throw new Error(d&&d.error||'تعذّر تحميل الصورة الأصلية؛ لم يتم تجهيز ورقة ناقصة');
     _printOriginalThumbs.set(ref,await printPreview_(d.dataUrl));_printPreviewOnly311_.delete(ref);
   };
-  const queue=orderArtRefs_(o).slice();let failure=null;
-  const worker=async()=>{while(queue.length&&!failure){const ref=queue.shift();try{await prepareOne(ref);_printPending312_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}catch(e){failure=failure||e;_printPending312_.delete(ref);_printFailed312_.add(ref);if(opts&&opts.onRef)try{opts.onRef(ref,false);}catch(_){}}}};
+  const queue=orderArtRefs_(o).slice();let failure=null;const missing=[];
+  const worker=async()=>{while(queue.length&&!failure){const ref=queue.shift();try{await prepareOne(ref);_printPending312_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}catch(e){
+    _printPending312_.delete(ref);
+    const alt=catalogArtForRef_(o,ref);
+    if(alt){_printOriginalThumbs.set(ref,alt);_printPreviewOnly311_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}
+    else{missing.push(ref);_printFailed312_.add(ref);if(opts&&opts.onRef)try{opts.onRef(ref,false);}catch(_){}}
+  }}};
   await Promise.all([worker(),worker(),worker()]);
   if(failure)throw failure;
   await prepareDocFinishes_(o);
+  return {missing:missing};
 }
 async function downloadPrintOriginal_(orderId,ref){
   try{
@@ -8113,8 +8133,12 @@ async function previewOneOrder_(id){
       ov.insertBefore(note,ov.querySelector('.rpv-scroll'));
       let timer=0;const redraw=()=>{timer=0;if(document.getElementById('reportPreviewOverlay')!==ov)return;const pg=ov.querySelector('.rpv-page');if(pg){pg.innerHTML=docHTML(doc,'order');if(ov._fit)ov._fit();}};
       const onRef=()=>{if(document.getElementById('reportPreviewOverlay')!==ov)return;if(!timer)timer=setTimeout(redraw,1200);const left=refs.filter(r=>_printPending312_.has(r)).length;note.textContent='جارٍ تحميل صور الرسومات ('+(refs.length-left)+' / '+refs.length+')… التصدير يتفعّل بعد اكتمالها';};
-      preparePrintDocument_(doc,{preview:true,onRef}).then(()=>{
-        tmMark_('preview_art',tpv);if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();note.remove();if(pdfBtn){pdfBtn.disabled=false;pdfBtn.style.opacity='';}addArtworkDownloadButtons_(o.id,doc);
+      preparePrintDocument_(doc,{preview:true,onRef}).then(res=>{
+        tmMark_('preview_art',tpv);if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();
+        const miss=(res&&res.missing)||[];
+        if(miss.length){note.style.background='#FFF4D6';note.style.color='#5A3E00';note.textContent='رسمات مش متاحة على السيرفر ('+miss.length+') — المستند اتصدّر من غيرها، وباقي الصفحات كاملة.';}
+        else note.remove();
+        if(pdfBtn){pdfBtn.disabled=false;pdfBtn.style.opacity='';}addArtworkDownloadButtons_(o.id,doc);
       }).catch(err=>{
         refs.forEach(r=>{if(_printPending312_.has(r)){_printPending312_.delete(r);_printFailed312_.add(r);}});
         if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();
@@ -13461,5 +13485,724 @@ const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData
 function start(){run();mo.observe(document.body,{childList:true,subtree:true,characterData:true});}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);})();
 </script>
-</body>
+<style id="sx">/* ===== v420 — شاشة «طلب جديد» بالشكل الجديد + رسمة الباب الفنية ===== */
+#view .tr-wrap{--tr-ink:#22303A;--tr-muted:#7C8792;--tr-teal:#1F4E5A;--tr-teal2:#2C6874;--tr-brick:#B04F36;--tr-line:#E3DFD2;--tr-card:#FFFFFF;--tr-sand:#EFE7D6;--tr-soft:#F7F4EA;
+  background:transparent;color:var(--tr-ink);font-family:Arial,Helvetica,sans-serif}
+html[data-theme="dark"] #view .tr-wrap{--tr-ink:#E8EEF3;--tr-muted:#9BA9B6;--tr-line:#2B3B49;--tr-card:#182634;--tr-sand:#22323F;--tr-soft:#1D2A36;--tr-teal:#2E7C8C;--tr-teal2:#3A8FA0}
+#view .tr-wrap *{box-sizing:border-box}
+#view .tr-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 7px}
+#view .tr-head h2{font-size:17px;margin:0;font-weight:800;color:var(--tr-ink)}
+#view .tr-head .s{font-size:11px;color:var(--tr-muted);font-weight:700}
+#view .tr-types{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
+#view .tr-types button{border:1px solid var(--tr-line);background:var(--tr-card);color:var(--tr-ink);
+  border-radius:9px;padding:6px 1px;font-size:9.5px;font-weight:800;font-family:inherit;line-height:1.15;cursor:pointer}
+#view .tr-types button.on{background:var(--tr-teal);border-color:var(--tr-teal);color:#fff}
+#view .tr-hero{position:relative;background:var(--tr-sand);border:1px solid var(--tr-line);border-radius:14px;
+  padding:6px;margin-bottom:6px;overflow:hidden}
+#view .tr-stage{display:flex;align-items:center;justify-content:center;height:min(34vh,272px)}
+#view .tr-stage svg{display:block;width:100%;height:100%}
+#view .tr-rows{display:flex;flex-direction:column;gap:6px}
+#view .tr-row{background:var(--tr-card);border:1px solid var(--tr-line);border-radius:10px;padding:3px 5px;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:3px;overflow-x:auto;scrollbar-width:none}
+#view .tr-row::-webkit-scrollbar{display:none}
+#view .tr-row.wrap{flex-wrap:wrap;overflow:visible}
+#view .tr-lbl{font-size:8.5px;font-weight:800;color:var(--tr-muted);margin-inline-start:1px;white-space:nowrap;flex:0 0 auto}
+#view button.tr-lbl{background:transparent;border:0;padding:2px 1px;font-family:inherit;cursor:pointer;color:var(--tr-teal)}
+#view .tr-grp{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;min-width:0;flex:0 0 auto}
+#view .tr-sep{width:1px;align-self:stretch;background:var(--tr-line);margin:0 2px}
+#view .tr-c{border:1px solid var(--tr-line);background:var(--tr-soft);color:var(--tr-ink);border-radius:7px;
+  padding:2px 3px;font-size:9px;font-weight:800;font-family:inherit;line-height:1.3;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+#view .tr-c b{font-weight:800}
+#view .tr-c small{font-size:8px;font-weight:700;opacity:.75}
+#view .tr-c.on{background:var(--tr-teal);border-color:var(--tr-teal);color:#fff}
+#view .tr-c.learned:not(.on){box-shadow:inset 0 0 0 1px var(--tr-teal2)}
+#view .tr-more{background:transparent;border-style:dashed}
+#view .tr-step{display:inline-flex;align-items:center;gap:1px;background:var(--tr-soft);border:1px solid var(--tr-line);border-radius:7px;padding:0}
+#view .tr-step button{width:18px;height:18px;border:0;background:transparent;color:var(--tr-ink);font-size:14px;font-weight:800;
+  font-family:inherit;line-height:1;cursor:pointer;border-radius:6px}
+#view .tr-step b{min-width:16px;text-align:center;font-size:10.5px}
+#view .tr-acc{display:flex;align-items:center;gap:1px;border:1px solid var(--tr-line);background:var(--tr-soft);border-radius:7px;padding:0 1px;flex:0 0 auto}
+#view .tr-acc .nm{font-size:9px;font-weight:800;padding:0 1px;min-width:30px;text-align:center;white-space:nowrap}
+#view .tr-acc button{width:16px;height:16px;border:0;background:var(--tr-card);border-radius:5px;color:var(--tr-ink);
+  font-size:12px;font-weight:800;font-family:inherit;line-height:1;cursor:pointer}
+#view .tr-acc.on{border-color:var(--tr-teal);background:#E4EFF0;box-shadow:0 0 0 1px var(--tr-teal) inset}
+html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
+#view .tr-acc .nm.ok{color:var(--tr-teal)}
+#view .tr-codes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px}
+#view .tr-accgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px;background:var(--tr-card);
+  border:1px solid var(--tr-line);border-radius:10px;padding:5px}
+#view .tr-accgrid .tr-acc{justify-content:space-between;padding:1px 2px}
+#view .tr-accgrid .tr-acc .nm{min-width:0;text-align:start;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
+#view .tr-patterns{display:flex;gap:5px;overflow-x:auto;padding:5px;margin-top:5px;background:var(--tr-card);border:1px solid var(--tr-line);border-radius:10px;-webkit-overflow-scrolling:touch}
+#view .tr-pat{flex:0 0 auto;border:1px solid var(--tr-line);border-radius:8px;padding:3px;background:var(--tr-card);cursor:pointer}
+#view .tr-pat img{display:block;height:76px;width:auto;border-radius:4px}
+#view .tr-pat.on{border-color:var(--tr-teal);box-shadow:0 0 0 1px var(--tr-teal) inset}
+#view .tr-pat span{display:block;font-size:9.5px;font-weight:800;text-align:center;margin-top:2px;color:var(--tr-muted)}
+#view .tr-sum{background:var(--tr-soft);border:1px solid var(--tr-line);border-radius:10px;padding:5px 8px;margin-top:5px;
+  font-size:10.5px;font-weight:700;line-height:1.65;color:var(--tr-ink)}
+#view .tr-sum b{color:var(--tr-teal)}
+#view .tr-foot{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#view .tr-btn{border:0;border-radius:12px;padding:12px 10px;font-family:inherit;font-size:15px;font-weight:800;
+  color:#fff;background:var(--tr-teal);cursor:pointer;box-shadow:0 3px 10px rgba(31,78,90,.22)}
+#view .tr-btn.send{background:var(--tr-brick);box-shadow:0 3px 10px rgba(176,79,54,.24)}
+#view .tr-btn.ghost{background:transparent;color:var(--tr-muted);border:1px dashed var(--tr-line);box-shadow:none;
+  font-size:12px;padding:8px}
+#view .tr-ready{background:var(--tr-card);border:1px solid var(--tr-line);border-radius:14px;padding:10px;margin-bottom:8px}
+#view .tr-ready h3{margin:0 0 7px;font-size:14px;color:var(--tr-ink);display:flex;justify-content:space-between;align-items:center}
+#view .tr-ready h3 span{font-size:11px;font-weight:700;color:var(--tr-muted)}
+#view .tr-rl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--tr-line);font-size:12px}
+#view .tr-rl:first-of-type{border-top:0}
+#view .tr-rl .t{font-weight:700;min-width:0;line-height:1.45}
+#view .tr-rl .q{font-weight:800;color:var(--tr-teal);white-space:nowrap}
+#view .tr-hint{font-size:10.5px;color:var(--tr-muted);text-align:center;margin-top:6px;font-weight:700}
+#view .tr-classicbar{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
+#view .tr-classicbar button{border:1px solid var(--tr-line);background:var(--tr-card);color:var(--tr-teal);
+  border-radius:9px;padding:6px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+#view .tr-dims{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#view .tr-dims label{display:flex;align-items:center;gap:4px;background:var(--tr-card);border:1px solid var(--tr-line);
+  border-radius:9px;padding:0 8px;height:34px;font-size:11px;font-weight:800;color:var(--tr-muted)}
+:root:root #view .tr-dims input{flex:1 1 auto;min-width:0;width:100%;height:26px;min-height:0;border:0;background:transparent;
+  padding:0;border-radius:0;box-shadow:none;font-family:inherit;font-weight:800;color:var(--tr-ink);text-align:center;font-size:14px}
+:root:root #view .tr-dims input:focus{outline:0}
+
+/* ===== v421 — عرض موبايل في نص الشاشة على الكمبيوتر، واختيار الباب أول خطوة ===== */
+#view .tr-stage{height:min(31vh,232px)}
+#view .tr-chosen{display:flex;align-items:center;gap:8px;padding:5px 8px}
+#view .tr-thumb img,#view .tr-thumb .tr-pfill{display:block;width:44px;height:44px;object-fit:cover;border-radius:7px;border:1px solid var(--tr-line)}
+#view .tr-ck{flex:1 1 auto;font-size:12px;font-weight:800;color:var(--tr-ink)}
+#view .tr-ck b{color:var(--tr-teal)}
+#view .tr-change{border:1px solid var(--tr-line);background:var(--tr-soft);color:var(--tr-teal);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+#view .tr-picker{background:var(--tr-card);border:1px solid var(--tr-line);border-radius:12px;padding:6px;margin-bottom:6px}
+#view .tr-plbl{font-size:11.5px;font-weight:800;color:var(--tr-ink);margin:2px 4px 6px}
+#view .tr-plbl span{font-weight:700;color:var(--tr-muted);font-size:9.5px}
+#view .tr-pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#view .tr-pick{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--tr-line);border-radius:9px;
+  background:var(--tr-soft);padding:3px;cursor:pointer;font-family:inherit;color:var(--tr-ink)}
+#view .tr-pick img,#view .tr-pick .tr-pfill{display:block;width:100%;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--tr-line)}
+#view .tr-pick b{font-size:11.5px;font-weight:800}
+#view .tr-pick small{font-size:8.5px;color:var(--tr-muted);font-weight:700}
+#view .tr-pick.on{border-color:var(--tr-teal);box-shadow:0 0 0 2px var(--tr-teal) inset}
+#view .tr-pick.on b{color:var(--tr-teal)}
+@media (min-width:560px){
+  #view .tr-wrap{max-width:480px;margin:0 auto;padding:10px 0 18px}
+  #view .tr-stage{height:min(33vh,300px)}
+  #view .tr-head h2{font-size:19px}
+  #view .tr-head .s{font-size:11.5px}
+  #view .tr-types button{font-size:10.5px;padding:8px 2px}
+  #view .tr-c{font-size:10px;padding:3px 6px}
+  #view .tr-lbl{font-size:9.5px}
+  #view .tr-sum{font-size:11.5px}
+  #view .tr-btn{font-size:16px}
+  #view .tr-pick img,#view .tr-pick .tr-pfill{height:54px}
+}
+
+#view .tr-c.tr-none{background:transparent;border-style:dashed;border-color:var(--tr-line);color:var(--tr-muted);font-weight:700}
+#view .tr-c.tr-none.on{background:var(--tr-teal);border-style:solid;border-color:var(--tr-teal);color:#fff}
+
+#view .tr-h{display:inline-flex;align-items:center;gap:1px;background:var(--tr-soft);border:1px solid var(--tr-line);border-radius:7px;height:22px;padding:0 1px;flex:0 0 auto}
+#view .tr-h button{width:16px;height:16px;border:0;background:var(--tr-card);border-radius:5px;color:var(--tr-ink);font-size:12px;font-weight:800;font-family:inherit;line-height:1;cursor:pointer}
+:root:root #view .tr-h input{width:54px!important;min-width:54px!important;max-width:54px!important;height:18px!important;min-height:0!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important;font-family:inherit!important;font-weight:800!important;font-size:10px!important;color:var(--tr-ink)!important;text-align:center!important}
+:root:root #view .tr-h input:focus{outline:0}
+#view .tr-h input::placeholder{color:var(--tr-muted);font-weight:700;font-size:9px;opacity:1}
+
+/* ===== v421-f — شكل «الرسمة في النص والمقاسات على الجنب» ===== */
+#view .tr-herof{padding:4px}
+#view .tr-fcols{display:flex;align-items:stretch;gap:4px}
+#view .tr-fcol{display:flex;flex-direction:column;align-items:stretch;gap:3px;flex:0 0 auto;padding:1px 0}
+#view .tr-fcol-sz{width:32px}
+#view .tr-fcol-sd{width:38px}
+#view .tr-flbl{font-size:8px;font-weight:800;color:var(--tr-muted);white-space:nowrap;line-height:1.4;text-align:center;letter-spacing:0}
+#view .tr-fc{width:100%;border:1px solid var(--tr-line);background:var(--tr-card);color:var(--tr-ink);border-radius:6px;
+  padding:3px 0;font-size:9px;font-weight:800;font-family:inherit;line-height:1.1;cursor:pointer;white-space:nowrap}
+#view .tr-fc.on{background:var(--tr-teal);border-color:var(--tr-teal);color:#fff}
+#view .tr-fc.tr-none{background:transparent;border-style:dashed;color:var(--tr-muted);font-weight:700;font-size:8px}
+#view .tr-fc.tr-none.on{background:var(--tr-teal);border-style:solid;border-color:var(--tr-teal);color:#fff}
+#view .tr-herof .tr-stage{flex:1 1 auto;min-width:0}
+@media (max-width:559px){
+  #view .tr-herof .tr-stage{height:min(36vh,320px)}
+  #view .tr-herof{padding:3px}
+}
+#view .tr-flbl{margin-top:1px;margin-bottom:1px}
+#view .tr-fsep{display:block;height:1px;background:var(--tr-line);margin:5px 4px 3px}
+#view .tr-flbl-b{font-size:9.5px;color:var(--tr-teal);margin-top:4px;margin-bottom:2px}
+
+/* ===== v421g: مصدر الرسمة (كتالوج / رسمة خاصة) ===== */
+#view .tr-src{display:flex;gap:5px;margin-top:5px}
+#view .tr-sc{flex:1 1 0;border:1px solid var(--tr-line);background:var(--tr-card);color:var(--tr-ink);border-radius:9px;padding:7px 8px;font-family:inherit;font-weight:800;font-size:12px;line-height:1.2;cursor:pointer}
+#view .tr-sc.on{border-color:var(--tr-teal);box-shadow:0 0 0 1px var(--tr-teal) inset;color:var(--tr-teal)}
+#view .tr-patbox{display:flex;flex-direction:column;gap:6px;margin-top:6px;background:var(--tr-card);border:1px solid var(--tr-line);border-radius:10px;padding:8px}
+#view .tr-pnote{font-size:12px;font-weight:700;color:var(--tr-muted)}
+#view .tr-patbox input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--tr-line);border-radius:9px;background:var(--tr-card);color:var(--tr-ink);font-family:inherit;font-size:14px}
+</style><script id="jx">/* ===== v420 — شاشة «طلب جديد» بالشكل الجديد + رسمة الباب الفنية =====
+   الشكل من فيديو ٩ ديسمبر (صورة البطل + شريط الأنواع + أربع صفوف مضغوطة)،
+   والرسمة بقت رسمة فنية: الباب مستقيم بأبعاده، كوده ولونه عليه، والحلق
+   والبرور مكتوبين جنبه. البيانات والحسابات والسلة والإرسال كلهم كود اللايف. */
+(function(){
+  const TKEY='wpc_new420_v1', TLEARN='wpc_new420_learned_v1';
+  const QUICK_CODES=['A01','A02','A06','A09'];
+  const ACC_QUICK=[['h1','مقبض'],['h6','كالون'],['h3','مفصلة'],['h9','فوم']];
+  const STAGE_H=215;                 /* ارتفاع الباب الاستاندر */
+  const JAMB_CM=220, HEADER_CM=110;  /* طقم الحلق: ٢ قائم ٢٢٠ + عارضة ١١٠ */
+
+  /* v421: مفيش أي اختيار متعلم من الأول — كل حاجة المستخدم بيختارها بنفسه */
+  const trDef=()=>({type:'door',code:'',size:0,design:'',pattern:'',frame:null,dbror:'',open:'',
+    qty:0,acc:{},cw:'',ch:'',frameH:'',brorL:'',screen:'entry',moreCodes:false,moreAcc:false,classic:false,patSrc:'catalog',patName:''});
+  /* v421: الفتح اتشال من الشاشة — القيمة ثابتة يمين في البيانات فقط */
+  const OPEN_DEFAULT='R';
+
+  let tr=trDef();
+  function trSave(){}
+  const hasBror_=()=>!!tr.dbror&&tr.dbror!=='none';
+
+  function doorOf(code){ return DOORS.find(x=>x.code===doorCode_(code))||DOORS[0]; }
+  function patternsFor(code){ return ['EK1','EK2','EK3','EK4','EK5','EK6','EK7','EK8','EK9','EK10'].filter(k=>FLOW_CATALOG_[code+'|'+k]); }
+  /* v421g: صورة التصميم المختار من الكتالوج — بتتحط على ضلفة الباب في الرسمة */
+  function patternArt_(){
+    if(tr.design!=='print'&&tr.design!=='engrave')return '';
+    if(tr.patSrc==='custom'||!tr.pattern)return '';
+    return FLOW_CATALOG_[tr.code+'|'+tr.pattern]||'';
+  }
+  function isCustomArt_(){ return tr.design!=='plain'&&tr.patSrc==='custom'; }
+  function finishOf_(code){
+    const r=REAL_FINISH361_[doorCode_(code||'')];
+    if(r)return {bg:r.bg,bd:r.bd,tile:r.tile};
+    const d=DOORS.find(x=>x.code===doorCode_(code)),w=d&&DOOR_COLOR_SWATCH[d.name];
+    return {bg:(w&&w.bg)||'#D9C49A',bd:(w&&w.border)||'#9B8A64',tile:''};
+  }
+  function num(v){ const n=Number(String(v==null?'':v).replace(/[^\d.]/g,'')); return n>0?n:0; }
+  function qtyOf(v){ const n=num(v); return n>0?n:0; }
+  /* v421: مقاس البرور بيتقلب في العربي (6×9 يظهر 9×6) — بنعزله باتجاه LTR */
+  function bidiSz(s){ return String(s==null?'':s).replace(/(\d+)\s*×\s*(\d+)/g,'\u2066$1×$2\u2069'); }
+
+  /* ---------- الرسمة الفنية ----------
+     كل المقاسات بالسنتي في مساحة الـviewBox، فالرسمة مقياس حقيقي:
+     الباب ٨٠×٢١٥، الحلق ١٠/١٥/٢٠ بيتسمّك فعلًا، والعرض فوق والارتفاع على الجنب. */
+  let _techSeq=0;
+  function techSVG_(o){
+    const dark=document.documentElement.getAttribute('data-theme')==='dark';
+    const C=dark?{ink:'#E8EEF3',muted:'#9BA9B6',dim:'#7FC8D8',dim2:'#8FBCE8',line:'#6C8895',plate:'#16232E',plateBd:'#3A4E60',paper:'#22323F'}
+               :{ink:'#22303A',muted:'#7C8792',dim:'#1D6C7A',dim2:'#2A5A8C',line:'#A6B3BB',plate:'#FFFFFF',plateBd:'#DCD5C4',paper:'#EFE7D6'};
+    const w=Math.max(1,Number(o.w)||0),h=Math.max(1,Number(o.h)||0);
+    const fw=Math.max(0,Number(o.fw)||0),bw=o.bror?4:0;
+    const leaf=o.leaf!==false;
+    const brorBelow=!!o.brorBelow;
+    const LM=62,TM=38,RM=32,BM=brorBelow?46:20;
+    const leafX=LM+bw+fw,leafY=TM+bw+fw;
+    const fh=Math.max(h,Number(o.frameH)||0), bl=Math.max(h,Number(o.brorL)||0);
+    const OW=w+2*(fw+bw),OH=Math.max(h,fh,bl)+fw+bw;
+    const TW=LM+OW+RM,TH=TM+OH+BM;
+    const id='tx'+(++_techSeq);
+    const tile=o.tile||'',bd=o.bd||'#9B8A64';
+    const defs='<defs>'
+      +'<clipPath id="'+id+'c"><rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'"/></clipPath>'
+      +'<linearGradient id="'+id+'s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>'
+      +'</defs>';
+    const tex=tile?('url(#'+id+')'):(o.bg||'#D9C49A');
+    const g=[];
+    const band=(x,y,ww,hh,op,tone)=>'<rect x="'+x+'" y="'+y+'" width="'+ww+'" height="'+hh+'" fill="'+tex+'" stroke="'+bd+'" stroke-width="0.7"/>'
+      +'<rect x="'+x+'" y="'+y+'" width="'+ww+'" height="'+hh+'" fill="'+(tone||'#000')+'" opacity="'+op+'"/>';
+    const dimTxt=(x,y,txt,col,anchor)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||'middle')+'" font-size="15" font-weight="800" fill="'+col+'" font-family="Arial,Helvetica,sans-serif">'+txt+'</text>';
+    /* العرض فوق */
+    if(o.dims!==false&&o.noWDim!==true){
+      const y=TM-18;
+      g.push('<line x1="'+leafX+'" y1="'+(leafY-fw-bw)+'" x2="'+leafX+'" y2="'+(y+4)+'" stroke="'+C.line+'" stroke-width="0.5" stroke-dasharray="2 2" opacity=".7"/>');
+      g.push('<line x1="'+(leafX+w)+'" y1="'+(leafY-fw-bw)+'" x2="'+(leafX+w)+'" y2="'+(y+4)+'" stroke="'+C.line+'" stroke-width="0.5" stroke-dasharray="2 2" opacity=".7"/>');
+      g.push('<line x1="'+leafX+'" y1="'+y+'" x2="'+(leafX+w)+'" y2="'+y+'" stroke="'+C.dim+'" stroke-width="0.9"/>');
+      g.push('<line x1="'+leafX+'" y1="'+(y-4)+'" x2="'+leafX+'" y2="'+(y+4)+'" stroke="'+C.dim+'" stroke-width="0.9"/>');
+      g.push('<line x1="'+(leafX+w)+'" y1="'+(y-4)+'" x2="'+(leafX+w)+'" y2="'+(y+4)+'" stroke="'+C.dim+'" stroke-width="0.9"/>');
+      g.push(dimTxt(leafX+w/2,y-6,esc(o.wLabel)+' سم',C.dim));
+    }
+    /* الارتفاع على الجنب */
+    if(o.dims!==false){
+      const x=LM+OW+13,mid=leafY+h/2;
+      g.push('<line x1="'+(leafX+w)+'" y1="'+leafY+'" x2="'+(x+4)+'" y2="'+leafY+'" stroke="'+C.line+'" stroke-width="0.5" stroke-dasharray="2 2" opacity=".7"/>');
+      g.push('<line x1="'+(leafX+w)+'" y1="'+(leafY+h)+'" x2="'+(x+4)+'" y2="'+(leafY+h)+'" stroke="'+C.line+'" stroke-width="0.5" stroke-dasharray="2 2" opacity=".7"/>');
+      g.push('<line x1="'+x+'" y1="'+leafY+'" x2="'+x+'" y2="'+(leafY+h)+'" stroke="'+C.dim2+'" stroke-width="0.9"/>');
+      g.push('<line x1="'+(x-4)+'" y1="'+leafY+'" x2="'+(x+4)+'" y2="'+leafY+'" stroke="'+C.dim2+'" stroke-width="0.9"/>');
+      g.push('<line x1="'+(x-4)+'" y1="'+(leafY+h)+'" x2="'+(x+4)+'" y2="'+(leafY+h)+'" stroke="'+C.dim2+'" stroke-width="0.9"/>');
+      g.push('<text x="'+(x+7)+'" y="'+mid+'" transform="rotate(-90 '+(x+7)+' '+mid+')" text-anchor="middle" font-size="15" font-weight="800" fill="'+C.dim2+'" font-family="Arial,Helvetica,sans-serif">'+esc(o.hLabel)+' سم</text>');
+    }
+    /* حلق واحد متصل على شكل U — قطعة واحدة، من غير تراكب */
+    const uBand=(x,y,ww,hh,t,fill,op)=>'<path d="M'+x+' '+y+'H'+(x+ww)+'V'+(y+hh)+'H'+(x+ww-t)+'V'+(y+t)+'H'+(x+t)+'V'+(y+hh)+'H'+x+'Z" fill="'+fill+'" fill-opacity="'+op+'"/>';
+    const fullRing=(x,y,ww,hh,t,fill,op)=>'<path d="M'+x+' '+y+'H'+(x+ww)+'V'+(y+hh)+'H'+x+'Z M'+(x+t)+' '+(y+t)+'H'+(x+ww-t)+'V'+(y+hh-t)+'H'+(x+t)+'Z" fill="'+fill+'" fill-opacity="'+op+'" fill-rule="evenodd"/>';
+    const frameFill=o.bd||'#B7A277';
+    /* البرور: شريط واحد متصل حوالين الحلق */
+    if(bw){
+      g.push(uBand(leafX-fw-bw,leafY-fw-bw,w+2*fw+2*bw,fw+bw+bl,bw,frameFill,'1'));
+      g.push(uBand(leafX-fw-bw,leafY-fw-bw,w+2*fw+2*bw,fw+bw+bl,bw,'#000000','.24'));
+    }
+    /* الحلق: قطعة واحدة متصلة بسمك الحلق المختار */
+    if(fw){
+      if(leaf){ g.push(uBand(leafX-fw,leafY-fw,w+2*fw,fw+fh,fw,frameFill,'1')); g.push(uBand(leafX-fw,leafY-fw,w+2*fw,fw+fh,fw,'#000000','.10')); }
+      else { g.push(fullRing(leafX,leafY-fw,w+2*fw,fw+fh,fw,frameFill,'1')); g.push(fullRing(leafX,leafY-fw,w+2*fw,fw+fh,fw,'#000000','.10')); }
+    }
+    /* الباب نفسه: تكستشر واحد متصل مقصوص على الباب، من غير تكرار */
+    if(leaf){
+      g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="'+tex+'"/>');
+      if(tile) g.push('<image href="'+tile+'" xlink:href="'+tile+'" x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+'c)"/>');
+      /* v421g: التصميم المختار من الكتالوج بيترسم على الضلفة نفسها */
+      if(o.pat) g.push('<image href="'+o.pat+'" xlink:href="'+o.pat+'" x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+'c)" opacity="'+(o.patOp||1)+'"/>');
+      g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="url(#'+id+'s)" opacity=".55"/>');
+      g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="none" stroke="'+frameFill+'" stroke-width="1.1"/>');
+      const cx=leafX+w/2,cy=leafY+h*0.40,pw=Math.min(w*0.78,64),ph=28;
+      if(o.plate!==false){
+      g.push('<rect x="'+(cx-pw/2)+'" y="'+(cy-ph/2)+'" width="'+pw+'" height="'+ph+'" rx="3" fill="'+C.plate+'" fill-opacity=".93" stroke="'+C.plateBd+'" stroke-width="0.6"/>');
+      g.push('<text x="'+cx+'" y="'+(cy-1)+'" text-anchor="middle" font-size="16" font-weight="800" fill="'+C.ink+'" font-family="Arial,Helvetica,sans-serif">'+esc(o.code)+'</text>');
+      g.push('<text x="'+cx+'" y="'+(cy+11)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+C.muted+'" font-family="Arial,Helvetica,sans-serif">'+esc(o.name)+'</text>');
+      }
+    }else{
+      g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="'+C.muted+'" fill-opacity=".07" stroke="'+C.line+'" stroke-width="0.6" stroke-dasharray="3 3"/>');
+    }
+    /* لافتات الحلق والبرور جنب الرسمة، وكل واحدة على شريطها */
+    const tag=(y,txt,targetX,col)=>{
+      if(!txt)return;
+      g.push('<text data-no-swap352="1" x="'+(LM-7)+'" y="'+(y+5)+'" text-anchor="start" font-size="14" font-weight="800" fill="'+C.ink+'" stroke="'+C.paper+'" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-family="Arial,Helvetica,sans-serif">'+esc(txt)+'</text>');
+      if(targetX!=null){
+        g.push('<line x1="'+(LM-5)+'" y1="'+y+'" x2="'+(targetX-2)+'" y2="'+y+'" stroke="'+(col||C.line)+'" stroke-width="0.8"/>');
+        g.push('<circle cx="'+targetX+'" cy="'+y+'" r="1.8" fill="'+(col||C.line)+'"/>');
+      }
+    };
+    const yA=leafY+Math.min(h*0.22,34);
+    if(o.frameLabel)tag(yA,o.frameLabel,fw?(leafX-fw/2):null,C.dim);
+    if(o.brorLabel&&!brorBelow)tag(yA+26,o.brorLabel,(fw||bw)?(leafX-fw-bw/2):null,C.dim);
+    if(o.brorLabel&&brorBelow){
+      const ty=TH-24, tx=leafX+w/2;
+      g.push('<line x1="'+tx+'" y1="'+(leafY+h+fw+bw)+'" x2="'+tx+'" y2="'+(ty-6)+'" stroke="'+C.line+'" stroke-width="0.7" stroke-dasharray="2 2"/>');
+      g.push('<text data-no-swap352="1" x="'+tx+'" y="'+ty+'" text-anchor="middle" font-size="14" font-weight="800" fill="'+C.ink+'" stroke="'+C.paper+'" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-family="Arial,Helvetica,sans-serif">'+esc(o.brorLabel)+'</text>');
+    }
+    if(o.caption){
+      g.push('<text x="'+TW/2+'" y="'+(TH-5)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+C.muted+'" font-family="Arial,Helvetica,sans-serif">'+esc(o.caption)+'</text>');
+    }
+    return '<svg viewBox="0 0 '+TW+' '+TH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(o.aria||'رسمة الباب')+'">'+defs+g.join('')+'</svg>';
+  }
+
+  /* ---------- صورة البطل ---------- */
+  function heroHTML_(){
+    if(!tr.code)return '';
+    const d=doorOf(tr.code),f=finishOf_(tr.code);
+    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd,pat:patternArt_()};
+    const cap=tr.code+' · '+d.name;
+    if(tr.type==='frame'){
+      const cm=Number(tr.frame)||10;
+      return '<div class="tr-hero"><div class="tr-stage">'+techSVG_(Object.assign({},base,{
+        w:HEADER_CM,h:JAMB_CM,fw:cm,leaf:false,wLabel:HEADER_CM,hLabel:JAMB_CM,
+        frameLabel:'حلق '+cm,brorLabel:'',caption:cap,aria:'رسمة الحلق'}))+'</div></div>';
+    }
+    if(tr.type==='bror'){
+      const size=hasBror_()?tr.dbror:'6×9';
+      return '<div class="tr-hero"><div class="tr-stage">'+techSVG_(Object.assign({},base,{
+        w:9,h:BROR_ROD_CM,fw:0,bror:false,dims:true,noWDim:true,plate:false,hLabel:BROR_ROD_CM,
+        frameLabel:'',brorLabel:'برور '+size,caption:cap,aria:'رسمة البرور'}))+'</div></div>';
+    }
+    if(tr.type==='panel'){
+      return '<div class="tr-hero"><div class="tr-stage">'+techSVG_(Object.assign({},base,{
+        w:60,h:120,fw:0,bror:false,dims:false,
+        frameLabel:'',brorLabel:'',caption:cap,aria:'لوح بروديوم'}))+'</div></div>';
+    }
+    const isC=tr.type==='custom';
+    const w=isC?num(tr.cw):Number(tr.size)||0, h=isC?num(tr.ch):STAGE_H;
+    const fw=Number(tr.frame)||0;
+    return '<div class="tr-hero"><div class="tr-stage">'+techSVG_(Object.assign({},base,{
+      w:w||80,h:h||STAGE_H,fw:fw,bror:hasBror_(),wLabel:w||'—',hLabel:h||'—',noWDim:!(w>0),
+      frameH:Number(tr.frameH)||0,brorL:Number(tr.brorL)||0,
+      frameLabel:fw?('حلق '+fw+(Number(tr.frameH)?' · '+tr.frameH+' سم':'')):(tr.frame===0?'بدون حلق':''),
+      brorLabel:hasBror_()?('برور '+bidiSz(tr.dbror)+(Number(tr.brorL)?' · '+tr.brorL+' سم':'')):'',brorBelow:true,
+      aria:'رسمة الباب '+tr.code}))+'</div>'
+      +noteLine_()
+      +(isC?'<div class="tr-dims"><label>العرض <input type="text" inputmode="decimal" data-tr-in="cw" value="'+esc(tr.cw)+'"> سم</label><label>الطول <input type="text" inputmode="decimal" data-tr-in="ch" value="'+esc(tr.ch)+'"> سم</label></div>':'')
+      +'</div>';
+  }
+
+  /* ملاحظة أبعاد الحلق والبرور — بنفس صيغة اللايف */
+  function noteLine_(){
+    const bits=[];
+    if(Number(tr.frame)>0)bits.push('حلق <b>'+tr.frame+' سم</b> · ارتفاع '+(Number(tr.frameH)?'<b>'+esc(tr.frameH)+' سم</b>':'<b>استاندر</b>'));
+    if(tr.frame===0)bits.push('بدون حلق');
+    if(hasBror_())bits.push('برور <b data-no-swap352="1">'+esc(bidiSz(tr.dbror))+'</b> · طول <b>'+(Number(tr.brorL)?esc(tr.brorL):String(BROR_ROD_CM))+' سم</b>');
+    else if(tr.dbror==='none')bits.push('بدون برور');
+    if(!bits.length)return '';
+    return '<div class="tr-note">'+bits.join(' &nbsp;·&nbsp; ')+'</div>';
+  }
+
+  /* ---------- الصفوف ---------- */
+  function c(act,v,label,on,cls){
+    if(String(label).indexOf('×')>=0)label=bidiSz(label);
+    return '<button type="button" class="tr-c'+(on?' on':'')+(cls?' '+cls:'')+'" data-tr="'+act+'" data-v="'+esc(String(v))+'"'+(String(label).indexOf('×')>=0?' data-no-swap352="1"':'')+'>'+label+'</button>';
+  }
+  function step(act,id,v){
+    const n=act==='qty'?qtyOf(tr.qty):qtyOf(tr.acc[id]||0);
+    return '<span class="tr-step"><button type="button" data-tr="'+act+'" data-id="'+esc(id||'')+'" data-v="-1">−</button><b>'+esc(String(n))+'</b><button type="button" data-tr="'+act+'" data-id="'+esc(id||'')+'" data-v="1">+</button></span>';
+  }
+  function codesGroup_(){
+    const list=tr.moreCodes?DOORS.map(x=>x.code):QUICK_CODES.slice();
+    if(!list.includes(tr.code))list.push(tr.code);
+    const shown=tr.moreCodes?list:list.slice(0,4);
+    return '<span class="tr-lbl">البروديوم</span><div class="tr-grp">'+shown.map(k=>c('code',k,esc(k),tr.code===k)).join('')+'</div>'
+      +'<button type="button" class="tr-c tr-more" data-tr="more" title="كل الأكواد">'+(tr.moreCodes?'▴':'▾')+'</button>';
+  }
+  function codesPanel_(){
+    if(!tr.moreCodes)return '';
+    return '<div class="tr-codes" style="background:var(--tr-card);border:1px solid var(--tr-line);border-radius:10px;padding:5px">'+DOORS.map(x=>c('code',x.code,'<b>'+esc(x.code)+'</b> <small>'+esc(x.name)+'</small>',tr.code===x.code)).join('')+'</div>';
+  }
+  function designGroup_(){
+    const opts=[['plain','سادة'],['print','طباعة'],['engrave','حفر']].map(([v,l])=>c('design',v,l,tr.design===v)).join('');
+    return '<div class="tr-grp"><span class="tr-lbl">التصميم</span>'+opts+'</div>';
+  }
+  function designPanel_(){
+    if(tr.design!=='print'&&tr.design!=='engrave')return '';
+    /* v421g: اختيار مصدر الرسمة زي اللايف القديم: من الكتالوج أو رسمة خاصة */
+    const srcChips='<div class="tr-src"><button type="button" class="tr-sc'+(tr.patSrc!=='custom'?' on':'')+'" data-tr="patsrc" data-v="catalog">من الكتالوج</button>'
+      +'<button type="button" class="tr-sc'+(tr.patSrc==='custom'?' on':'')+'" data-tr="patsrc" data-v="custom">رسمة خاصة (صورتي)</button></div>';
+    if(tr.patSrc==='custom'){
+      return srcChips+'<div class="tr-patbox">'
+        +'<div class="tr-pnote"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>'
+        +'<input type="text" data-tr-in="patName" value="'+esc(tr.patName||'')+'" placeholder="اسم أو رقم الرسمة · اختياري" aria-label="اسم أو رقم الرسمة الخاصة">'
+        +'</div>';
+    }
+    const list=patternsFor(tr.code);
+    if(!list.includes(tr.pattern))tr.pattern=list[0]||'';
+    return srcChips+'<div class="tr-patterns">'+list.map(k=>{
+      const src=FLOW_CATALOG_[tr.code+'|'+k];
+      return '<button type="button" class="tr-pat'+(tr.pattern===k?' on':'')+'" data-tr="pattern" data-v="'+esc(k)+'"><img src="'+esc(src)+'" alt="'+esc(k)+'"><span>'+esc(k)+'</span></button>';
+    }).join('')+'</div>';
+  }
+  function accChip_(id,nm){
+    const q=qtyOf(tr.acc[id]||0);
+    const tail=q>1?' '+q:(q===1?' ✓':'');
+    return '<span class="tr-acc'+(q>0?' on':'')+'"><button type="button" data-tr="acc" data-id="'+id+'" data-v="-1">−</button><span class="nm'+(q>0?' ok':'')+'">'+esc(nm)+tail+'</span><button type="button" data-tr="acc" data-id="'+id+'" data-v="1">+</button></span>';
+  }
+  function accRow_(){
+    return '<div class="tr-row"><span class="tr-lbl">الإكسسوارات</span><div class="tr-grp">'+ACC_QUICK.map(([id,nm])=>accChip_(id,nm)).join('')+'</div>'
+      +'<button type="button" class="tr-c tr-more" data-tr="moreacc" title="كل الإكسسوارات">'+(tr.moreAcc?'▴':'▾')+'</button></div>';
+  }
+  function accPanel_(){
+    if(!tr.moreAcc)return '';
+    return '<div class="tr-accgrid">'+ACCESSORIES.map(a=>accChip_(a.id,a.name.split(' / ')[0].split(' — ')[0])).join('')+'</div>';
+  }
+
+  /* اختيار الباب أول حاجة — صور الأبواب وأكوادها، ومفيش باب مختار */
+  function doorPickerHTML_(){
+    if(tr.code){
+      const d=doorOf(tr.code),f=finishOf_(tr.code);
+      return '<div class="tr-picker tr-chosen"><span class="tr-thumb">'+(f.tile?'<img src="'+esc(f.tile)+'" alt="">':'<span class="tr-pfill" style="background:'+esc(f.bg)+'"></span>')+'</span>'
+        +'<span class="tr-ck"><b>'+esc(tr.code)+'</b> '+esc(d.name)+'</span>'
+        +'<button type="button" class="tr-change" data-tr="repick">تغيير الباب</button></div>';
+    }
+    return '<div class="tr-picker"><div class="tr-plbl">اختار الباب <span>— اضغط على الباب اللي عايزه</span></div>'
+      +'<div class="tr-pgrid">'+DOORS.map(d=>{
+        const f=finishOf_(d.code);
+        const im=f.tile?'<img src="'+esc(f.tile)+'" alt="'+esc(d.code)+'" loading="lazy">':'<span class="tr-pfill" style="background:'+esc(f.bg)+';border-color:'+esc(f.bd)+'"></span>';
+        return '<button type="button" class="tr-pick'+(tr.code===d.code?' on':'')+'" data-tr="code" data-v="'+esc(d.code)+'">'+im
+          +'<b>'+esc(d.code)+'</b><small>'+esc(d.name)+'</small></button>';
+      }).join('')+'</div></div>';
+  }
+
+  function hCtl_(key,def,label){
+    return '<span class="tr-lbl">'+label+'</span><span class="tr-h">'
+      +'<button type="button" data-tr="hstep" data-id="'+key+'" data-v="-1">−</button>'
+      +'<input type="text" inputmode="numeric" data-tr-in="'+key+'" value="'+esc(tr[key]||'')+'" placeholder="استاندرد" aria-label="'+label+'">'
+      +'<button type="button" data-tr="hstep" data-id="'+key+'" data-v="1">+</button></span>';
+  }
+  function dimsRow_(){
+    if(tr.type==='door'||tr.type==='custom'){
+      const parts=[];
+      if(Number(tr.frame)>0)parts.push(hCtl_('frameH',STAGE_H,'ارتفاع الحلق'));
+      if(hasBror_())parts.push(hCtl_('brorL',BROR_ROD_CM,'طول البرور'));
+      if(!parts.length)return '';
+      return '<div class="tr-row">'+parts.join('<span class="tr-sep"></span>')+'</div>';
+    }
+    return '';
+  }
+
+  /* ===== v421-f: شكل تاني — الرسمة في النص، المقاسات على اليمين، الحلق والبرور على الشمال ===== */
+  function colChip_(act,v,label,on,cls){
+    if(String(label).indexOf('×')>=0)label=bidiSz(label);
+    return '<button type="button" class="tr-fc'+(on?' on':'')+(cls?' '+cls:'')+'" data-tr="'+act+'" data-v="'+esc(String(v))+'"'+(String(label).indexOf('×')>=0?' data-no-swap352="1"':'')+'>'+label+'</button>';
+  }
+  function heroF_(){
+    if(!tr.code)return '';
+    const d=doorOf(tr.code),f=finishOf_(tr.code);
+    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd,pat:patternArt_()};
+    const cap=tr.code+' · '+d.name;
+    const w=Number(tr.size)||0,fw=Number(tr.frame)||0;
+    const svg=techSVG_(Object.assign({},base,{
+      w:w||80,h:STAGE_H,fw:fw,bror:hasBror_(),wLabel:w||'—',hLabel:STAGE_H,noWDim:!(w>0),
+      frameH:Number(tr.frameH)||0,brorL:Number(tr.brorL)||0,
+      frameLabel:fw?('حلق '+fw+(Number(tr.frameH)?' · '+tr.frameH+' سم':'')):(tr.frame===0?'بدون حلق':''),
+      brorLabel:hasBror_()?('برور '+bidiSz(tr.dbror)+(Number(tr.brorL)?' · '+tr.brorL+' سم':'')):'',brorBelow:true,
+      aria:'رسمة الباب '+tr.code}));
+    const sizes='<div class="tr-fcol tr-fcol-sz"><span class="tr-flbl">المقاس</span>'
+      +SIZES.map(s=>colChip_('size',s.w,esc(String(s.w)),tr.size>0&&Number(tr.size)===s.w)).join('')
+      +colChip_('type','custom','خاص',false)+'</div>';
+    const side='<div class="tr-fcol tr-fcol-sd"><span class="tr-flbl">الحلق</span>'
+      +[10,15,20].map(cm=>colChip_('frame',cm,cm,tr.frame!=null&&Number(tr.frame)===cm)).join('')
+      +colChip_('frame',0,'بدون',tr.frame===0,'tr-none')
+      +'<span class="tr-fsep"></span><span class="tr-flbl tr-flbl-b">البرور</span>'
+      +BRORS.map(b=>colChip_('dbror',b.size,esc(b.size),tr.dbror===b.size)).join('')
+      +colChip_('dbror','none','بدون',tr.dbror==='none','tr-none')+'</div>';
+    return '<div class="tr-hero tr-herof"><div class="tr-fcols">'+sizes
+      +'<div class="tr-stage">'+svg+'</div>'+side+'</div>'+noteLine_()+'</div>';
+  }
+  function rowsF_(){
+    const designChips='<div class="tr-grp">'+[['plain','سادة'],['print','طباعة'],['engrave','حفر']].map(([v,l])=>c('design',v,l,tr.design===v)).join('')+'</div>';
+    return '<div class="tr-rows">'
+      +'<div class="tr-row"><span class="tr-lbl">التصميم</span>'+designChips
+      +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
+      +dimsRow_()+'</div>'+designPanel_();
+  }
+
+  function rowsHTML_(){
+    const frameChips='<div class="tr-grp">'+[10,15,20].map(cm=>c('frame',cm,cm+' سم',tr.frame!=null&&Number(tr.frame)===cm)).join('')+c('frame',0,'بدون',tr.frame===0,'tr-none')+'</div>'
+;
+    const brorChips='<div class="tr-grp">'+BRORS.map(b=>c('dbror',b.size,esc(b.size),tr.dbror===b.size)).join('')+c('dbror','none','بدون',tr.dbror==='none','tr-none')+'</div>'
+;
+    const designChips='<div class="tr-grp">'+[['plain','سادة'],['print','طباعة'],['engrave','حفر']].map(([v,l])=>c('design',v,l,tr.design===v)).join('')+'</div>';
+    if(tr.type==='frame'){
+      return '<div class="tr-rows">'
+        +'<div class="tr-row"><span class="tr-lbl">الحلق</span>'+frameChips
+        +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'<span class="tr-lbl">طقم كامل · ٢ قائم ٢٢٠ + عارضة ١١٠</span></div></div>'
+        +'</div>';
+    }
+    if(tr.type==='bror'){
+      return '<div class="tr-rows">'
+        +'<div class="tr-row"><span class="tr-lbl">البرور</span>'+brorChips
+        +'<span class="tr-sep"></span><span class="tr-lbl">الطول</span><div class="tr-grp"><span class="tr-c">'+BROR_ROD_CM+' سم</span></div>'
+        +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
+        +'</div>';
+    }
+    if(tr.type==='panel'){
+      return '<div class="tr-rows"><div class="tr-row"><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'<span class="tr-lbl">لوح</span></div></div></div>';
+    }
+    if(tr.type==='custom'){
+      return '<div class="tr-rows">'
+        +'<div class="tr-row"><span class="tr-lbl">الحلق</span>'+frameChips
+        +'<span class="tr-sep"></span><span class="tr-lbl">البرور</span>'+brorChips+'</div>'
+        +'<div class="tr-row"><span class="tr-lbl">التصميم</span>'+designChips
+        +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
+        +dimsRow_()+'</div>'+designPanel_();
+    }
+    return '<div class="tr-rows">'
+      +'<div class="tr-row"><span class="tr-lbl">المقاس</span><div class="tr-grp">'+SIZES.map(s=>c('size',s.w,s.w,tr.size>0&&Number(tr.size)===s.w)).join('')+c('type','custom','مقاس خاص',false)+'</div>'
+      +'<span class="tr-sep"></span><span class="tr-lbl">التصميم</span>'+designChips+'</div>'
+      +'<div class="tr-row"><span class="tr-lbl">الحلق</span>'+frameChips
+      +'<span class="tr-sep"></span><span class="tr-lbl">البرور</span>'+brorChips+'</div>'
+      +'<div class="tr-row"><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
+      +dimsRow_()+'</div>'+designPanel_();
+  }
+
+  /* ---------- ملخص السطر ---------- */
+  function sumHTML_(){
+    if(!tr.code)return '';
+    const d=doorOf(tr.code), bits=[];
+    if(tr.type==='door'&&tr.size>0)bits.push('مقاس <b>'+esc(String(tr.size))+'</b>');
+    if(tr.type==='custom'&&(tr.cw||tr.ch))bits.push('مقاس خاص <b>'+esc(tr.cw||'—')+'×'+esc(tr.ch||'—')+'</b>');
+    if(tr.type==='frame'&&tr.frame!=null)bits.push('حلق <b>'+esc(String(tr.frame))+' سم</b>');
+    if(tr.type==='bror'&&hasBror_())bits.push('برور <b>'+esc(tr.dbror)+'</b>');
+    if(tr.design){
+      const mth=tr.design==='engrave'?'حفر':'طباعة';
+      if(tr.design==='plain')bits.push('سادة');
+      else if(tr.patSrc==='custom')bits.push(mth+' <b>رسمة خاصة'+(String(tr.patName||'').trim()?': '+esc(String(tr.patName).trim()):'')+'</b>');
+      else bits.push(mth+' <b>'+esc(tr.pattern)+'</b>');
+    }
+    if(tr.type==='door'||tr.type==='custom'){
+      if(tr.frame!=null)bits.push(Number(tr.frame)?('حلق '+tr.frame+' سم'):'بدون حلق');
+      if(tr.dbror)bits.push(tr.dbror==='none'?'بدون برور':('برور '+esc(tr.dbror)));
+    }
+    if(qtyOf(tr.qty)>0)bits.push('كمية <b>'+esc(String(qtyOf(tr.qty)))+'</b>');
+    const acc=Object.entries(tr.acc).filter(([k,v])=>qtyOf(v)>0).map(([k,v])=>{const a=ACCESSORIES.find(x=>x.id===k);return (a?a.name.split(' ')[0]:k)+' ×'+v;});
+    if(acc.length)bits.push(esc(acc.join('، ')));
+    return '<div class="tr-sum"><b>'+esc(tr.code)+' '+esc(d.name)+'</b>'+(bits.length?' — '+bits.join(' · '):' — لسه فيه اختيارات تحت')+'</div>';
+  }
+
+  function readyHTML_(){
+    const lines=state.cart.map(it=>{const tt=bidiSz(String(it.title||it.spec||'').replace(/\s*\[DW1\/[^\]]+\]/g,''));const nt=String(it.note||'');const showNote=nt&&String(it.title||'').indexOf(nt)<0;return '<div class="tr-rl"><span class="t" data-no-swap352="1">'+esc(tt)+(showNote?' — <span style="color:var(--tr-muted)">'+esc(nt)+'</span>':'')+'</span><span class="q">'+esc(String(it.qty))+' '+esc(it.unit||'')+'</span></div>';}).join('');
+    return '<div class="tr-wrap">'
+      +'<div class="tr-head"><h2>الطلب جاهز</h2><span class="s">راجعه وبعده للمصنع</span></div>'
+      +'<div class="tr-ready"><h3>الطلب جاهز — '+state.cart.length+' بند<span>'+esc(String(state.cart.reduce((s,i)=>s+Number(i.qty||0),0)))+' إجمالي الكميات</span></h3>'+(lines||'<div class="tr-rl"><span class="t">السلة فاضية</span></div>')+'</div>'
+      +'<div class="tr-foot">'
+      +'<button type="button" class="tr-btn send" data-tr="send">ابعت الطلب للمصنع</button>'
+      +'<button type="button" class="tr-btn ghost" data-tr="another">أضف صنف تاني</button>'
+      +'</div>'
+      +'</div>';
+  }
+
+  function entryHTML_(){
+    const title=tr.type==='door'?'طلب باب':tr.type==='frame'?'طلب حلق':tr.type==='bror'?'طلب برور':tr.type==='panel'?'طلب بروديوم':'مقاس خاص';
+    const sub=tr.type==='door'?'اختار الباب الأول، وبعدها الرسمة والاختيارات':tr.type==='frame'?'اختار لون الحلق والسمك':tr.type==='bror'?'اختار لون البرور والمقاس':tr.type==='panel'?'اختار لون اللوح':'اختار اللون واكتب مقاسك';
+    const types=[['door','باب'],['frame','حلق لوحده'],['bror','برور لوحده'],['panel','بروديوم لوحده'],['custom','مقاس خاص']]
+      .map(([v,l])=>'<button type="button" class="'+(tr.type===v?'on':'')+'" data-tr="type" data-v="'+v+'">'+l+'</button>').join('');
+    const picked=!!tr.code;
+    return '<div class="tr-wrap">'
+      +'<div class="tr-head"><h2>'+esc(title)+'</h2><span class="s">'+esc(sub)+'</span></div>'
+      +'<div class="tr-types">'+types+'</div>'
+      +doorPickerHTML_()
+      +(picked?((tr.type==='door'?(heroF_()+rowsF_()):(heroHTML_()+rowsHTML_()))):'<div class="tr-hint">اختار الباب من فوق الأول — الرسمة والاختيارات هتظهر بعدها.</div>')
+      +'<div class="tr-foot">'
+      +(picked?'<button type="button" class="tr-btn" data-tr="add">أضف للأوردر</button>':'')
+      +(state.cart.length?'<button type="button" class="tr-btn send" data-tr="send">ابعت الطلب للمصنع · '+state.cart.length+' بند</button>':'')
+      +'<button type="button" class="tr-btn ghost" data-tr="classic">أصناف تانية: معبرة · شريط · قشرة · رسمة خاصة</button>'
+      +'</div>'
+      +'</div>';
+  }
+
+  /* ---------- الشاشة ---------- */
+  const _trBase=viewNew;
+  function trView_(){
+    try{
+      if(!flowAccountOk_())return _trBase();
+      if(!doorFlow_.ownerConfirmedV276)return _trBase();
+    }catch(e){return _trBase();}
+    if(tr.classic){
+      try{return '<div class="tr-wrap"><div class="tr-classicbar"><button type="button" data-tr="newshape">← رجوع للشكل الجديد</button></div></div>'+_trBase();}
+      catch(e){}
+    }
+    return tr.screen==='ready'?readyHTML_():entryHTML_();
+  }
+  viewNew=trView_;
+
+  /* ---------- الإضافة للسلة ---------- */
+  function note_(){ return ''; }
+  function mergeItem_(it){
+    const ex=state.cart.find(x=>x.kind===it.kind&&((it.key&&x.key===it.key)||(!it.key&&x.id===it.id)));
+    if(ex&&ex.qty!=null){ ex.qty=Math.round((Number(ex.qty)+Number(it.qty))*100)/100; return; }
+    state.cart.push(it);
+  }
+  function frameItem_(){
+    const cm=Number(tr.frame)||10, f=FRAMES.find(x=>x.cm===cm)||FRAMES[0], code=tr.code, d=doorOf(code);
+    const setPrice=Math.round((rodPrice(f.price,JAMB_CM)*JAMBS_PER_SET+rodPrice(f.price,HEADER_CM)*HEADERS_PER_SET)*100)/100;
+    return {kind:'frame',key:'frame|fullset|'+cm+'|'+code+'|',qty:qtyOf(tr.qty)||1,code,rodCm:0,isSet:true,perM:f.price,price:setPrice,frCm:cm,
+      spec:'حلق كامل '+cm+' سم'+(code?' — '+code:''),
+      title:'حلق كامل باب '+cm+' سم'+(Number(tr.frameH)?' · ارتفاع '+tr.frameH+' سم':'')+(code?' — '+code+' '+d.name:''),
+      titleEn:'Full Door Frame '+cm+' cm'+(code?' - '+code:''),doorW:'',note:''};
+  }
+  function brorItem_(){
+    const b=BRORS.find(x=>x.size===tr.dbror)||BRORS[0], rodCm=Number(tr.brorL)||BROR_ROD_CM, code=tr.code, d=doorOf(code);
+    return {kind:'bror',key:'bror|'+b.size+'|'+rodCm+'|'+code+'|',qty:qtyOf(tr.qty)||1,code,rodCm,perM:b.price,
+      price:rodPrice(b.price,rodCm),spec:b.size+' — '+rodCm+' سم'+(code?' — '+code:''),
+      title:'برور '+b.size+' — عود '+rodCm+' سم'+(code?' — '+code+' '+d.name:''),
+      titleEn:'Bror '+b.size+' - '+rodCm+'cm rod'+(code?' - '+code:''),doorW:'',note:''};
+  }
+  function panelItem_(){
+    const code=tr.code, d=doorOf(code);
+    return {kind:'panel',key:'panel|'+code,qty:qtyOf(tr.qty)||1,code,price:PRODIUM_PRICE,unit:'لوح',
+      spec:'لوح بروديوم — '+code,title:'لوح بروديوم — '+code+' '+d.name,titleEn:'Prodium Panel - '+code};
+  }
+  function addAcc_(){
+    Object.entries(tr.acc).forEach(([id,q])=>{
+      const n=qtyOf(q); if(!n)return;
+      const a=ACCESSORIES.find(x=>x.id===id); if(!a)return;
+      const ex=state.cart.find(it=>it.kind==='acc'&&it.id===id);
+      if(ex)ex.qty=Math.round((Number(ex.qty)+n)*100)/100;
+      else state.cart.push({kind:'acc',id,title:a.name,titleEn:a.en,price:a.price,qty:n,unit:a.unit});
+    });
+  }
+
+  async function addNow_(){
+    try{
+      if(!tr.code)throw new Error('اختار الباب الأول');
+      if(tr.type==='door'||tr.type==='custom'){
+        const isC=tr.type==='custom';
+        if(!tr.design)throw new Error('اختار التصميم: سادة أو طباعة أو حفر');
+        if(tr.frame==null)throw new Error('اختار الحلق أو «بدون»');
+        if(!tr.dbror)throw new Error('اختار البرور أو «بدون»');
+        const w=isC?num(tr.cw):Number(tr.size);
+        const h=isC?num(tr.ch):STAGE_H;
+        if(!(w>0))throw new Error(isC?'اكتب عرض الباب بالسنتي':'اختار المقاس');
+        if(!(h>0))throw new Error('اكتب طول الباب بالسنتي');
+        const q=qtyOf(tr.qty);
+        if(!(q>0))throw new Error('الكمية لازم تكون 1 أو أكتر');
+        if(tr.design!=='plain'&&tr.patSrc!=='custom'&&!tr.pattern)throw new Error('اختار الرسمة من الكتالوج');
+        const customArt=isCustomArt_();
+        const f=flowBlank_();
+        f.ownerChosen=true;f.ownerConfirmedV276=doorFlow_.ownerConfirmedV276;f.ownerChoice278=doorFlow_.ownerChoice278;
+        f.code=tr.code;
+        f.source=tr.design==='plain'?'plain':(customArt?'custom':'catalog');
+        f.pattern=tr.design==='plain'||customArt?'':tr.pattern;
+        f.method=tr.design==='plain'?'':(tr.design==='engrave'?'engrave':'print');
+        f.note=note_();
+        f.variants=[{widthPreset:isC?'custom':String(tr.size),w:String(w),h:String(h),qty:String(q),
+          frame:String(tr.frame==null?'':tr.frame),frameHeight:Number(tr.frameH)?String(tr.frameH):'',dbror:hasBror_()?tr.dbror:'',brorLen:Number(tr.brorL)?String(tr.brorL):''}];
+        doorFlow_=f; flowPersist_();
+        await flowAddCart_();          /* نفس مسار اللايف: يبني البند ويحفظ ويقول */
+        if(customArt){
+          const nm=String(tr.patName||'').trim();
+          if(nm)state.cart.forEach(it=>{
+            if(!it||it.kind!=='door')return;
+            if(String(it.title||'').indexOf('[DW1/CUSTOM]')<0)return;
+            if(String(it.title).indexOf('رسمة خاصة:')>=0)return;
+            it.title=String(it.title)+' — رسمة خاصة: '+nm;
+            it.note=(it.note?it.note+' · ':'')+'رسمة خاصة: '+nm;
+            if(it.doorDesignV1)it.doorDesignV1.customName=nm;
+          });
+          saveCart_();
+        }
+      }else{
+        if(tr.type==='frame'&&!(Number(tr.frame)>0))throw new Error('اختار سمك الحلق');
+        if(tr.type==='bror'&&!hasBror_())throw new Error('اختار مقاس البرور');
+        if(!(qtyOf(tr.qty)>0))throw new Error('الكمية لازم تكون 1 أو أكتر');
+        const before=state.cart.slice();
+        mergeItem_(tr.type==='frame'?frameItem_():tr.type==='bror'?brorItem_():panelItem_());
+        addAcc_();
+        if(!saveCart_()){ state.cart=before; throw new Error('تعذّر حفظ السلة'); }
+        toast('اتحفظ في السلة');
+      }
+      tr.acc={}; tr.screen='ready'; trSave(); render(); window.scrollTo({top:0});
+    }catch(e){ toast(String((e&&e.message)||e),7000); }
+  }
+
+  /* ---------- الأحداث ---------- */
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest&&ev.target.closest('[data-tr]');
+    if(!b)return;
+    ev.preventDefault(); ev.stopPropagation();
+    const a=b.dataset.tr, v=b.dataset.v, id=b.dataset.id;
+    try{
+      if(a==='type'){ tr.type=v; tr.screen='entry'; }
+      else if(a==='size'){ tr.type='door'; tr.size=Number(v); }
+      else if(a==='design'){ tr.design=v; if(v!=='plain'){ const l=patternsFor(tr.code); if(!l.includes(tr.pattern))tr.pattern=l[0]||''; } }
+      else if(a==='pattern'){ tr.pattern=v; tr.patSrc='catalog'; }
+      else if(a==='patsrc'){ tr.patSrc=(v==='custom'?'custom':'catalog'); }
+      else if(a==='frame'){ tr.frame=Number(v); }
+      else if(a==='dbror'){ tr.dbror=v; }
+      else if(a==='code'){ tr.code=v; if(tr.design&&tr.design!=='plain'){ const l=patternsFor(v); if(!l.includes(tr.pattern))tr.pattern=l[0]||''; } }
+      else if(a==='repick'){ tr.code=''; tr.screen='entry'; }
+      else if(a==='more'){ tr.moreCodes=!tr.moreCodes; }
+      else if(a==='moreacc'){ tr.moreAcc=!tr.moreAcc; }
+      else if(a==='open'){ tr.open=v; }
+      else if(a==='qty'){ const n=qtyOf(tr.qty)+(v==='1'?1:-1); tr.qty=n>0?n:0; }
+      else if(a==='hstep'){ const def=id==='frameH'?STAGE_H:BROR_ROD_CM; const cur=Number(tr[id])||def; const n=cur+(v==='1'?5:-5); tr[id]=n>0?String(n):''; }
+      else if(a==='acc'){ const n=qtyOf(tr.acc[id]||0)+(v==='1'?1:-1); if(n>0)tr.acc[id]=n; else delete tr.acc[id]; }
+      else if(a==='add'){ trSave(); addNow_(); return; }
+      else if(a==='another'){ tr.screen='entry'; }
+      else if(a==='classic'){ tr.classic=true; trSave(); render(); window.scrollTo({top:0}); return; }
+      else if(a==='newshape'){ tr.classic=false; trSave(); render(); window.scrollTo({top:0}); return; }
+      else if(a==='send'){ trSave(); state.tab='cart'; save(LS_TAB,'cart'); render(); window.scrollTo({top:0}); return; }
+      trSave(); render();
+    }catch(e){ toast(String((e&&e.message)||e),6000); }
+  },true);
+
+  document.addEventListener('input',ev=>{
+    const i=ev.target.closest&&ev.target.closest('[data-tr-in]');
+    if(!i)return;
+    ev.stopPropagation();
+    tr[i.dataset.trIn]=i.value; trSave();
+    const cur=document.querySelector('.tr-sum');
+    if(cur){const tmp=document.createElement('div');tmp.innerHTML=sumHTML_();if(tmp.firstElementChild)cur.replaceWith(tmp.firstElementChild);}
+    const hero=document.querySelector('#view .tr-hero');
+    if(hero){
+      const tmp2=document.createElement('div');
+      tmp2.innerHTML=(tr.type==='door'?heroF_():heroHTML_());
+      const nw=tmp2.querySelector('.tr-hero');
+      if(nw){
+        hero.replaceWith(nw);
+        /* لو الخانة نفسها كانت جوه الرسمة (مقاس خاص) بنرجّع الفوكس والكيرسور */
+        if(!document.body.contains(i)){
+          const inp=document.querySelector('#view [data-tr-in="'+i.dataset.trIn+'"]');
+          if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}}
+        }
+      }
+    }
+  },true);
+})();
+</script></body>
 </html>
