@@ -1,0 +1,17 @@
+نسخة الأبواب v438 — ملفات الرفع
+التاريخ: 2026-12-10
+
+index.html
+  bytes : 1144600
+  md5   : 7285a76b28438e66ea3de01e8f1d3d49
+  sha256: 3aa79ba91ca3c6c9066f96d9443aae51652b5eca370e96785585eb7720ab89f9
+
+sw.js
+  bytes : 3975
+  md5   : bfd63b1df82258acef2477df4437eb4a
+  sha256: 3a311d70418f4740b2560d31ec42624d7ce793c1544ecb7372b812206622df74
+
+index.html: APP_BUILD = v438
+sw.js: wpc-shell-v438 / wpc-resources-v438
+
+الرجوع: نسخة v419 محفوظة (1,082,464 بايت، sha256 e82f64d4da0d039a2923d66002aee8cd40ede0e9c96f071a585915b27d5f7fd0)
