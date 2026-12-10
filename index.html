@@ -2579,7 +2579,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v421';
+const APP_BUILD = 'v422';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3614,6 +3614,20 @@ async function printNetSlot311_(work){
   _printNetSlots311_--;
   try{return await work();}finally{_printNetSlots311_++;const w=_printNetWaiters311_.shift();if(w)w();}
 }
+function catalogArtForRef_(o,ref){
+  const items=(o&&o.items)||[];
+  for(const it of items){
+    if(!it||it.kind!=='door')continue;
+    if(String(it.printArt||'')!==ref&&String(it.engraveArt||'')!==ref)continue;
+    const code=doorCode_(it.code||'');
+    if(!code)continue;
+    let pat='';
+    try{const m=flowMeta_(it);if(m&&m.source==='catalog')pat=String(m.pattern||'');}catch(e){}
+    if(!pat){const t=String(it.title||'')+String(it.titleEn||'');const mk=t.match(/\[DW1\/(EK\d+)\]/);if(mk)pat=mk[1];}
+    if(pat&&FLOW_CATALOG_[code+'|'+pat])return FLOW_CATALOG_[code+'|'+pat];
+  }
+  return '';
+}
 async function preparePrintDocument_(o,opts){
   // v311: artwork is fetched up to 3 per order and 4 overall at a time (was strictly one after another, up to 60s each, and group previews fired every order at once). With opts.preview (on-screen preview only) the server's <=1MB preview image is read first instead of the up-to-5MB original; PDF/image exports still read the original.
   const wantPreview=!!(opts&&opts.preview);
@@ -3641,11 +3655,17 @@ async function preparePrintDocument_(o,opts){
     if(!d||!d.ok||!d.dataUrl)throw new Error(d&&d.error||'تعذّر تحميل الصورة الأصلية؛ لم يتم تجهيز ورقة ناقصة');
     _printOriginalThumbs.set(ref,await printPreview_(d.dataUrl));_printPreviewOnly311_.delete(ref);
   };
-  const queue=orderArtRefs_(o).slice();let failure=null;
-  const worker=async()=>{while(queue.length&&!failure){const ref=queue.shift();try{await prepareOne(ref);_printPending312_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}catch(e){failure=failure||e;_printPending312_.delete(ref);_printFailed312_.add(ref);if(opts&&opts.onRef)try{opts.onRef(ref,false);}catch(_){}}}};
+  const queue=orderArtRefs_(o).slice();let failure=null;const missing=[];
+  const worker=async()=>{while(queue.length&&!failure){const ref=queue.shift();try{await prepareOne(ref);_printPending312_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}catch(e){
+    _printPending312_.delete(ref);
+    const alt=catalogArtForRef_(o,ref);
+    if(alt){_printOriginalThumbs.set(ref,alt);_printPreviewOnly311_.delete(ref);_printFailed312_.delete(ref);if(opts&&opts.onRef)try{opts.onRef(ref,true);}catch(_){}}
+    else{missing.push(ref);_printFailed312_.add(ref);if(opts&&opts.onRef)try{opts.onRef(ref,false);}catch(_){}}
+  }}};
   await Promise.all([worker(),worker(),worker()]);
   if(failure)throw failure;
   await prepareDocFinishes_(o);
+  return {missing:missing};
 }
 async function downloadPrintOriginal_(orderId,ref){
   try{
@@ -8113,8 +8133,12 @@ async function previewOneOrder_(id){
       ov.insertBefore(note,ov.querySelector('.rpv-scroll'));
       let timer=0;const redraw=()=>{timer=0;if(document.getElementById('reportPreviewOverlay')!==ov)return;const pg=ov.querySelector('.rpv-page');if(pg){pg.innerHTML=docHTML(doc,'order');if(ov._fit)ov._fit();}};
       const onRef=()=>{if(document.getElementById('reportPreviewOverlay')!==ov)return;if(!timer)timer=setTimeout(redraw,1200);const left=refs.filter(r=>_printPending312_.has(r)).length;note.textContent='جارٍ تحميل صور الرسومات ('+(refs.length-left)+' / '+refs.length+')… التصدير يتفعّل بعد اكتمالها';};
-      preparePrintDocument_(doc,{preview:true,onRef}).then(()=>{
-        tmMark_('preview_art',tpv);if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();note.remove();if(pdfBtn){pdfBtn.disabled=false;pdfBtn.style.opacity='';}addArtworkDownloadButtons_(o.id,doc);
+      preparePrintDocument_(doc,{preview:true,onRef}).then(res=>{
+        tmMark_('preview_art',tpv);if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();
+        const miss=(res&&res.missing)||[];
+        if(miss.length){note.style.background='#FFF4D6';note.style.color='#5A3E00';note.textContent='رسمات مش متاحة على السيرفر ('+miss.length+') — المستند اتصدّر من غيرها، وباقي الصفحات كاملة.';}
+        else note.remove();
+        if(pdfBtn){pdfBtn.disabled=false;pdfBtn.style.opacity='';}addArtworkDownloadButtons_(o.id,doc);
       }).catch(err=>{
         refs.forEach(r=>{if(_printPending312_.has(r)){_printPending312_.delete(r);_printFailed312_.add(r);}});
         if(document.getElementById('reportPreviewOverlay')!==ov)return;clearTimeout(timer);redraw();
@@ -13601,6 +13625,14 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
 #view .tr-flbl{margin-top:1px;margin-bottom:1px}
 #view .tr-fsep{display:block;height:1px;background:var(--tr-line);margin:5px 4px 3px}
 #view .tr-flbl-b{font-size:9.5px;color:var(--tr-teal);margin-top:4px;margin-bottom:2px}
+
+/* ===== v421g: مصدر الرسمة (كتالوج / رسمة خاصة) ===== */
+#view .tr-src{display:flex;gap:5px;margin-top:5px}
+#view .tr-sc{flex:1 1 0;border:1px solid var(--tr-line);background:var(--tr-card);color:var(--tr-ink);border-radius:9px;padding:7px 8px;font-family:inherit;font-weight:800;font-size:12px;line-height:1.2;cursor:pointer}
+#view .tr-sc.on{border-color:var(--tr-teal);box-shadow:0 0 0 1px var(--tr-teal) inset;color:var(--tr-teal)}
+#view .tr-patbox{display:flex;flex-direction:column;gap:6px;margin-top:6px;background:var(--tr-card);border:1px solid var(--tr-line);border-radius:10px;padding:8px}
+#view .tr-pnote{font-size:12px;font-weight:700;color:var(--tr-muted)}
+#view .tr-patbox input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--tr-line);border-radius:9px;background:var(--tr-card);color:var(--tr-ink);font-family:inherit;font-size:14px}
 </style><script id="jx">/* ===== v420 — شاشة «طلب جديد» بالشكل الجديد + رسمة الباب الفنية =====
    الشكل من فيديو ٩ ديسمبر (صورة البطل + شريط الأنواع + أربع صفوف مضغوطة)،
    والرسمة بقت رسمة فنية: الباب مستقيم بأبعاده، كوده ولونه عليه، والحلق
@@ -13614,7 +13646,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
 
   /* v421: مفيش أي اختيار متعلم من الأول — كل حاجة المستخدم بيختارها بنفسه */
   const trDef=()=>({type:'door',code:'',size:0,design:'',pattern:'',frame:null,dbror:'',open:'',
-    qty:0,acc:{},cw:'',ch:'',frameH:'',brorL:'',screen:'entry',moreCodes:false,moreAcc:false,classic:false});
+    qty:0,acc:{},cw:'',ch:'',frameH:'',brorL:'',screen:'entry',moreCodes:false,moreAcc:false,classic:false,patSrc:'catalog',patName:''});
   /* v421: الفتح اتشال من الشاشة — القيمة ثابتة يمين في البيانات فقط */
   const OPEN_DEFAULT='R';
 
@@ -13624,6 +13656,13 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
 
   function doorOf(code){ return DOORS.find(x=>x.code===doorCode_(code))||DOORS[0]; }
   function patternsFor(code){ return ['EK1','EK2','EK3','EK4','EK5','EK6','EK7','EK8','EK9','EK10'].filter(k=>FLOW_CATALOG_[code+'|'+k]); }
+  /* v421g: صورة التصميم المختار من الكتالوج — بتتحط على ضلفة الباب في الرسمة */
+  function patternArt_(){
+    if(tr.design!=='print'&&tr.design!=='engrave')return '';
+    if(tr.patSrc==='custom'||!tr.pattern)return '';
+    return FLOW_CATALOG_[tr.code+'|'+tr.pattern]||'';
+  }
+  function isCustomArt_(){ return tr.design!=='plain'&&tr.patSrc==='custom'; }
   function finishOf_(code){
     const r=REAL_FINISH361_[doorCode_(code||'')];
     if(r)return {bg:r.bg,bd:r.bd,tile:r.tile};
@@ -13701,6 +13740,8 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
     if(leaf){
       g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="'+tex+'"/>');
       if(tile) g.push('<image href="'+tile+'" xlink:href="'+tile+'" x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+'c)"/>');
+      /* v421g: التصميم المختار من الكتالوج بيترسم على الضلفة نفسها */
+      if(o.pat) g.push('<image href="'+o.pat+'" xlink:href="'+o.pat+'" x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+'c)" opacity="'+(o.patOp||1)+'"/>');
       g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="url(#'+id+'s)" opacity=".55"/>');
       g.push('<rect x="'+leafX+'" y="'+leafY+'" width="'+w+'" height="'+h+'" fill="none" stroke="'+frameFill+'" stroke-width="1.1"/>');
       const cx=leafX+w/2,cy=leafY+h*0.40,pw=Math.min(w*0.78,64),ph=28;
@@ -13739,7 +13780,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
   function heroHTML_(){
     if(!tr.code)return '';
     const d=doorOf(tr.code),f=finishOf_(tr.code);
-    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd};
+    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd,pat:patternArt_()};
     const cap=tr.code+' · '+d.name;
     if(tr.type==='frame'){
       const cm=Number(tr.frame)||10;
@@ -13809,9 +13850,18 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
   }
   function designPanel_(){
     if(tr.design!=='print'&&tr.design!=='engrave')return '';
+    /* v421g: اختيار مصدر الرسمة زي اللايف القديم: من الكتالوج أو رسمة خاصة */
+    const srcChips='<div class="tr-src"><button type="button" class="tr-sc'+(tr.patSrc!=='custom'?' on':'')+'" data-tr="patsrc" data-v="catalog">من الكتالوج</button>'
+      +'<button type="button" class="tr-sc'+(tr.patSrc==='custom'?' on':'')+'" data-tr="patsrc" data-v="custom">رسمة خاصة (صورتي)</button></div>';
+    if(tr.patSrc==='custom'){
+      return srcChips+'<div class="tr-patbox">'
+        +'<div class="tr-pnote"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>'
+        +'<input type="text" data-tr-in="patName" value="'+esc(tr.patName||'')+'" placeholder="اسم أو رقم الرسمة · اختياري" aria-label="اسم أو رقم الرسمة الخاصة">'
+        +'</div>';
+    }
     const list=patternsFor(tr.code);
     if(!list.includes(tr.pattern))tr.pattern=list[0]||'';
-    return '<div class="tr-patterns">'+list.map(k=>{
+    return srcChips+'<div class="tr-patterns">'+list.map(k=>{
       const src=FLOW_CATALOG_[tr.code+'|'+k];
       return '<button type="button" class="tr-pat'+(tr.pattern===k?' on':'')+'" data-tr="pattern" data-v="'+esc(k)+'"><img src="'+esc(src)+'" alt="'+esc(k)+'"><span>'+esc(k)+'</span></button>';
     }).join('')+'</div>';
@@ -13872,7 +13922,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
   function heroF_(){
     if(!tr.code)return '';
     const d=doorOf(tr.code),f=finishOf_(tr.code);
-    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd};
+    const base={code:tr.code,name:d.name,tile:f.tile,bg:f.bg,bd:f.bd,pat:patternArt_()};
     const cap=tr.code+' · '+d.name;
     const w=Number(tr.size)||0,fw=Number(tr.frame)||0;
     const svg=techSVG_(Object.assign({},base,{
@@ -13898,8 +13948,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
     return '<div class="tr-rows">'
       +'<div class="tr-row"><span class="tr-lbl">التصميم</span>'+designChips
       +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
-      +dimsRow_()
-      +accRow_()+'</div>'+accPanel_()+designPanel_();
+      +dimsRow_()+'</div>'+designPanel_();
   }
 
   function rowsHTML_(){
@@ -13930,8 +13979,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
         +'<span class="tr-sep"></span><span class="tr-lbl">البرور</span>'+brorChips+'</div>'
         +'<div class="tr-row"><span class="tr-lbl">التصميم</span>'+designChips
         +'<span class="tr-sep"></span><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
-        +dimsRow_()
-        +accRow_()+'</div>'+accPanel_()+designPanel_();
+        +dimsRow_()+'</div>'+designPanel_();
     }
     return '<div class="tr-rows">'
       +'<div class="tr-row"><span class="tr-lbl">المقاس</span><div class="tr-grp">'+SIZES.map(s=>c('size',s.w,s.w,tr.size>0&&Number(tr.size)===s.w)).join('')+c('type','custom','مقاس خاص',false)+'</div>'
@@ -13939,8 +13987,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
       +'<div class="tr-row"><span class="tr-lbl">الحلق</span>'+frameChips
       +'<span class="tr-sep"></span><span class="tr-lbl">البرور</span>'+brorChips+'</div>'
       +'<div class="tr-row"><span class="tr-lbl">الكمية</span><div class="tr-grp">'+step('qty')+'</div></div>'
-      +dimsRow_()
-      +accRow_()+'</div>'+accPanel_()+designPanel_();
+      +dimsRow_()+'</div>'+designPanel_();
   }
 
   /* ---------- ملخص السطر ---------- */
@@ -13951,7 +13998,12 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
     if(tr.type==='custom'&&(tr.cw||tr.ch))bits.push('مقاس خاص <b>'+esc(tr.cw||'—')+'×'+esc(tr.ch||'—')+'</b>');
     if(tr.type==='frame'&&tr.frame!=null)bits.push('حلق <b>'+esc(String(tr.frame))+' سم</b>');
     if(tr.type==='bror'&&hasBror_())bits.push('برور <b>'+esc(tr.dbror)+'</b>');
-    if(tr.design)bits.push(tr.design==='plain'?'سادة':(tr.design==='engrave'?'حفر <b>'+esc(tr.pattern)+'</b>':'طباعة <b>'+esc(tr.pattern)+'</b>'));
+    if(tr.design){
+      const mth=tr.design==='engrave'?'حفر':'طباعة';
+      if(tr.design==='plain')bits.push('سادة');
+      else if(tr.patSrc==='custom')bits.push(mth+' <b>رسمة خاصة'+(String(tr.patName||'').trim()?': '+esc(String(tr.patName).trim()):'')+'</b>');
+      else bits.push(mth+' <b>'+esc(tr.pattern)+'</b>');
+    }
     if(tr.type==='door'||tr.type==='custom'){
       if(tr.frame!=null)bits.push(Number(tr.frame)?('حلق '+tr.frame+' سم'):'بدون حلق');
       if(tr.dbror)bits.push(tr.dbror==='none'?'بدون برور':('برور '+esc(tr.dbror)));
@@ -13963,7 +14015,7 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
   }
 
   function readyHTML_(){
-    const lines=state.cart.map(it=>{const tt=bidiSz(String(it.title||it.spec||'').replace(/\s*\[DW1\/[^\]]+\]/g,''));return '<div class="tr-rl"><span class="t" data-no-swap352="1">'+esc(tt)+(it.note?' — <span style="color:var(--tr-muted)">'+esc(it.note)+'</span>':'')+'</span><span class="q">'+esc(String(it.qty))+' '+esc(it.unit||'')+'</span></div>';}).join('');
+    const lines=state.cart.map(it=>{const tt=bidiSz(String(it.title||it.spec||'').replace(/\s*\[DW1\/[^\]]+\]/g,''));const nt=String(it.note||'');const showNote=nt&&String(it.title||'').indexOf(nt)<0;return '<div class="tr-rl"><span class="t" data-no-swap352="1">'+esc(tt)+(showNote?' — <span style="color:var(--tr-muted)">'+esc(nt)+'</span>':'')+'</span><span class="q">'+esc(String(it.qty))+' '+esc(it.unit||'')+'</span></div>';}).join('');
     return '<div class="tr-wrap">'
       +'<div class="tr-head"><h2>الطلب جاهز</h2><span class="s">راجعه وبعده للمصنع</span></div>'
       +'<div class="tr-ready"><h3>الطلب جاهز — '+state.cart.length+' بند<span>'+esc(String(state.cart.reduce((s,i)=>s+Number(i.qty||0),0)))+' إجمالي الكميات</span></h3>'+(lines||'<div class="tr-rl"><span class="t">السلة فاضية</span></div>')+'</div>'
@@ -14059,19 +14111,31 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
         if(!(h>0))throw new Error('اكتب طول الباب بالسنتي');
         const q=qtyOf(tr.qty);
         if(!(q>0))throw new Error('الكمية لازم تكون 1 أو أكتر');
-        if(tr.design!=='plain'&&!tr.pattern)throw new Error('اختار الرسمة');
+        if(tr.design!=='plain'&&tr.patSrc!=='custom'&&!tr.pattern)throw new Error('اختار الرسمة من الكتالوج');
+        const customArt=isCustomArt_();
         const f=flowBlank_();
         f.ownerChosen=true;f.ownerConfirmedV276=doorFlow_.ownerConfirmedV276;f.ownerChoice278=doorFlow_.ownerChoice278;
         f.code=tr.code;
-        f.source=tr.design==='plain'?'plain':'catalog';
-        f.pattern=tr.design==='plain'?'':tr.pattern;
+        f.source=tr.design==='plain'?'plain':(customArt?'custom':'catalog');
+        f.pattern=tr.design==='plain'||customArt?'':tr.pattern;
         f.method=tr.design==='plain'?'':(tr.design==='engrave'?'engrave':'print');
         f.note=note_();
         f.variants=[{widthPreset:isC?'custom':String(tr.size),w:String(w),h:String(h),qty:String(q),
           frame:String(tr.frame==null?'':tr.frame),frameHeight:Number(tr.frameH)?String(tr.frameH):'',dbror:hasBror_()?tr.dbror:'',brorLen:Number(tr.brorL)?String(tr.brorL):''}];
         doorFlow_=f; flowPersist_();
         await flowAddCart_();          /* نفس مسار اللايف: يبني البند ويحفظ ويقول */
-        addAcc_(); saveCart_();
+        if(customArt){
+          const nm=String(tr.patName||'').trim();
+          if(nm)state.cart.forEach(it=>{
+            if(!it||it.kind!=='door')return;
+            if(String(it.title||'').indexOf('[DW1/CUSTOM]')<0)return;
+            if(String(it.title).indexOf('رسمة خاصة:')>=0)return;
+            it.title=String(it.title)+' — رسمة خاصة: '+nm;
+            it.note=(it.note?it.note+' · ':'')+'رسمة خاصة: '+nm;
+            if(it.doorDesignV1)it.doorDesignV1.customName=nm;
+          });
+          saveCart_();
+        }
       }else{
         if(tr.type==='frame'&&!(Number(tr.frame)>0))throw new Error('اختار سمك الحلق');
         if(tr.type==='bror'&&!hasBror_())throw new Error('اختار مقاس البرور');
@@ -14096,7 +14160,8 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
       if(a==='type'){ tr.type=v; tr.screen='entry'; }
       else if(a==='size'){ tr.type='door'; tr.size=Number(v); }
       else if(a==='design'){ tr.design=v; if(v!=='plain'){ const l=patternsFor(tr.code); if(!l.includes(tr.pattern))tr.pattern=l[0]||''; } }
-      else if(a==='pattern'){ tr.pattern=v; }
+      else if(a==='pattern'){ tr.pattern=v; tr.patSrc='catalog'; }
+      else if(a==='patsrc'){ tr.patSrc=(v==='custom'?'custom':'catalog'); }
       else if(a==='frame'){ tr.frame=Number(v); }
       else if(a==='dbror'){ tr.dbror=v; }
       else if(a==='code'){ tr.code=v; if(tr.design&&tr.design!=='plain'){ const l=patternsFor(v); if(!l.includes(tr.pattern))tr.pattern=l[0]||''; } }
@@ -14124,7 +14189,19 @@ html[data-theme="dark"] #view .tr-acc.on{background:#1E3A44}
     const cur=document.querySelector('.tr-sum');
     if(cur){const tmp=document.createElement('div');tmp.innerHTML=sumHTML_();if(tmp.firstElementChild)cur.replaceWith(tmp.firstElementChild);}
     const hero=document.querySelector('#view .tr-hero');
-    if(hero&&tr.type==='custom'){const tmp2=document.createElement('div');tmp2.innerHTML=heroHTML_();const nw=tmp2.querySelector('.tr-hero');if(nw){hero.replaceWith(nw);const inp=document.querySelector('#view [data-tr-in="'+i.dataset.trIn+'"]');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}}
+    if(hero){
+      const tmp2=document.createElement('div');
+      tmp2.innerHTML=(tr.type==='door'?heroF_():heroHTML_());
+      const nw=tmp2.querySelector('.tr-hero');
+      if(nw){
+        hero.replaceWith(nw);
+        /* لو الخانة نفسها كانت جوه الرسمة (مقاس خاص) بنرجّع الفوكس والكيرسور */
+        if(!document.body.contains(i)){
+          const inp=document.querySelector('#view [data-tr-in="'+i.dataset.trIn+'"]');
+          if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}}
+        }
+      }
+    }
   },true);
 })();
 </script></body>
