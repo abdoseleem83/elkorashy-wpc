@@ -1,0 +1,21 @@
+name: rollback-v419
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Restore v419 files
+        run: |
+          git fetch --depth=1 origin v419-rollback
+          git checkout origin/v419-rollback -- index.html sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rollback to v419" || exit 0
+          git push origin HEAD:main
