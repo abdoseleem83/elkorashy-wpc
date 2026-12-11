@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ELKORASHI DOORS — طلبات أبواب WPC</title>
 <meta name="theme-color" content="#1F4E5A">
-<script>(function(){try{var t=localStorage.getItem('wpc_theme');if(t!=='dark'&&t!=='light')t='dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#0B1417':'#1F4E5A');}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('wpc_theme');if(!localStorage.getItem('wpc_t445')){t='dark';localStorage.setItem('wpc_theme',t);localStorage.setItem('wpc_t445','1');}if(t!=='dark'&&t!=='light')t='dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#0B1417':'#1F4E5A');}catch(e){}})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -2430,6 +2430,12 @@ html:root[data-theme="dark"] .hm7-t{background:#222226!important;border-color:tr
 html:root[data-theme="dark"] .hm7-t:first-child{grid-column:1/-1;min-height:200px;background:#D4F24A!important}
 html:root[data-theme="dark"] .hm7-t:first-child *{color:#141416!important}
 html:root[data-theme="dark"] .hm7-t:first-child .nm{font-size:30px!important;font-weight:800}
+.h445{margin:6px 0 14px;font-size:30px;line-height:1.4;font-weight:800;color:var(--ink)}
+html:root .hm7-grid .hm7-t.hero445{grid-column:1/-1;display:flex!important;flex-direction:row!important;justify-content:space-between;align-items:center;padding:18px 22px;min-height:230px}
+.hero445 .txt{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.hero445 .go{background:#141416;color:#D4F24A!important;border-radius:999px;padding:12px 22px;font-weight:800}
+html:root[data-theme="dark"] .hm7-t.hero445 .go{color:#D4F24A!important}
+.hero445 img{height:196px;width:120px;object-fit:cover;border-radius:60px 60px 8px 8px}
 </style>
 </head>
 <body>
@@ -2601,7 +2607,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v444';
+const APP_BUILD = 'v445';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4404,7 +4410,8 @@ function viewHome(){
   // v7 — الرئيسية = الأقسام نفسها: شبكة برسومات المنتج، كل كارت يفتح قسمه مباشرة
   const t = (to,ic,nm,col)=>`<button class="hm7-t" data-act="home-sec" data-to="${to}" style="--tc:${col};--tint:${col}22">
       <span class="pic">${ico(ic)}</span><span class="nm">${nm}</span></button>`;
-  const grid = t('doors','door2','الأبواب','#3FA9F5')
+  const hero = `<button class="hm7-t hero445" data-act="home-sec" data-to="doors"><span class="txt"><span class="nm">أبواب WPC</span><span class="go">ابدأ الطلب</span></span><img src="img/doors/A02.jpg" alt=""></button>`;
+  const grid = hero
              + t('acc','hinge','الإكسسوارات','#D9A441')
              + t('frame','frame','الحلوق','#4FC08A')
              + t('bror','bror','البرور','#9A8CF0')
@@ -4413,6 +4420,7 @@ function viewHome(){
   return `<div class="hm4">
     <div class="hm4-head"><div class="who"><small>${greet}</small><b>${name?esc(name):'القرشي أبواب WPC'}</b></div>
       <button class="hm4-cart" data-act="home-go" data-to="cart" aria-label="السلة">${ico('cart')}${cartN?`<span>${cartN}</span>`:''}</button></div>
+    <h1 class="h445">اختار بابك<br>وإحنا نصنّعه</h1>
     ${homeStrip344_()}<div class="hm7-grid">${grid}</div>
     ${verBar()}
   </div>`;
