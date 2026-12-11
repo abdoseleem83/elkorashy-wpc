@@ -2607,7 +2607,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v448';
+const APP_BUILD = 'v449';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -13910,5 +13910,37 @@ html[data-theme="light"] .chip344{background:#F1EFE8!important;color:#4A4A50!imp
 html[data-theme="light"] .chip344.s-done,html[data-theme="light"] .chip344.s-ready{background:rgba(212,242,74,.5)!important;color:#3F4A12!important}
 html[data-theme="light"] .ordFilter input[type=search]{background:#fff!important;border:1px solid #E9E5DA!important;border-radius:999px!important;color:#141416!important;min-height:48px}
 </style>
-</body>
+<script id="v449">
+(function(){
+ var NAMES={frame:'حلق فقط',bror:'برور فقط',acc:'إكسسوارات',mabra:'معبرة',prodium:'بروديوم',strip:'شريط',veneer:'قشرة'};
+ var prev=viewNew;
+ viewNew=function(){
+  var html=prev.apply(this,arguments);
+  try{
+   if(!state.newSection||state.newSection==='doors')return html;
+   var t=document.createElement('template');t.innerHTML=html;
+   var nav=t.content.querySelector('.v5-catbig');if(nav)nav.remove();
+   var head=t.content.querySelector('.v5-steprow');
+   var back=t.content.querySelector('[data-flow-action="categories-clear"]');
+   if(back)back.classList.add('v5-secback');
+   if(head){
+    var h=document.createElement('div');h.className='v5-steprow v5-secrow';
+    var d=document.createElement('div');
+    var ttl=document.createElement('h2');ttl.className='v5-h2';ttl.textContent=NAMES[state.newSection]||'';
+    d.appendChild(ttl);h.appendChild(d);
+    if(back)h.appendChild(back);
+    head.replaceWith(h);
+   }
+   return t.innerHTML;
+  }catch(e){return html;}
+ };
+})();
+</script>
+<style id="v449">
+.v5-secrow{align-items:center}
+.v5-secrow h2{margin:0}
+.v5-secback{background:var(--v5-card)!important;border:0!important;border-radius:999px!important;padding:10px 16px!important;font-size:13px!important;font-weight:800!important;color:var(--v5-ink)!important;box-shadow:none!important;min-height:0!important;height:auto!important;width:auto!important;line-height:1.2!important}
+html[data-theme="light"] .v5-secback{background:#fff!important;box-shadow:0 1px 0 #E9E5DA!important;color:#141416!important}
+</style>
+\n</body>
 </html>
