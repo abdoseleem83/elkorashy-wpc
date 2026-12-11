@@ -2437,6 +2437,26 @@ html:root .hm7-grid .hm7-t.hero445{grid-column:1/-1;display:flex!important;flex-
 html:root[data-theme="dark"] .hm7-t.hero445 .go{color:#D4F24A!important}
 .hero445 img{height:196px;width:120px;object-fit:cover;border-radius:60px 60px 8px 8px}
 </style>
+<style id="fix454">
+html:root[data-theme] [data-flow-choice="owner"]{background:#D4F24A!important;color:#141416!important;font-weight:800;min-height:52px}
+html:root[data-theme] .flow-category-nav276 button.on,html:root[data-theme] .flow-category-nav276 button.on *:not(svg *){background-color:#D4F24A!important;color:#141416!important}
+html:has(.flow-doors) .flow-category-nav276{display:none!important}
+html:root[data-theme] .flow-doors button.card,html:root[data-theme] .flow-doors button.card img{clip-path:none!important;-webkit-mask:none!important;border-radius:10px!important}
+html:not(:has(.v5h-h1)) .xm-snow,html:not(:has(.v5h-h1)) .xm-santa{display:none!important}
+.xm-snow{opacity:.45}
+.v5h-h1{padding-left:76px}
+html:root .xm-settings{padding:8px 16px!important;margin-block:8px!important}
+html:root .xm-settings p,html:root .xm-settings small,html:root .xm-settings h3{display:none!important}
+html:has(.flow-doors) .secTiles{display:none!important}
+html:root .flow-doors img,html:root .flow-doors i{border-radius:10px!important}
+html:root[data-theme] .secTile.on,html:root[data-theme] .secTile.on *{background-color:#D4F24A!important;color:#141416!important}
+html:root[data-theme] [data-act="cust-mode"]{background:#D4F24A!important;color:#141416!important;font-weight:800;min-height:52px}
+html:root[data-theme="light"] header.top{background:#F6F6F2!important;background-image:none!important}
+html:root[data-theme="light"] header.top :is(b,h1,h2,span,small,div){color:#141416!important}
+html:root[data-theme="light"] header.top button{color:#141416!important;border-color:#D8D8D0!important;background:#fff!important}
+html:root[data-theme="dark"] .btn:disabled,html:root[data-theme="dark"] button.btn[disabled]{background:#3A3A42!important;color:#E4E4E0!important;opacity:1!important}
+html:root[data-theme="dark"] input:not([type=checkbox]):not([type=radio]),html:root[data-theme="dark"] textarea,html:root[data-theme="dark"] select{background:#2A2A30!important;color:#F4F4F1!important}
+</style>
 </head>
 <body>
 
@@ -2607,7 +2627,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v453';
+const APP_BUILD = 'v454';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4422,7 +4442,7 @@ function viewHome(){
       <button class="hm4-cart" data-act="home-go" data-to="cart" aria-label="السلة">${ico('cart')}${cartN?`<span>${cartN}</span>`:''}</button></div>
     <h1 class="v5h-h1">اختار بابك<br>وإحنا نصنّعه</h1>
     ${hero}
-    <div class="v5-grid">${t('acc','tools','إكسسوارات')}${t('frame','frame','حلق فقط')}${t('bror','bror','برور فقط')}${t('mabra','mabra','معبرة')}${t('prodium','panel','ألواح بروديوم')}</div>
+    <div class="v5-grid">${t('acc','tools','إكسسوارات')}${t('frame','frame','حلق فقط')}${t('bror','bror','برور فقط')}${t('mabra','mabra','معبرة')}${t('prodium','panel','ألواح بروديوم')}${t('strip','strip','شريط')}${t('veneer','veneer','قشرة')}</div>
     ${verBar()}
   </div>`;
 }
@@ -12679,7 +12699,7 @@ function flowView_(){
  let body='';
  if(f.stage==='categories')body=`<div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
  else if(f.stage==='owner')body=flowOwnerHTML_();
- else if(f.stage==='doors')body=`${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi></button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
+ else if(f.stage==='doors')body=`${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
  else if(f.stage==='config345')body=flowConfig345_(f);
  else if(f.stage==='source')body=`<h2>الباب ${esc(f.code)}</h2>${flowPhoto_()}<div class="flow-src281"><button type="button" class="flow-src281-b dsn" data-flow-action="with-design"><b>برسمة</b><span>طباعة أو حفر على الباب</span></button><button type="button" class="flow-src281-b pln" data-flow-action="plain"><b>بدون</b><span>سادة من غير رسمة أو طباعة أو حفر</span></button></div>${flowActions_(null,'doors')}`;
  else if(f.stage==='designs')body=`<h2>اختر الرسمة</h2>${flowChoices_('source',[['catalog','كتالوج'],['custom','رسمة خاصة']],f.source)}<div class="note">معاينة توضيحية، مش ملف تشغيل ماكينة ولا ضمانًا لدرجة اللون.</div>${!f.source?'<p class="note">اختار كتالوج التصميمات المعتمدة أو رسمة خاصة من عندك.</p>':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.filter(k=>FLOW_CATALOG_[f.code+'|'+k]).map(k=>`<button type="button" class="card" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}"><bdi>${k}</bdi>${printName413_(k)}</button>`).join('')}</div>`:`<div class="note custom341"><b>رسمة خاصة</b><p>هتتسجل في الأوردر باسم «رسمة خاصة». الموزع هو اللي يبعت صورة الرسمة للمصنع برّه التطبيق، ومفيش رفع صور من هنا.</p>`}${flowActions_('design-next','source')}`;
@@ -13942,7 +13962,7 @@ html[data-theme="light"] .ordFilter input[type=search]{background:#fff!important
 .v5-secback{background:var(--v5-card)!important;border:0!important;border-radius:999px!important;padding:10px 16px!important;font-size:13px!important;font-weight:800!important;color:var(--v5-ink)!important;box-shadow:none!important;min-height:0!important;height:auto!important;width:auto!important;line-height:1.2!important}
 html[data-theme="light"] .v5-secback{background:#fff!important;box-shadow:0 1px 0 #E9E5DA!important;color:#141416!important}
 </style>
-\n<script id="xmas451">
+<script id="xmas451">
 /* ===== أجواء الكريسماس — وحدة واحدة قابلة للنقل =====
    نقلها لتطبيق تاني: غيّر CONFIG بس (مفتاح الحفظ / سيلكتور الرئيسية / الهيدر / مكان كارت الإعدادات).
    عرض بس: مفيش أي لمس للحسابات أو الأسعار أو السلة أو الإرسال أو الـPDF. */
@@ -14084,5 +14104,5 @@ html[data-theme="light"] .xm-row-t b{color:#141416}
 html[data-theme="light"] .xm-row-t span{color:#6B6B72}
 @media (prefers-reduced-motion:reduce){.xm-snow{display:none!important}.xm-garland i{animation:none}}
 </style>
-\n</body>
+</body>
 </html>
