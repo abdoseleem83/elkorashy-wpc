@@ -2470,7 +2470,14 @@ html:root[data-theme="dark"] [data-flow-choice="owner"][data-value="other"],html
 html:root[data-theme] [data-flow-choice="owner"][data-value="other"].on,html:root[data-theme] [data-act="cust-mode"][data-v="other"].on{box-shadow:inset 0 0 0 1.5px currentColor!important}
 /* v455 · آخر مربع في شبكة الرئيسية ياخد عرض الصف بدل ما يقف لوحده */
 .v5-grid>.v5-tile:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row!important;gap:10px;min-height:64px}
-</style><style id="fix459">
+</style><style id="fix460">
+/* v460 · شاشة اللون والمقاس ثابتة: كتلة اللون بنفس الارتفاع في الحالتين (الشبكة والكارت الكبير) */
+html:root[data-theme] .v5-colors{min-height:280px;align-content:center;padding-bottom:0!important;margin:2px 0 8px!important}
+html:root[data-theme] .v5-big{min-height:280px;justify-content:center;margin:2px 0 8px!important}
+/* v460 · سطر ارتفاع الحلق محجوز دايمًا (مخفي لما الحلق «بدون») عشان اختيار الحلق ما يزقّش اللي تحته */
+html:root[data-theme] .dd357.off357{opacity:.38;pointer-events:none;user-select:none}
+</style>
+<style id="fix459">
 /* v459 · اختيار الباب ما يهزش الشاشة: مفيش تصغير للشريحة عند اللمس جوه مسار الطلب */
 html:root[data-theme] .flow-root .chip:active,html:root[data-theme] .flow-root .miniChip:active,html:root[data-theme] .v5-dc:active{transform:none!important}
 html:root[data-theme] .v5-dc,html:root[data-theme] .v5-dc *{transition:none!important}
@@ -2650,7 +2657,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v459';
+const APP_BUILD = 'v460';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12683,7 +12690,7 @@ function flowConfig345_(f){
    +(f.source==='catalog'&&f.pattern&&!_catOpen347?'':f.source==='catalog'?`<div class="flow-designs">${APPROVED_PRINT_CODES_.filter(k=>FLOW_CATALOG_[f.code+'|'+k]).map(k=>`<button type="button" class="card${f.pattern===k?' on':''}" data-flow-pattern="${k}"><img src="${FLOW_CATALOG_[f.code+'|'+k]}" alt="${esc(f.code)} ${k}" style="direction:ltr;${catFlipStyle_(f.code,k)}"><bdi>${k}</bdi>${printName413_(k)}</button>`).join('')}</div>${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
     :`<div class="note custom341"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>`)
    +`<div class="flow-chips"><button type="button" class="chip ${f.method==='print'?'on':''}" data-flow-choice="method" data-value="print">طباعة</button><button type="button" class="chip ${f.method==='engrave'?'on':''}" data-flow-choice="method" data-value="engrave">حفر</button>${f.source==='catalog'&&f.pattern&&!_catOpen347?`<button type="button" class="chip" data-flow-action="catalog-open347">الرسمة ${esc(f.pattern)} · اضغط هنا للتغيير</button>`:''}</div></div>`:'')+'</div>';
- const vs=f.variants.map((v,i)=>`<div class="flow-summary cfg345-v">${f.variants.length>1?`<h3>المقاس ${i+1}</h3>`:''}${'<h3>عرض الباب (سم)</h3><div class="szrow357">'+flowChoices_('widthPreset',SIZES.map(s=>[s.w,String(s.w)]).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)+'</div>'}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNotes344_(v)}<div class="rw348"><h3>الحلق</h3>${flowChoices_('frame',[[10,'10'],[15,'15'],[20,'20'],[0,'بدون']],v.frame,i)}</div>${v.frame?`<details class="dd357"${String(v.frameHeight||'').trim()!==''?' open':''}><summary>ارتفاع الحلق: ${String(v.frameHeight||'').trim()!==''?esc(v.frameHeight)+' سم':'عادي'}</summary>${flowNum_('ارتفاع الحلق بالسم','frameHeight',v.frameHeight,i)}</details>`:''}<div class="rw348"><h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>${flowNum_('الكمية','qty',v.qty,i)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('');
+ const vs=f.variants.map((v,i)=>`<div class="flow-summary cfg345-v">${f.variants.length>1?`<h3>المقاس ${i+1}</h3>`:''}${'<h3>عرض الباب (سم)</h3><div class="szrow357">'+flowChoices_('widthPreset',SIZES.map(s=>[s.w,String(s.w)]).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)+'</div>'}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNotes344_(v)}<div class="rw348"><h3>الحلق</h3>${flowChoices_('frame',[[10,'10'],[15,'15'],[20,'20'],[0,'بدون']],v.frame,i)}</div><details class="dd357${v.frame?'':' off357'}"${(v.frame&&String(v.frameHeight||'').trim()!=='')?' open':''}><summary>ارتفاع الحلق: ${String(v.frameHeight||'').trim()!==''?esc(v.frameHeight)+' سم':'عادي'}</summary>${flowNum_('ارتفاع الحلق بالسم','frameHeight',v.frameHeight,i)}</details><div class="rw348"><h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>${flowNum_('الكمية','qty',v.qty,i)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('');
  return `<div class="cfg345">${stepHead_('٢','اللون والمقاس')}${colorRow345_(f)}${print}${vs}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowOk345_(f)}<label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note" placeholder="اضغط هنا واكتب ملحوظتك">${esc(f.note)}</textarea></label><div class="add345">${flowButton_('add-cart-345',f.edit?'احفظ تعديل البند':'أضف للطلب')}</div></div>`;
 }
 /* v446: عنوان الخطوة (١/٢/٣) — عرض بس، مفيش أي تغيير في المسار ولا في الحفظ */
