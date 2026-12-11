@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ELKORASHI DOORS — طلبات أبواب WPC</title>
 <meta name="theme-color" content="#1F4E5A">
-<script>(function(){try{var t=localStorage.getItem('wpc_theme');if(t!=='dark'&&t!=='light')t='light';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#0B1417':'#1F4E5A');}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('wpc_theme');if(t!=='dark'&&t!=='light')t='dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'#0B1417':'#1F4E5A');}catch(e){}})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -2409,6 +2409,28 @@ html[data-theme="dark"]{--tap412-bg:#FF7A4D;--tap412-fg:#1A0B05;--tap412-bd:#FF7
 
 </style>
 <style id="pdnm413">.pdnm413{display:block;font-size:9.5px;font-weight:700;color:var(--muted);line-height:1.2;margin-top:1px}</style>
+<style id="theme443">
+/* v443 — تصميم جرافيت وليموني (شاشة بس، المستندات المطبوعة زي ما هي) */
+html:root[data-theme="dark"]{--bg:#141416;--card:#222226;--surface-2:#2A2A30;--ink:#F4F4F1;--muted:#A9A9B0;--line:#36363D;--line-soft:rgba(255,255,255,.08);
+ --brand:#D4F24A;--brand-lt:#E3FA86;--navy:#141416;--navy-2:#222226;--wood:#D9A066;--r:26px;--r-md:20px;--r-lg:30px;
+ --fx-txt-bg:#222226;--fx-num-bg:#222226;--fx-note-bg:#222226;--fx-sel-bg:#222226;--fx-txt-fc:#2A2A30;--fx-num-fc:#2A2A30;--fx-note-fc:#2A2A30;
+ --fx-txt-bd:#45454E;--fx-num-bd:#45454E;--fx-note-bd:#45454E;--fx-sel-bd:#45454E}
+html:root[data-theme="dark"] body{background:#141416!important}
+html:root[data-theme="dark"] header.top{background:#141416!important;box-shadow:none!important}
+html:root[data-theme="dark"] .card,html:root[data-theme="dark"] .sizeCard,html:root[data-theme="dark"] .secPanel{background:#222226!important;border-color:transparent!important;border-radius:26px!important}
+html:root[data-theme="dark"] .btn:not(.ghost):not(.outline):not([class*="act-"]){background:#D4F24A!important;color:#141416!important;border-radius:999px!important}
+html:root[data-theme="dark"] .chip.on:not(.cc411),html:root[data-theme="dark"] .colchip.on{background:#D4F24A!important;border-color:#D4F24A!important;color:#141416!important}
+html:root[data-theme="dark"] .colchip.on *,html:root[data-theme="dark"] .chip.on:not(.cc411) *{color:#141416!important}
+html:root[data-theme="dark"] nav.tabs{background:#222226!important;border-color:transparent!important;border-radius:32px!important}
+html:root[data-theme="dark"] nav.tabs .on,html:root[data-theme="dark"] nav.tabs .active,html:root[data-theme="dark"] nav.tabs [aria-selected="true"]{background:#D4F24A!important;color:#141416!important;border-radius:26px!important}
+html:root[data-theme="dark"] nav.tabs .on *,html:root[data-theme="dark"] nav.tabs .active *,html:root[data-theme="dark"] nav.tabs [aria-selected="true"] *{color:#141416!important}
+html:root[data-theme="dark"] nav.tabs button.on::before{display:none}
+html:root[data-theme="dark"] .hm7-grid{grid-template-columns:1fr 1fr!important}
+html:root[data-theme="dark"] .hm7-t{background:#222226!important;border-color:transparent!important;border-radius:26px!important}
+html:root[data-theme="dark"] .hm7-t:first-child{grid-column:1/-1;min-height:200px;background:#D4F24A!important}
+html:root[data-theme="dark"] .hm7-t:first-child *{color:#141416!important}
+html:root[data-theme="dark"] .hm7-t:first-child .nm{font-size:30px!important;font-weight:800}
+</style>
 </head>
 <body>
 
@@ -2579,7 +2601,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v442';
+const APP_BUILD = 'v444';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
