@@ -2438,25 +2438,43 @@ html:root[data-theme="dark"] .hm7-t.hero445 .go{color:#D4F24A!important}
 .hero445 img{height:196px;width:120px;object-fit:cover;border-radius:60px 60px 8px 8px}
 </style>
 <style id="fix454">
-html:root[data-theme] [data-flow-choice="owner"]{background:#D4F24A!important;color:#141416!important;font-weight:800;min-height:52px}
 html:root[data-theme] .flow-category-nav276 button.on,html:root[data-theme] .flow-category-nav276 button.on *:not(svg *){background-color:#D4F24A!important;color:#141416!important}
 html:has(.flow-doors) .flow-category-nav276{display:none!important}
-html:root[data-theme] .flow-doors button.card,html:root[data-theme] .flow-doors button.card img{clip-path:none!important;-webkit-mask:none!important;border-radius:10px!important}
 html:not(:has(.v5h-h1)) .xm-snow,html:not(:has(.v5h-h1)) .xm-santa{display:none!important}
 .xm-snow{opacity:.45}
 .v5h-h1{padding-left:76px}
 html:root .xm-settings{padding:8px 16px!important;margin-block:8px!important}
 html:root .xm-settings p,html:root .xm-settings small,html:root .xm-settings h3{display:none!important}
 html:has(.flow-doors) .secTiles{display:none!important}
-html:root .flow-doors img,html:root .flow-doors i{border-radius:10px!important}
 html:root[data-theme] .secTile.on,html:root[data-theme] .secTile.on *{background-color:#D4F24A!important;color:#141416!important}
-html:root[data-theme] [data-act="cust-mode"]{background:#D4F24A!important;color:#141416!important;font-weight:800;min-height:52px}
 html:root[data-theme="light"] header.top{background:#F6F6F2!important;background-image:none!important}
 html:root[data-theme="light"] header.top :is(b,h1,h2,span,small,div){color:#141416!important}
 html:root[data-theme="light"] header.top button{color:#141416!important;border-color:#D8D8D0!important;background:#fff!important}
 html:root[data-theme="dark"] .btn:disabled,html:root[data-theme="dark"] button.btn[disabled]{background:#3A3A42!important;color:#E4E4E0!important;opacity:1!important}
 html:root[data-theme="dark"] input:not([type=checkbox]):not([type=radio]),html:root[data-theme="dark"] textarea,html:root[data-theme="dark"] select{background:#2A2A30!important;color:#F4F4F1!important}
 </style>
+<style id="fix455">
+/* v455 · توحيد كروت الأبواب على القوس (زي v453) وقصّ إيد الباب من صورة A01 */
+html:root[data-theme] .flow-doors button.card[data-flow-code="A01"] img{object-view-box:inset(0% 12% 18% 33%)}
+html:root[data-theme] .flow-doors button.card[data-flow-code="A013"] img{object-view-box:inset(0% 21% 11% 2%)}
+/* v455 · النور أوضح في الوضع الفاتح */
+html[data-theme="light"] .xm-garland .xm-wire path{stroke:#1E6B3C!important;stroke-width:1.8!important}
+html[data-theme="light"] .xm-garland i{width:7.4px!important;height:7.4px!important;opacity:1!important;animation:none!important;outline:1px solid rgba(20,20,22,.16)}
+/* v455 · الثلج في الفاتح أزرق فاتح بدل الأبيض عشان يبان */
+html[data-theme="light"] .xm-snow{opacity:.9}
+html[data-theme="light"] .xm-snow i{background:linear-gradient(#CFE2F7,#A9C8EA)!important;box-shadow:0 0 0 .6px rgba(120,158,205,.55),0 1px 4px rgba(96,130,175,.4)!important}
+/* v455 · «لحسابي» هو الزرار الأساسي و«عميل آخر» ثانوي بحدود رمادية */
+html:root[data-theme] [data-flow-choice="owner"][data-value="self"],html:root[data-theme] [data-act="cust-mode"][data-v="self"]{background:#D4F24A!important;border-color:#D4F24A!important;color:#141416!important;font-weight:800}
+html:root[data-theme="light"] [data-flow-choice="owner"][data-value="other"],html:root[data-theme="light"] [data-act="cust-mode"][data-v="other"]{background:transparent!important;border:1.5px solid #CFCFC7!important;color:#141416!important;font-weight:700;box-shadow:none!important}
+html:root[data-theme="dark"] [data-flow-choice="owner"][data-value="other"],html:root[data-theme="dark"] [data-act="cust-mode"][data-v="other"]{background:transparent!important;border:1.5px solid #4A4A54!important;color:#F4F4F1!important;font-weight:700;box-shadow:none!important}
+html:root[data-theme] [data-flow-choice="owner"][data-value="other"].on,html:root[data-theme] [data-act="cust-mode"][data-v="other"].on{box-shadow:inset 0 0 0 1.5px currentColor!important}
+/* v455 · آخر مربع في شبكة الرئيسية ياخد عرض الصف بدل ما يقف لوحده */
+.v5-grid>.v5-tile:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row!important;gap:10px;min-height:64px}
+</style><style id="fix456">
+/* v456 · قصّ إيد الباب الغامقة من صورة A010 بنفس طريقة A01 */
+html:root[data-theme] .flow-doors button.card[data-flow-code="A010"] img{object-view-box:inset(0% 26% 0% 0%)}
+</style>
+
 </head>
 <body>
 
@@ -2627,7 +2645,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v454';
+const APP_BUILD = 'v456';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
