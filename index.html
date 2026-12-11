@@ -2470,7 +2470,12 @@ html:root[data-theme="dark"] [data-flow-choice="owner"][data-value="other"],html
 html:root[data-theme] [data-flow-choice="owner"][data-value="other"].on,html:root[data-theme] [data-act="cust-mode"][data-v="other"].on{box-shadow:inset 0 0 0 1.5px currentColor!important}
 /* v455 · آخر مربع في شبكة الرئيسية ياخد عرض الصف بدل ما يقف لوحده */
 .v5-grid>.v5-tile:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row!important;gap:10px;min-height:64px}
-</style><style id="fix456">
+</style><style id="fix459">
+/* v459 · اختيار الباب ما يهزش الشاشة: مفيش تصغير للشريحة عند اللمس جوه مسار الطلب */
+html:root[data-theme] .flow-root .chip:active,html:root[data-theme] .flow-root .miniChip:active,html:root[data-theme] .v5-dc:active{transform:none!important}
+html:root[data-theme] .v5-dc,html:root[data-theme] .v5-dc *{transition:none!important}
+</style>
+<style id="fix456">
 /* v456 · قصّ إيد الباب الغامقة من صورة A010 بنفس طريقة A01 */
 html:root[data-theme] .flow-doors button.card[data-flow-code="A010"] img{object-view-box:inset(0% 26% 0% 0%)}
 </style>
@@ -2645,7 +2650,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v458';
+const APP_BUILD = 'v459';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12844,7 +12849,7 @@ document.addEventListener('click',async ev=>{
  if(b.dataset.flowAction==='color-change448'){_colorClosed448_=false;render();return;}
  if(b.dataset.flowColf!==undefined){_doorColF344=b.dataset.flowColf;render();return;}
  if(b.dataset.flowCategory){flowSelectCategory276_(b.dataset.flowCategory);return;}
- if(b.dataset.flowCode){if(!freshItem296_())return;_colorClosed448_=true;doorFlow_.code=b.dataset.flowCode;state.newSection='doors';save(LS_SECTION,'doors');_catOpen347=false;flowGo_('config345');return;}
+ if(b.dataset.flowCode){var _wasCfg=(doorFlow_&&doorFlow_.stage==='config345');if(_wasCfg){doorFlow_.code=b.dataset.flowCode;if(doorFlow_.source==='catalog'&&doorFlow_.pattern&&!FLOW_CATALOG_[doorFlow_.code+'|'+doorFlow_.pattern])doorFlow_.pattern='';_colorClosed448_=true;_catOpen347=false;state.newSection='doors';save(LS_SECTION,'doors');flowPersist_();render();return;}if(!freshItem296_())return;_colorClosed448_=true;doorFlow_.code=b.dataset.flowCode;state.newSection='doors';save(LS_SECTION,'doors');_catOpen347=false;flowGo_('config345');return;}
  if(b.dataset.flowPattern){f.pattern=b.dataset.flowPattern;if(f.stage==='config345'){_catOpen347=false;flowPersist_();render();return;}flowGo_('dimensions');return;}
  if(b.dataset.flowRemove!=null){if(f.variants.length>1)f.variants.splice(Number(b.dataset.flowRemove),1);flowPersist_();render();return;}
  if(b.dataset.flowChoice){const key=b.dataset.flowChoice,value=b.dataset.value;if(key==='widthPreset'){const v=f.variants[Number(b.dataset.flowIndex)];if(value==='custom'){v.widthPreset='custom';}else{v.w=String(value);v.widthPreset=String(value);v.h=String(DOOR_STD_HEIGHT);}flowPersist_();render();if(value==='custom')requestAnimationFrame(()=>document.querySelector('[data-flow-input="w"][data-flow-index="'+b.dataset.flowIndex+'"]')?.focus());return;}if(key==='owner'){state.custMode=value;f.ownerChoice278=value;if(value==='self'){await flowAction_('owner-next');return;}}else if(key==='source'&&f.source!==value){f.source=value;f.pattern='';f.art='';}else if(b.dataset.flowIndex!=null)f.variants[Number(b.dataset.flowIndex)][key]=key==='frame'?Number(value):value;else f[key]=key==='wood'?value==='1':value;flowPersist_();render();return;}
@@ -13259,7 +13264,7 @@ window.addEventListener('online',()=>{checkServerVersion();});
 
 // اهتزاز خفيف عند لمس الأزرار والشرايح (بيشتغل على أندرويد، وبيتجاهله آيفون)
 try{ if(navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-  document.addEventListener('click',e=>{ if(e.target.closest && e.target.closest('button[data-act],.chip,.miniChip,.secTile')) navigator.vibrate(7); },{passive:true});
+  document.addEventListener('click',e=>{ if(!e.target.closest)return; if(e.target.closest('.flow-root,.v5-colors,.v5-dc,.flow-doors,.v5-big'))return; if(e.target.closest('button[data-act],.chip,.miniChip,.secTile')) navigator.vibrate(7); },{passive:true});
 } }catch(_){}
 
 /* ===== بحث لحظي + فلتر الحالة في قايمة الطلبات (v234) ===== */
