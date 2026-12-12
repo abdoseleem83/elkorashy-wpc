@@ -2657,7 +2657,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v461';
+const APP_BUILD = 'v462';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4286,7 +4286,8 @@ function render(){
   save('wpc_order_draft_meta_v265',meta);
   if(_renderQueued) return;
   _renderQueued = true;
-  requestAnimationFrame(()=>{ _renderQueued = false; renderNow(); });
+  requestAnimationFrame(()=>{ _renderQueued = false; renderNow(); try{ if(window.XMAS&&window.XMAS.refresh)window.XMAS.refresh(); }catch(e){}
+   setTimeout(function(){try{if(window.XMAS&&window.XMAS.refresh)window.XMAS.refresh();}catch(e){}},90); });
 }
 
 function renderNow(){
@@ -4382,7 +4383,7 @@ function renderNow(){
   // الشاشات اللي فيها تصدير: بنسخّن المكتبات في الخلفية عشان أول ضغطة تبقى فورية
   if(state.tab==='admin' || state.tab==='orders' || state.tab==='cart') warmExportLibs_();
   /* v461: تحديث طبقة الكريسماس مرة واحدة بعد الرسم بدل ما نراقب كل تغيير في الصفحة */
-  if(window.XMAS&&window.XMAS.refresh)window.XMAS.refresh();
+  if(window.XMAS&&window.XMAS.refresh){window.XMAS.refresh();requestAnimationFrame(function(){try{window.XMAS.refresh()}catch(e){}});}
 }
 
 function verBar(){ return ''; }   // الإصدار/التحديث/التثبيت بقوا في الشريط فوق
@@ -14084,32 +14085,51 @@ html[data-theme="light"] .v5-secback{background:#fff!important;box-shadow:0 1px 
   var card=document.getElementById('xm-settings');
   if(home&&host&&!expired()){ if(!card){ host.appendChild(makeCard()); } else if(card.parentElement!==host){ host.appendChild(card); } }
   else if(card&&card.parentElement){ card.parentElement.removeChild(card); }
-  var sn=document.querySelector('.xm-santa');
+  var sn=document.querySelector('.xm-santa:not(.xm-santa-flow)');
   if(!sn){ var wrap=document.createElement('div'); wrap.innerHTML=SANTA; sn=wrap.firstChild; }
+  /* v462: الرئيسية بتتعرف من عنوان كارت الأبواب (.v5h-h1) — نفس اللي الـCSS بيستخدمه */
+  var _act=document.querySelector('#tabs button.on');
+  var homeOn = !!_act && _act.getAttribute('data-tab')==='home';
+  var flowSn=document.getElementById('xm-santa-flow');
   if(sn){
-   if(home){
-    if(sn.parentElement!==home) home.appendChild(sn);
-    if(!home._xmRel){home._xmRel=1;if(getComputedStyle(home).position==='static') home.style.position='relative';}
-    var gk=String(state.tab)+'|'+String(window.innerWidth)+'x'+String(window.innerHeight);
-    if(_snGeoKey!==gk||!_snGeo){var hero=home.querySelector('.v5-hero'), hr=home.getBoundingClientRect();
-     var hb=hero?hero.getBoundingClientRect():null;
-     _snGeo={left:(hb?Math.round(hb.left-hr.left+22):26),top:(hb?Math.round(hb.top-hr.top-107):0)};_snGeoKey=gk;}
-    sn.style.position='absolute';
-    sn.style.bottom='auto';
-    sn.style.left=_snGeo.left+'px';
-    sn.style.top=_snGeo.top+'px';
+   if(homeOn){
+    if(flowSn&&flowSn.parentElement) flowSn.parentElement.removeChild(flowSn);
+    var _h0=document.querySelector(CONFIG.hostSel); if(_h0&&_h0.style.minHeight) _h0.style.minHeight='';
+    if(sn.parentElement!==home&&home) home.appendChild(sn);
+    if(home){
+     if(!home._xmRel){home._xmRel=1;if(getComputedStyle(home).position==='static') home.style.position='relative';}
+     var gk=String(window.innerWidth)+'x'+String(window.innerHeight);
+     if(_snGeoKey!==gk||!_snGeo){var hero=home.querySelector('.v5-hero'), hr=home.getBoundingClientRect();
+      var hb=hero?hero.getBoundingClientRect():null;
+      _snGeo={left:(hb?Math.round(hb.left-hr.left+22):26),top:(hb?Math.round(hb.top-hr.top-107):0)};_snGeoKey=gk;}
+     sn.style.position='absolute';
+     sn.style.bottom='auto';
+     sn.style.left=_snGeo.left+'px';
+     sn.style.top=_snGeo.top+'px';
+    }
    }else{
-    if(sn.parentElement!==document.body) document.body.appendChild(sn);
-    var nav=document.querySelector('nav.tabs'), nb=nav?nav.getBoundingClientRect():null;
-    var bottom=(nb&&nb.height)?Math.round(window.innerHeight-nb.top)+(CONFIG.santaBottomGap||10):96;
-    sn.style.position='fixed'; sn.style.top='auto';
-    sn.style.left=(CONFIG.santaLeft||14)+'px'; sn.style.bottom=bottom+'px';
+    /* v462: الشاشات اللي مش رئيسية — نسخة تانية من نفس الرسمة آخر عنصر في المحتوى، بتمشي مع السكرول */
+    if(!flowSn){ var w2=document.createElement('div'); w2.innerHTML=SANTA; flowSn=w2.firstChild; flowSn.id='xm-santa-flow'; flowSn.classList.add('xm-santa-flow'); }
+    var host2=document.querySelector(CONFIG.hostSel)||document.body;
+    if(flowSn.parentElement!==host2 || host2.lastElementChild!==flowSn) host2.appendChild(flowSn);
+    /* v462: التطبيق بيعيد بناء محتوى الحاوية، فبابا نويل بيتشال معاه — نراقب الحاوية بس (مش الصفحة كلها) ونرجّعه */
+    if(_xmWatch!==host2){
+     if(_xmMO)try{_xmMO.disconnect()}catch(e){}
+     _xmWatch=host2;
+     try{ _xmMO=new MutationObserver(function(){ if(!document.getElementById('xm-santa-flow')) queue(); }); _xmMO.observe(host2,{childList:true}); }catch(e){}
+    }
+    try{
+     var _nav=document.querySelector('nav.tabs'), _nh=_nav?_nav.getBoundingClientRect().height:75;
+     var _wt=host2.getBoundingClientRect().top;
+     host2.style.minHeight=Math.max(0,Math.round(window.innerHeight-_wt-_nh-6))+'px';
+    }catch(e){}
    }
   }
   var sw=document.querySelector('#xm-settings .xm-sw');
   if(sw){ if(sw.classList.contains('on')!==on){ sw.classList.toggle('on',on); sw.setAttribute('aria-checked',on?'true':'false'); } }
  }
  function queue(){ if(!raf) raf=requestAnimationFrame(sync); }
+ var _xmMO=null,_xmWatch=null;
  /* v461: وقفة قصيرة للندف وقت تغيير الشاشة — الفريم اللي بيتقفل بيرجع نظيف */
  var _busyT=0;
  function busyPause(){ try{ document.documentElement.classList.add('xm-busy'); clearTimeout(_busyT); _busyT=setTimeout(function(){ document.documentElement.classList.remove('xm-busy'); },320); }catch(e){} }
@@ -14164,6 +14184,11 @@ html[data-theme="light"] .xm-row-t span{color:#6B6B72}
 html[data-theme="light"] .xm-snow i{box-shadow:0 0 0 .6px rgba(118,150,190,.55)!important}
 html.xm-hidden .xm-snow i{animation-play-state:paused!important}
 html.xm-busy .xm-snow i{animation-play-state:paused!important}
+
+/* v462: بابا نويل على الشاشات اللي مش رئيسية — آخر عنصر في المحتوى، بيمشي مع السكرول، ومسافة تحته تساويه فوق الشريط السفلي */
+html body main.wrap:has(#xm-santa-flow){display:flex!important;flex-direction:column!important;padding-bottom:0!important}
+html body .xm-santa.xm-santa-flow{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;display:block!important;flex:0 0 auto!important;margin:auto auto calc(var(--navh,75px) + 18px) auto!important}
+html.xm-off body .xm-santa.xm-santa-flow{display:none!important}
 /* v461: تباين عنوان المجموعة في السلة — الوضع الفاتح */
 html:root[data-theme="light"] .gh344{background:#E4F3C8!important;color:#2E3A0C!important}
 html:root[data-theme="light"] .gh344.ns{background:#EDE3F8!important;color:#3D2168!important}
