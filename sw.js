@@ -1,6 +1,6 @@
 /* App assets only. Orders, accounts, artwork and server requests never enter this cache. */
-const SHELL_CACHE='wpc-shell-v467';
-const RES_CACHE='wpc-resources-v467';
+const SHELL_CACHE='wpc-shell-v468';
+const RES_CACHE='wpc-resources-v468';
 const CORE=['./index.html','./offline.html','./manifest.json?v=20261212','./icon-192.png?v=20261212','./icon-512.png?v=20261212','./img/logo.png','./img/mark.png','./html2canvas.js','./jspdf.js','./exceljs.js','./data-images.js',...['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'].map(c=>'./img/doors/'+c+'.jpg')];
 /* v399: فحص سلامة index.html قبل التخزين أو العرض — بعد ما نسخة مكسورة اتخزّنت
    عند مستخدم وهنّجت التطبيق. الصفحة السليمة: HTML كامل بينتهي بـ </html>،
