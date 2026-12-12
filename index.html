@@ -2656,7 +2656,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v478';
+const APP_BUILD = 'v479';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3932,7 +3932,7 @@ function frCm_(v){ return lenToCm_(v, (state.fr||{}).unit); }
 const قرش_ = n => Math.round((Number(n)||0)*100)/100;
 function linePrice(it){return قرش_((it.kind==='door'?it.unitPrice:it.price)*it.qty);}
 function cartTotal(){return قرش_(state.cart.reduce((s,it)=>s+linePrice(it),0));}
-function cartCount(){return state.cart.filter(it=>it&&!isCutLine_(it)).length;}
+function cartCount(){return state.cart.filter(it=>it&&it.kind==='door').length;}
 // ⚠️ الكيبورد العربي على الموبايل بيكتب أرقام هندية (٠١٢٣٤٥٦٧٨٩) مش لاتينية.
 // الموزع بيكتب رقمه ٠١٠١٢٣٤٥٦٧٨ — رقم صح تمامًا — والتطبيق كان بيقوله «رقم غلط»
 // من غير ما يقوله ليه، ويمنعه من إرسال الطلب.
