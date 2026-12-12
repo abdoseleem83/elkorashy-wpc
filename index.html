@@ -2656,7 +2656,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v479';
+const APP_BUILD = 'v480';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4492,7 +4492,7 @@ function snd345_(stage,no){if(stage===0||stage===2||stage==='fail')window._sndNo
 }
 function viewHome(){
   const name = (state.profile.name||'').trim();
-  const cartN = state.cart.length;
+  const cartN = cartCount();
   const hr = new Date().getHours();
   const greet = hr<5 ? 'سهرانين النهارده؟' : hr<12 ? 'صباح الخير' : hr<17 ? 'نهارك سعيد' : 'مساء الخير';
   // v7 — الرئيسية = الأقسام نفسها: شبكة برسومات المنتج، كل كارت يفتح قسمه مباشرة
@@ -5138,9 +5138,9 @@ function viewCart(){
 
   const ok=profileOk();
   const editing = !!state.editingId;
-  const itemsN = state.cart.filter(x=>!isCutLine_(x)).length;
+  const itemsN = cartCount();
   const cartHero = `<section class="ct-hero"><div class="g1"></div><div class="g2"></div>
-    <div class="ct-top"><div><small>${editing?'بتعدّل طلب':'سلتك'}</small><b>${itemsN} ${itemsN===1?'صنف':'أصناف'}</b></div>
+    <div class="ct-top"><div><small>${editing?'بتعدّل طلب':'سلتك'}</small>${itemsN?`<b>${itemsN} ${itemsN===1?'صنف':'أصناف'}</b>`:''}</div>
       ${priced?`<div class="ct-tot"><small>الإجمالي التقديري</small><b>${money(cartTotal())} <em>ج</em></b></div>`:''}</div>
     <div class="ct-steps"><span class="on">${ico('checkC')} مراجعة</span><i></i>
       <span class="${ok?'on':'warn'}">${ico(ok?'checkC':'warn')} بياناتك</span><i></i><span>${ico('send')} إرسال</span></div>
