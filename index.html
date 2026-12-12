@@ -2654,7 +2654,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v466';
+const APP_BUILD = 'v467';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -14209,6 +14209,138 @@ html.xm-off body .xm-santa.xm-santa-flow{display:none!important}
 /* v461: تباين عنوان المجموعة في السلة — الوضع الفاتح */
 html:root[data-theme="light"] .gh344{background:#E4F3C8!important;color:#2E3A0C!important}
 html:root[data-theme="light"] .gh344.ns{background:#EDE3F8!important;color:#3D2168!important}
+</style>
+<style id="v467">
+/* ============================================================
+   v467 — الوضع الداكن: درجات متفاوتة بدل كتلة واحدة
+   ------------------------------------------------------------
+   نفس ألوان البراند والليموني. التغيير في درجات الأسطح بس:
+   صفحة غامقة → سطح الشاشة أفتح شوية → الكروت أفتح → الشرائح أفتح،
+   وحدود خفيفة تفصل كل طبقة. صور الأبواب على خلفية فاتحة محايدة.
+   الوضع الفاتح ما اتلمسش خالص.
+   ============================================================ */
+html[data-theme="dark"]{
+  --v5-bg:#08080A;
+  --v5-sheet:#121218;
+  --v5-card:#1F1F27;
+  --v5-card2:#2F2F3A;
+  --v5-line:#3A3A45;
+  --v5-ink:#F4F4F1;
+  --v5-mut:#A8A8B2;
+  --v5-photo:#EFEDE6;
+  /* متغيّرات الوضع الليلي القديمة (الكحلي) على نفس السلّم */
+  --bg:#08080A;
+  --card:#1F1F27;
+  --surface-2:#2F2F3A;
+  --ink:#F4F4F1;
+  --muted:#A8A8B2;
+  --line:rgba(255,255,255,.10);
+  --line-soft:rgba(255,255,255,.06);
+}
+html:root[data-theme="dark"] body{
+  background:radial-gradient(120% 22% at 50% 0%,#16161C 0%,rgba(8,8,10,0) 74%),#08080A!important;
+  background-attachment:fixed!important;color:var(--v5-ink)!important;
+}
+/* الهيدر */
+:root:root[data-theme="dark"] .top{
+  background-color:#111115!important;background-image:none!important;
+  border-bottom:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:0 2px 14px rgba(0,0,0,.45)!important;
+}
+/* سطح الشاشة الكبير */
+:root:root[data-theme="dark"] section.card.flow-root{
+  background:var(--v5-sheet)!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 30px rgba(0,0,0,.42)!important;
+}
+/* الكروت والبانلات: أفتح من السطح بدرجة واضحة + حد خفيف */
+:root:root[data-theme="dark"] .card,
+:root:root[data-theme="dark"] .ord,
+:root:root[data-theme="dark"] .sizeCard,
+:root:root[data-theme="dark"] .doorpanel,
+:root:root[data-theme="dark"] .rodbox,
+:root:root[data-theme="dark"] .accgrid .ac,
+:root:root[data-theme="dark"] .tg345,
+:root:root[data-theme="dark"] .flow-summary,
+:root:root[data-theme="dark"] .pv348,
+:root:root[data-theme="dark"] .v5-tile,
+:root:root[data-theme="dark"] .v5-wide,
+:root:root[data-theme="dark"] .v5-timeline,
+:root:root[data-theme="dark"] .hm344-o,
+:root:root[data-theme="dark"] .flow-src281-b{
+  background:var(--v5-card)!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:none!important;
+}
+/* الشرائح والحقول: درجة تالتة مختلفة عن الكارت اللي جواها */
+:root:root[data-theme="dark"] .chip,
+:root:root[data-theme="dark"] .miniChip,
+:root:root[data-theme="dark"] .chip344,
+:root:root[data-theme="dark"] .qty,
+:root:root[data-theme="dark"] .flow-qty282,
+:root:root[data-theme="dark"] .v5-change,
+:root:root[data-theme="dark"] .flow-back284,
+:root:root[data-theme="dark"] .btn.ghost,
+:root:root[data-theme="dark"] .btn.outline,
+:root:root[data-theme="dark"] .btn.act-tool,
+:root:root[data-theme="dark"] details.dd357,
+:root:root[data-theme="dark"] .flow-root details,
+:root:root[data-theme="dark"] input[type=text],
+:root:root[data-theme="dark"] input[type=tel],
+:root:root[data-theme="dark"] input[type=number],
+:root:root[data-theme="dark"] input[type=password],
+:root:root[data-theme="dark"] input[type=date],
+:root:root[data-theme="dark"] input[type=search],
+:root:root[data-theme="dark"] select,
+:root:root[data-theme="dark"] textarea,
+:root:root[data-theme="dark"] .fld textarea,
+:root:root[data-theme="dark"] .prow3 input{
+  background:var(--v5-card2)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important;
+  color:var(--v5-ink)!important;
+}
+/* نفس القاعدة للشرائح جوه مسار الطلب (قواعد v448 ليها أولوية أعلى) */
+:root:root[data-theme="dark"] .flow-root .chip:not(.on),
+:root:root[data-theme="dark"] .flow-root .miniChip:not(.on){
+  background:var(--v5-card2)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important;color:var(--v5-ink)!important;
+}
+:root:root[data-theme="dark"] .cfg345 .chip:not(.on),
+:root:root[data-theme="dark"] .szrow357 .chip:not(.on),
+:root:root[data-theme="dark"] .flow-chips .chip:not(.on){
+  background:var(--v5-card2)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important;
+}
+:root:root[data-theme="dark"] .chip.on,
+:root:root[data-theme="dark"] .miniChip.on,
+:root:root[data-theme="dark"] .specol .colchip.on,
+:root:root[data-theme="dark"] .cfg345 .chip.on,
+:root:root[data-theme="dark"] .szrow357 .chip.on,
+:root:root[data-theme="dark"] .flow-chips .chip.on{
+  background:var(--v5-lime)!important;border:1px solid var(--v5-lime)!important;color:#141416!important;
+}
+/* صورة الباب على خلفية فاتحة محايدة زي الكتالوج */
+:root:root[data-theme="dark"] .v5-big-door,
+:root:root[data-theme="dark"] .v5-arch,
+:root:root[data-theme="dark"] .v5-dc-door,
+:root:root[data-theme="dark"] .v5-dc-flat,
+:root:root[data-theme="dark"] .doorcard-frame289,
+:root:root[data-theme="dark"] .flow-doors .card .doorcard-frame289,
+:root:root[data-theme="dark"] .approved-print-option img{
+  background-color:var(--v5-photo)!important;
+}
+/* الشريط السفلي */
+:root:root[data-theme="dark"] nav.tabs{
+  background:#1D1D25!important;border:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:0 -8px 26px rgba(0,0,0,.42)!important;
+}
+:root:root[data-theme="dark"] .bar{background:rgba(10,10,12,.92)!important;border-top-color:rgba(255,255,255,.08)!important}
+/* سلة/طلبات: هيرو أهدى شوية بدل الأسود المسطّح */
+:root:root[data-theme="dark"] .ct-hero{
+  background:linear-gradient(160deg,#26262E,#1B1B21)!important;border:1px solid #30303A!important;
+}
+:root:root[data-theme="dark"] .ord .ordnote{background:rgba(217,164,65,.12)!important;color:#F0D9A8!important}
+
 </style>
 </body>
 </html>
