@@ -19,6 +19,7 @@ function شغّل(تاريخ, فرق_ساعات_المشروع){
     e: { parameter: { date: تاريخ, id: 'A1' } },
     shOM: { getRange: () => ({ setValue: v => { مكتوب = v; } }) },
     rOM: 5, TZ: 'Africa/Cairo', Number, String, RegExp,
+    oldDateOM: '', metaChangedOM: false,   // قيم كانت بتتقرا قبل البلوك في setOrderMeta
     reply: (o) => { رد = o; return o; },
     cb: '',
     // بيقلّد توقيت مشروع مختلف: التاريخ اللي من غير منطقة بيتقري بالتوقيت ده
