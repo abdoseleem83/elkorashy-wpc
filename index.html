@@ -2153,6 +2153,8 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 #snd345x{margin-top:10px;width:100%;padding:11px;border:0;border-radius:12px;background:#14243A;color:#fff;font:inherit;font-weight:800}
 
 .cfg345-sec{margin:12px 0}.cfg345-sec h3{margin:0 0 6px}.cfg345-pn{margin-top:8px;padding:10px;border-radius:14px;background:#F5F2EC;border:1px solid var(--line,#e4ded3)}
+/* v477: نفس المربع في الوضع الليلي — كان بيفضل فاتح فبيبان أبيض فاضي */
+:root:root[data-theme="dark"] .cfg345-pn{background:var(--v5-card2)!important;border:1px solid rgba(255,255,255,.10)!important}
 .cfg345-pn .flow-designs .card.on{outline:3px solid #B07A3E}.cfg345-v{border-radius:16px}
 
 .tg345{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e4ded3);font:inherit;color:inherit;text-align:right;margin-bottom:8px}
@@ -2654,7 +2656,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v476';
+const APP_BUILD = 'v477';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3435,7 +3437,18 @@ async function printHasAlpha_(data,pre){
 async function rememberPrintMotif_(ref,data){
   if(data&&await printHasAlpha_(data))_printMotifRefs.add(ref);else _printMotifRefs.delete(ref);
 }
+// v477: كاش لمعاينة الرسمة — نفس صورة التصميم بتتكرر على أبواب كتير في نفس الطلب،
+// وكانت بتتفك وتتعاد معالجتها لكل باب على حدة (ده اللي كان بيطوّل تجهيز الطلبات الكبيرة).
+const _printPrevCache_=new Map();
+function printPrevKey_(d){const s=String(d||'');return s.length+'|'+s.slice(0,96)+'|'+s.slice(-96);}
 async function printPreview_(data){
+  const _pk=printPrevKey_(data);
+  if(_printPrevCache_.has(_pk))return _printPrevCache_.get(_pk);
+  const _out=await printPreviewRaw_(data);
+  try{if(_printPrevCache_.size>=80)_printPrevCache_.delete(_printPrevCache_.keys().next().value);_printPrevCache_.set(_pk,_out);}catch(e){}
+  return _out;
+}
+async function printPreviewRaw_(data){
   const img=new Image();img.src=data;await img.decode();
   if(!img.width||!img.height||img.width*img.height>50000000) throw new Error('أبعاد الصورة كبيرة؛ اختار صورة أصغر');
   const alpha=await printHasAlpha_(data,img);
@@ -3919,7 +3932,7 @@ function frCm_(v){ return lenToCm_(v, (state.fr||{}).unit); }
 const قرش_ = n => Math.round((Number(n)||0)*100)/100;
 function linePrice(it){return قرش_((it.kind==='door'?it.unitPrice:it.price)*it.qty);}
 function cartTotal(){return قرش_(state.cart.reduce((s,it)=>s+linePrice(it),0));}
-function cartCount(){return state.cart.length;}
+function cartCount(){return state.cart.filter(it=>it&&it.kind==='door').length;}
 // ⚠️ الكيبورد العربي على الموبايل بيكتب أرقام هندية (٠١٢٣٤٥٦٧٨٩) مش لاتينية.
 // الموزع بيكتب رقمه ٠١٠١٢٣٤٥٦٧٨ — رقم صح تمامًا — والتطبيق كان بيقوله «رقم غلط»
 // من غير ما يقوله ليه، ويمنعه من إرسال الطلب.
