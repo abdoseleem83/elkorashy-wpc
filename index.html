@@ -2654,7 +2654,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v473';
+const APP_BUILD = 'v474';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3410,6 +3410,8 @@ const printGet_=ref=>printDbOp_('readonly',s=>s.get(ref));
 const printPut_=rec=>printDbOp_('readwrite',s=>s.put(rec));
 function printRandom_(n){ return Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join(''); }
 function printRefOk_(ref){return /^pa_[a-f0-9]{32}$/.test(String(ref||''));}
+// v474: بصمة سريعة (FNV-1a 32bit) لصورة الرسمة — بتميّز الرسمة القديمة عن الجديدة بدون تخزين نسخة تانية منها
+function patHash_(str){let h=0x811c9dc5;const t=String(str||'');for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return ('00000000'+h.toString(16)).slice(-8);}
 async function printMac_(key,text){
   const enc=new TextEncoder();
   const k=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -3608,7 +3610,16 @@ async function requirePrintLocal_(items){
     if(!printRefOk_(it[field]))throw new Error('ارفع شكل '+label+' لكل باب قبل الحفظ؛ السلة محفوظة');
     const rec=await printGet_(it[field]);
     if(!rec||!rec.key||!rec.data)throw new Error('ملف '+label+' '+(it.code||'')+' مش موجود على الجهاز؛ افتح تعديل البند واختار الصورة. السلة محفوظة');
-    const fm=flowMeta_(it);if(fm&&fm.source==='catalog'&&rec.data!==FLOW_CATALOG_[it.code+'|'+fm.pattern])throw new Error('الرسمة لا تطابق اختيار الباب، افتح تعديل البند');
+    const fm=flowMeta_(it);
+    if(fm&&fm.source==='catalog'&&rec.data!==FLOW_CATALOG_[it.code+'|'+fm.pattern]){
+      // v474: رسمات الكتالوج بقت بلون الباب. البنود القديمة محفوظة بالرسمة القديمة (نفس الرسمة، لون قديم)
+      // فبنقبلها لو بصمتها مطابقة، وبنجدّد الصورة المحفوظة للنسخة الملوّنة قبل الطباعة.
+      const _lk=it.code+'|'+fm.pattern;
+      if(FLOW_CATALOG_LEG_[_lk]&&patHash_(rec.data)===FLOW_CATALOG_LEG_[_lk]&&FLOW_CATALOG_[_lk]){
+        try{await printPut_(Object.assign({},rec,{data:FLOW_CATALOG_[_lk]}));}catch(e){}
+        rec.data=FLOW_CATALOG_[_lk];
+      } else throw new Error('الرسمة لا تطابق اختيار الباب، افتح تعديل البند');
+    }
     if(field==='printArt'){const m=approvedPrintMeta_(it),expected=m&&approvedPrintData_(m.sampleColor,m.code,m.rev);if(m&&(!expected||rec.data!==expected))throw new Error('صورة الرسمة لا تطابق كود التصميم المعتمد؛ افتح تعديل البند واختار الرسمة تاني');if(m&&it.code&&m.color!==it.code)throw new Error('لون الرسمة لا يطابق لون الباب؛ اختار الرسمة على اللون الصحيح');}
   }
 }
