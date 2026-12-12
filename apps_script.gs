@@ -31,18 +31,7 @@
 // وبيقول للمصنع لو السكربت المنشور قديم — الناس مش بتفتكر عملت
 // Deploy ▸ New version ولا لأ، وده أوحش نوع مشكلة: التطبيق شغّال والسيرفر
 // ناقص حاجة. **لازم** تزوّد الرقم ده كل مرة السكربت ده يتغيّر.
-// ═══════════════════════════════════════════════════════════════════
-//  ⚠️ تحذير مهم (مراجعة 2026-12-06): الملف ده **أقدم** من اللي شغّال على جوجل.
-//  السيرفر شغّال v294r4 وبيرجّع في ?action=ping:
-//      tombstones327 · reviseOrder294 · atomicCreate294 · deletedArchiveV1
-//  والملف ده v294r3 — ناقص فيه reviseOrder294 وtombstones327 وdeletedArchiveV1.
-//  🚫 لصقه في Apps Script = رجوع السيرفر، وساعتها:
-//      • تعديل أي طلب من التطبيق يترفض («تعديل الطلب يحتاج تحديث مسار المصنع»)
-//      • الطلبات المحذوفة من المصنع ترجع تظهر عند الموزع
-//      • مزامنة أرشيف المحذوف تقف
-//  الصح: خد نسخة من السيرفر نفسه (Drive ▸ نسخة احتياطية) قبل أي تعديل.
-// ═══════════════════════════════════════════════════════════════════
-var SRV_BUILD_ = 'v294r3';
+var SRV_BUILD_ = 'v408';   // v408: توكن المصنع + تحقق الإجمالي
 
 var CUT_SERVICE_CODE_ = 'CUT';
 var WOOD_SERVICE_CODE_ = 'WOOD';
@@ -114,7 +103,7 @@ var HEAD_ORDERS = [
   'Order No', 'Date', 'Time', 'Distributor', 'Phone', 'Region',
   'Warehouse', 'Total Qty', 'Total Rods', 'Total Amount', 'Status', 'Note to Distributor', 'Pricing Terms', 'Message', 'Status Updated',
   'Archived', 'Customer', 'Order Note', 'Customer Phone', 'Superseded', 'Replaces Order', 'Display No', 'Edit Count', 'Edited At', 'Due Date',
-  'Customer Region', 'Artwork Completed At', 'Artwork Purged At'
+  'Customer Region', 'Artwork Completed At', 'Artwork Purged At', 'Archived At', 'Deleted At', 'Deleted Prev Status'
 ];
 // ⚠️ الأعمدة دي كانت أرقام مكتوبة بالنص جوه الكود (getRange(r, 8)…).
 // أول ما حد يزوّد عمود في نص الجدول، الكتابة كانت بتروح للخانة الغلط في
@@ -141,6 +130,9 @@ var COL_TOTAL_RODS = 9;
 var COL_TOTAL_AMT  = 10;
 
 var COL_ARCHIVED = 16;
+var COL_ARCHIVED_AT = 29;  // يوم الأرشفة — المسح التلقائي بعد ٣٠ يوم بيعتمد عليه
+var COL_DELETED_AT  = 30;  // يوم النقل لأرشيف المحذوف (فاضي = مش محذوف)
+var COL_DEL_PREV    = 31;  // حالة الطلب قبل الحذف — بنرجّع بها الرصيد عند الاسترجاع
 var COL_CUSTOMER = 17;   // اسم صاحب الأوردر لو مختلف عن صاحب الجهاز
 var COL_ORDNOTE  = 18;   // ملاحظات العميل على الطلب   // Y/N — بيتحدّد أوتوماتيك لما الحالة تبقى Delivered، أو يدوي من زرار الأرشفة
 var COL_CUST_PHONE = 19; // رقم تليفون صاحب الأوردر لو مختلف عن صاحب الجهاز
@@ -270,7 +262,7 @@ function nextOrderDisplayNo_(sh) {
 
 // أكبر رقم طلب متصرّف فعلاً في الشيت. بتتنادى مرة واحدة بس (أول مرة يتظبط
 // فيها العدّاد)، فقراية العمود كله هنا مش بتكلّف حاجة على الطلبات العادية.
-function maxOrderDisplayNo_(sh) {
+function maxOrderDisplayNo__orig_(sh) {
   var last = sh.getLastRow();
   if (last < 2) return 0;
   var vals = sh.getRange(2, COL_DISPLAY_NO, last - 1, 1).getValues();
@@ -373,7 +365,7 @@ function rateKey_(kind, devId) {
 }
 
 // بترجّع true لو مسموح، false لو الجهاز عدّى الحد.
-function rateOk_(kind, devId) {
+function rateOk__orig_(kind, devId) {
   try {
     var conf = RATE_LIMITS_[kind];
     if (!conf) return true;
@@ -383,19 +375,6 @@ function rateOk_(kind, devId) {
     var key = rateKey_(kind, devId);
     var n = Number(cache.get(key) || 0) + 1;
     cache.put(key, String(n), conf.window);
-    return n <= limit;
-  } catch (e) { return true; }   // الكاش مش متاح؟ ما نوقفش الشغل
-}
-
-// عدّاد مشترك لكل الأجهزة لمسار البحث برقم الموبايل. العدّاد اللي للجهاز لوحده
-// بيتفك لو الطلب بعت معرّف جهاز مختلف في كل مرة، فالعدّاد ده بيتحسب كمان.
-var LIST_PHONE_SHARED_LIMIT_ = 600;   // نفس سقف الدلو المشترك (١٢٠ × ٥) في ١٠ دقايق
-function rateOkShared_(kind, limit, windowSec) {
-  try {
-    var cache = CacheService.getScriptCache();
-    var key = 'rl_' + kind + '_shared';
-    var n = Number(cache.get(key) || 0) + 1;
-    cache.put(key, String(n), windowSec);
     return n <= limit;
   } catch (e) { return true; }   // الكاش مش متاح؟ ما نوقفش الشغل
 }
@@ -424,13 +403,14 @@ function orderShapeError_(o) {
 /* ============================================================
    استقبال الطلب من التطبيق
    ============================================================ */
-function doPost(e) {
+function doPost_orig_(e) {
+  artReqReset_();
   try{var routed=JSON.parse(e.postData.contents);if(routed.action==='factoryArtStage294')return json(handleFactoryArtStage294_(routed));if(routed.action==='createOrder294'||routed.action==='createReceipt294')return json(handleAtomicCreate294_(routed));}catch(routeError){return json({ok:false,error:String(routeError.message||routeError)});}
 
   var lock = LockService.getScriptLock();
   try {
     // القفل بيمنع إن طلبين يوصلوا في نفس اللحظة ويكتبوا فوق بعض
-    lock.waitLock(20000);
+    perfWait_(lock,20000);
 
     var body = JSON.parse(e.postData.contents);
 
@@ -463,7 +443,8 @@ function doPost(e) {
 /* ============================================================
    قراءة الطلبات (للاستخدام لاحقًا لو حبيت التطبيق يعرضها)
    ============================================================ */
-function doGet(e) {
+function doGet_orig_(e) {
+  artReqReset_();
   var cb = (e && e.parameter && e.parameter.callback) || '';
   try {
     var action = (e && e.parameter && e.parameter.action) || 'ping';
@@ -473,7 +454,7 @@ function doGet(e) {
     if(action==='factoryArtStatus294')return reply(handleFactoryArtStatus294_(e.parameter),cb);
     if(action==='createOrder294'||action==='createReceipt294')return reply(handleAtomicCreate294_(e.parameter),cb);
     if (action === 'ping') {
-      return reply({ ok: true, msg: 'WPC orders script is running', srv: SRV_BUILD_, capabilities:{atomicCreate294:PropertiesService.getScriptProperties().getProperty('ATOMIC_CREATE_294_ENABLED')==='REVIEWED',customerRegionV1:true,privateArtworkV1:true,engravingArtworkV1:true,artworkRetentionV1:PropertiesService.getScriptProperties().getProperty('ART_RETENTION_POLICY')==='READY_72H_PERMANENT_V1'} }, cb);
+      return reply({ ok: true, msg: 'WPC orders script is running', srv: SRV_BUILD_, capabilities:{tombstones327:true,reviseOrder294:PropertiesService.getScriptProperties().getProperty('ATOMIC_CREATE_294_ENABLED')==='REVIEWED',atomicCreate294:PropertiesService.getScriptProperties().getProperty('ATOMIC_CREATE_294_ENABLED')==='REVIEWED',customerRegionV1:true,privateArtworkV1:true,engravingArtworkV1:true,artworkRetentionV1:PropertiesService.getScriptProperties().getProperty('ART_RETENTION_POLICY')==='READY_72H_PERMANENT_V1',deletedArchiveV1:true} }, cb);
     }
 
     if(action==='printStatus'||action==='printRead'){
@@ -485,7 +466,7 @@ function doGet(e) {
     if (action === 'newOrder') {
       var lockNO = LockService.getScriptLock();
       try {
-        lockNO.waitLock(20000);
+        perfWait_(lockNO,20000);
         var orderNO = JSON.parse(String(e.parameter.payload || '{}'));
         assertLegacySubmission294_(orderNO.id);
         if (!rateOk_('newOrder', e.parameter.dev)) return reply({ ok: false, error: RATE_MSG_ }, cb);
@@ -508,7 +489,7 @@ function doGet(e) {
       }
       var lock = LockService.getScriptLock();
       try {
-        lock.waitLock(15000);
+        perfWait_(lock,15000);
         var shS = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var r = findRow_(shS, e.parameter.id);
         if (r < 0) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
@@ -535,6 +516,7 @@ function doGet(e) {
         var archivedNow = false;
         if (newStatus === 'Delivered') {          // تسليم الطلب = أرشفة أوتوماتيك
           shS.getRange(r, COL_ARCHIVED).setValue('Y');
+          shS.getRange(r, COL_ARCHIVED_AT).setValue(new Date());   // يوم الأرشفة — للمسح التلقائي بعد ٣٠ يوم
           archivedNow = true;
         }
         return reply({ ok: true, id: e.parameter.id, status: newStatus, archived: archivedNow }, cb);
@@ -550,12 +532,19 @@ function doGet(e) {
       }
       var lockAR = LockService.getScriptLock();
       try {
-        lockAR.waitLock(15000);
+        perfWait_(lockAR,15000);
         var shAR = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var rAR = findRow_(shAR, e.parameter.id);
         if (rAR < 0) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
         shAR.getRange(rAR, COL_ARCHIVED).setValue(String(e.parameter.archived) === '1' ? 'Y' : 'N');
-        if (String(e.parameter.archived) === '1') shAR.getRange(rAR, COL_UPDATED).setValue(new Date());   // يوم الأرشفة اليدوية
+        if (String(e.parameter.archived) === '1') {
+          shAR.getRange(rAR, COL_UPDATED).setValue(new Date());   // يوم الأرشفة اليدوية
+          shAR.getRange(rAR, COL_ARCHIVED_AT).setValue(new Date());
+        } else {
+          shAR.getRange(rAR, COL_ARCHIVED_AT).setValue('');
+          shAR.getRange(rAR, COL_DELETED_AT).setValue('');
+          shAR.getRange(rAR, COL_DEL_PREV).setValue('');
+        }
         return reply({ ok: true, id: e.parameter.id }, cb);
       } finally {
         try { lockAR.releaseLock(); } catch (eAR) {}
@@ -568,8 +557,7 @@ function doGet(e) {
         // مستخدم عادي بيجيب طلباته هو برقم موبايله — مفيش كلمة سر، بس فيه حد
         // للمحاولات عشان حد ما يقعدش يجرّب أرقام واحد ورا التاني
         isAdmin = isAdminPwQuiet_(e.parameter.pw);
-        if (!isAdmin && !(rateOk_('listPhone', e.parameter.dev) &&
-            rateOkShared_('listPhone', LIST_PHONE_SHARED_LIMIT_, RATE_LIMITS_.listPhone.window))) {
+        if (!isAdmin && !rateOk_('listPhone', e.parameter.dev)) {
           return reply({ ok: false, error: RATE_MSG_ }, cb);
         }
       } else {
@@ -578,6 +566,7 @@ function doGet(e) {
         isAdmin = true;
       }
       var phone = isAdmin ? '' : digitsOnly_((e.parameter.phone || ''));
+      if (isAdmin) archiveMaintenance_();   // مسح الأرشيف اللي عدّى ٣٠ يوم + تصفية المسلَّم القديم — مرة في اليوم كحد أقصى
       var sh = sheet_(SHEET_ORDERS, HEAD_ORDERS);
       var rows = readOrderRows_(sh);   // بيتخطى أعمدة Message وPricing Terms التقيلة
       var out = [];
@@ -629,7 +618,12 @@ function doGet(e) {
           // والجديد جنب بعض في شاشته من غير أي تفسير، ومش عارف إن المفروض
           // يحذف القديم. دلوقتي بترجع وبتتعرض عليه صراحة.
           superseded: isAdmin ? String(rows[i][COL_SUPERSEDED - 1] || '') : '',
-          archived: isAdmin ? (String(rows[i][COL_ARCHIVED - 1] || '') === 'Y') : undefined
+          archived: isAdmin ? (String(rows[i][COL_ARCHIVED - 1] || '') === 'Y') : undefined,
+          deletedAt: isAdmin ? fmtDate_(rows[i][COL_DELETED_AT - 1]) : undefined,
+          deletedAtMs: isAdmin ? (rows[i][COL_DELETED_AT - 1] ? new Date(rows[i][COL_DELETED_AT - 1]).getTime() : 0) : undefined,
+          archivedAtMs: isAdmin ? (rows[i][COL_ARCHIVED_AT - 1] ? new Date(rows[i][COL_ARCHIVED_AT - 1]).getTime() : 0) : undefined,
+          // المسح التلقائي يشمل اللي اتأرشف بعد تفعيله بس — المحذوف كله بعد التفعيل بطبيعته
+          autoPurge: isAdmin ? (rows[i][COL_ARCHIVED_AT - 1] ? (new Date(rows[i][COL_ARCHIVED_AT - 1]).getTime() >= purgeStartMs_()) : false) : undefined
         });
       }
       if (phone && !isAdmin) return reply({ ok: true, orders: out, deleted: readDeleted327_(phone.slice(-9)) }, cb);
@@ -674,7 +668,7 @@ function doGet(e) {
       }
       var lockIA = LockService.getScriptLock();
       try {
-        lockIA.waitLock(15000);
+        perfWait_(lockIA,15000);
         var shIA = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var idIA = String(e.parameter.id || '');
         var idxIA = Number(e.parameter.idx || 0);
@@ -708,15 +702,26 @@ function doGet(e) {
       }
       var lockOM = LockService.getScriptLock();
       try {
-        lockOM.waitLock(15000);
+        perfWait_(lockOM,15000);
         var shOM = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var rOM = findRow_(shOM, e.parameter.id);
         if (rOM < 0) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
+        // قبل الكتابة: نحفظ القيم القديمة عشان نعرف التعديل غيّر حاجة فعلًا ولا حفظ بنفس القيم
+        var oldCustOM = String(shOM.getRange(rOM, COL_CUSTOMER).getValue() || '');
+        var oldRegOM = String(shOM.getRange(rOM, COL_CUST_REGION).getValue() || '');
+        var oldDateRawOM = shOM.getRange(rOM, COL_DATE).getValue();
+        // لو الخانة نص yyyy-MM-dd بنقارن النص زي ما هو (من غير تحويل توقيت)، وإلا نفرمت التاريخ
+        var oldDateOM = (typeof oldDateRawOM === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(oldDateRawOM.trim())) ? oldDateRawOM.trim() : fmtDate_(oldDateRawOM);
+        var oldDueRawOM = shOM.getRange(rOM, COL_DUE).getValue();
+        var oldDueOM = (typeof oldDueRawOM === 'string') ? oldDueRawOM.trim() : fmtDate_(oldDueRawOM);
+        var metaChangedOM = false;
         if (e.parameter.customer !== undefined) {
           shOM.getRange(rOM, COL_CUSTOMER).setValue(sanitizeCell_(e.parameter.customer || ''));
+          if (String(sanitizeCell_(e.parameter.customer || '')) !== oldCustOM) metaChangedOM = true;
         }
         if (e.parameter.customerRegion !== undefined) {
           shOM.getRange(rOM, COL_CUST_REGION).setValue(sanitizeCell_(e.parameter.customerRegion || ''));
+          if (String(sanitizeCell_(e.parameter.customerRegion || '')) !== oldRegOM) metaChangedOM = true;
         }
         if (e.parameter.date) {
           // ⚠️ كان بيعمل new Date('2026-09-08T00:00:00') وبعدين يفرمته بتوقيت
@@ -735,6 +740,7 @@ function doGet(e) {
             return reply({ ok: false, error: 'شكل التاريخ مش صحيح' }, cb);
           }
           shOM.getRange(rOM, COL_DATE).setValue(dTxtOM);
+          if (dTxtOM !== oldDateOM) metaChangedOM = true;
         }
         if (e.parameter.due !== undefined) {
           // ميعاد التسليم: فاضي = مسح الميعاد، غير كده لازم yyyy-MM-dd صحيح
@@ -743,8 +749,12 @@ function doGet(e) {
             return reply({ ok: false, error: 'شكل ميعاد التسليم مش صحيح' }, cb);
           }
           shOM.getRange(rOM, COL_DUE).setValue(dueTxtOM);
+          if (dueTxtOM !== oldDueOM) metaChangedOM = true;
         }
+        // تغيير فعلي في صاحب الأوردر / عنوان العميل / تاريخ الطلب / ميعاد التسليم = تعديل: العدّاد يزيد ١ (حفظ بنفس القيم ما يزوّدش)
+        var bumpOM = metaChangedOM ? bumpEditCount_(e.parameter.id) : null;
         return reply({ ok: true, id: e.parameter.id,
+          editCount: bumpOM ? bumpOM.editCount : undefined, displayNo: bumpOM ? bumpOM.displayNo : undefined,
           due: fmtDate_(shOM.getRange(rOM, COL_DUE).getValue()),
           customer: shOM.getRange(rOM, COL_CUSTOMER).getValue(),
           customerRegion: shOM.getRange(rOM, COL_CUST_REGION).getValue(),
@@ -762,7 +772,7 @@ function doGet(e) {
       }
       var lockDB = LockService.getScriptLock();
       try {
-        lockDB.waitLock(20000);
+        perfWait_(lockDB,20000);
         var listDB = JSON.parse(String(e.parameter.payload || '[]'));
         if (!listDB || !listDB.length || listDB.length > 40) {
           return reply({ ok: false, error: 'عدد الطلبات غير مسموح' }, cb);
@@ -792,7 +802,7 @@ function doGet(e) {
       }
       var lockIQ = LockService.getScriptLock();
       try {
-        lockIQ.waitLock(15000);
+        perfWait_(lockIQ,15000);
         var shIQ = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var idIQ = String(e.parameter.id || '');
         var idxIQ = Number(e.parameter.idx || 0);
@@ -830,6 +840,7 @@ function doGet(e) {
                                            diffIQ > 0 ? +1 : -1);
         }
 
+        var qtyChangedIQ = (Number(rowIQ[10]) || 0) !== newQtyIQ;
         rowIQ[10] = newQtyIQ;                              // Qty
         rowIQ[12] = unitPriceIQ * newQtyIQ;                // Line Total
         rowIQ[COL_ITEM_PRODUCED - 1] = producedIQ;
@@ -838,8 +849,10 @@ function doGet(e) {
         rowRngIQ.setValues([rowIQ]);
         var cutIQ = syncCutRows_(shIQ, idIQ);   // كمية بند القص تمشي مع كمية الباب
         var totalsIQ = recomputeOrderTotals_(idIQ);
+        var bumpIQ = qtyChangedIQ ? bumpEditCount_(idIQ) : null;
         return reply({ ok: true, qty: newQtyIQ, produced: producedIQ, received: receivedIQ, totals: totalsIQ,
-                       cutChanged: cutIQ > 0 }, cb);
+                       cutChanged: cutIQ > 0,
+                       editCount: bumpIQ ? bumpIQ.editCount : undefined, displayNo: bumpIQ ? bumpIQ.displayNo : undefined }, cb);
       } finally {
         try { lockIQ.releaseLock(); } catch (eIQ) {}
       }
@@ -852,7 +865,7 @@ function doGet(e) {
       }
       var lockDI = LockService.getScriptLock();
       try {
-        lockDI.waitLock(15000);
+        perfWait_(lockDI,15000);
         var shDI = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var idDI = String(e.parameter.id || '');
         var idxDI = Number(e.parameter.idx || 0);
@@ -879,7 +892,9 @@ function doGet(e) {
         shDI.deleteRow(foundDI);
         var cutDI = syncCutRows_(shDI, idDI);   // بند القص يتشال/ينقص مع الباب
         var totalsDI = recomputeOrderTotals_(idDI);
-        return reply({ ok: true, totals: totalsDI, cutChanged: cutDI > 0 }, cb);
+        var bumpDI = bumpEditCount_(idDI);
+        return reply({ ok: true, totals: totalsDI, cutChanged: cutDI > 0,
+                       editCount: bumpDI ? bumpDI.editCount : undefined, displayNo: bumpDI ? bumpDI.displayNo : undefined }, cb);
       } finally {
         try { lockDI.releaseLock(); } catch (eDI) {}
       }
@@ -891,7 +906,7 @@ function doGet(e) {
       }
       var lockIP = LockService.getScriptLock();
       try {
-        lockIP.waitLock(15000);
+        perfWait_(lockIP,15000);
         var shIP = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var idIP = String(e.parameter.id || '');
         var idxIP = Number(e.parameter.idx || 0);
@@ -928,7 +943,7 @@ function doGet(e) {
       }
       var lockIR = LockService.getScriptLock();
       try {
-        lockIR.waitLock(15000);
+        perfWait_(lockIR,15000);
         var shIR = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var idIR = String(e.parameter.id || '');
         var idxIR = Number(e.parameter.idx || 0);
@@ -961,7 +976,7 @@ function doGet(e) {
     if (action === 'cancelOrder') {
       var lockCO = LockService.getScriptLock();
       try {
-        lockCO.waitLock(15000);
+        perfWait_(lockCO,15000);
         var shCO = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var rCO = findRow_(shCO, e.parameter.id);
         if (rCO < 0) {
@@ -1016,7 +1031,7 @@ function doGet(e) {
       }
       var lockDO = LockService.getScriptLock();
       try {
-        lockDO.waitLock(15000);
+        perfWait_(lockDO,15000);
         var shDO = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var rDO = findRow_(shDO, e.parameter.id);
         // ⚠️ باج كان بيخلّي الحذف "يعلّق" والسطور تفضل في الشيت:
@@ -1030,18 +1045,70 @@ function doGet(e) {
         var stDO = rDO > 0 ? String(shDO.getRange(rDO, COL_STATUS).getValue() || '') : '';
         var phDO = rDO > 0 ? String(shDO.getRange(rDO, COL_PHONE).getValue() || '') : '';
         if (rDO > 0) {
-          shDO.deleteRow(rDO);
-          recordDeleted327_([[e.parameter.id, phDO]]);
+          // v377: «حذف» من شاشة المصنع بقى نقل لأرشيف المحذوف — الطلب وأصنافه
+          // بيفضلوا في الشيت ٣٠ يوم ويتسترجعوا بزرار «استرجاع»، وبعدها المسح
+          // التلقائي (purgeOldArchived_) بيمسحهم نهائي. النداء لسه مُعاد التنفيذ
+          // بأمان: طلب متعلّم محذوف قبل كده بيرد ok من غير ما يعمل حاجة تانية.
+          var alreadyDel = String(shDO.getRange(rDO, COL_DELETED_AT).getValue() || '') !== '';
+          if (alreadyDel) return reply({ ok: true, id: e.parameter.id, already: true, archived: true }, cb);
+          var nowDO = new Date();
+          shDO.getRange(rDO, COL_ARCHIVED).setValue('Y');
+          shDO.getRange(rDO, COL_ARCHIVED_AT).setValue(nowDO);
+          shDO.getRange(rDO, COL_DELETED_AT).setValue(nowDO);
+          shDO.getRange(rDO, COL_DEL_PREV).setValue(stDO);
+          recordDeleted327_([[e.parameter.id, phDO]]);   // عشان يتشال من «تابع طلبك» عند الموزّع
           // زي cancelOrder: المسلَّم مالوش رصيد يرجع، والملغي رصيده رجع قبل كده
           if (stDO !== 'Delivered' && stDO !== 'Cancelled') restoreStockForOrderId_(e.parameter.id);
+          return reply({ ok: true, id: e.parameter.id, archived: true }, cb);
         }
+        // السطر الملخّص مش موجود: تنظيف أصناف فاضلة من حذف قديم (نفس أمان الإعادة)
         var shIDO = sheet_(SHEET_ITEMS, HEAD_ITEMS);
         var nDO = clearItemRows_(shIDO, e.parameter.id);
-        // مفيش سطر ملخّص ولا سطر صنف؟ يبقى الطلب أصلاً مش في الشيت
-        if (rDO < 0 && !nDO) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
-        return reply({ ok: true, id: e.parameter.id, alreadyGone: rDO < 0 }, cb);
+        if (!nDO) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
+        return reply({ ok: true, id: e.parameter.id, alreadyGone: true }, cb);
       } finally {
         try { lockDO.releaseLock(); } catch (eDO) {}
+      }
+    }
+
+    // استرجاع طلب من أرشيف المحذوف (v377) — بيرجع للطلبات النشطة بنفس حالته
+    if (action === 'restoreDeleted') {
+      if (!checkAdminPw_(e.parameter.pw, e.parameter.dev)) {
+        return reply({ ok: false, error: adminPwError_() }, cb);
+      }
+      var lockRD = LockService.getScriptLock();
+      try {
+        perfWait_(lockRD,15000);
+        var shRD = sheet_(SHEET_ORDERS, HEAD_ORDERS);
+        var rRD = findRow_(shRD, e.parameter.id);
+        if (rRD < 0) return reply({ ok: false, error: 'الطلب مش موجود' }, cb);
+        var delAtRD = String(shRD.getRange(rRD, COL_DELETED_AT).getValue() || '');
+        if (!delAtRD) return reply({ ok: false, error: 'الطلب مش في أرشيف المحذوف' }, cb);
+        var prevRD = String(shRD.getRange(rRD, COL_DEL_PREV).getValue() || '') || String(shRD.getRange(rRD, COL_STATUS).getValue() || '');
+        // الرصيد كان رجع وقت الحذف — بيتخصم تاني (نفس قاعدة الرجوع من الإلغاء)
+        if (prevRD !== 'Delivered' && prevRD !== 'Cancelled') adjustStockForOrderId_(e.parameter.id, -1);
+        shRD.getRange(rRD, COL_ARCHIVED).setValue('N');
+        shRD.getRange(rRD, COL_ARCHIVED_AT).setValue('');
+        shRD.getRange(rRD, COL_DELETED_AT).setValue('');
+        shRD.getRange(rRD, COL_DEL_PREV).setValue('');
+        return reply({ ok: true, id: e.parameter.id, status: String(shRD.getRange(rRD, COL_STATUS).getValue() || '') }, cb);
+      } finally {
+        try { lockRD.releaseLock(); } catch (eRD2) {}
+      }
+    }
+
+    // مسح يدوي فوري للأرشيف اللي عدّى ٣٠ يوم — وبيشتغل تلقائي مرة في اليوم من archiveMaintenance_
+    if (action === 'purgeArchive') {
+      if (!checkAdminPw_(e.parameter.pw, e.parameter.dev)) {
+        return reply({ ok: false, error: adminPwError_() }, cb);
+      }
+      var lockPA = LockService.getScriptLock();
+      try {
+        perfWait_(lockPA,20000);
+        var resPA = purgeOldArchived_();
+        return reply({ ok: true, purged: resPA.purged, skippedNoDate: resPA.skippedNoDate, skippedOld: resPA.skippedOld }, cb);
+      } finally {
+        try { lockPA.releaseLock(); } catch (ePA) {}
       }
     }
 
@@ -1052,7 +1119,7 @@ function doGet(e) {
       }
       var lockDD = LockService.getScriptLock();
       try {
-        lockDD.waitLock(15000);
+        perfWait_(lockDD,15000);
         var shDD = sheet_(SHEET_ORDERS, HEAD_ORDERS);
         var lastDD = shDD.getLastRow();
         var deletedIds = [], deletedPairs327 = [];
@@ -1198,7 +1265,7 @@ function doGet(e) {
 
       var lockPR = LockService.getScriptLock();
       try {
-        lockPR.waitLock(15000);
+        perfWait_(lockPR,15000);
         var shSP = sheet_(SHEET_PRICES, HEAD_PRICES);
         // صف واحد بس — الأسعار الحالية. القديم بيتكتب فوقه.
         if (shSP.getLastRow() < 2) shSP.appendRow([payloadPR, new Date()]);
@@ -1236,7 +1303,7 @@ function doGet(e) {
       }
       var lockSS = LockService.getScriptLock();
       try {
-        lockSS.waitLock(15000);
+        perfWait_(lockSS,15000);
         var shSS = sheet_(SHEET_STOCK, HEAD_STOCK);
         var codeSS = doorCode_(e.parameter.code);
         var sizeSS = String(e.parameter.size || '').trim();
@@ -1277,6 +1344,7 @@ function doGet(e) {
    ============================================================ */
 function saveOrder_(o) {
   assertLegacySubmission294_(o.id);
+  v408AuditTotal_(o, o.items || []);   // v408: الإجمالي يتقابل مع البنود
   validateOrderArtwork_(o);
   var when  = o.ts ? new Date(o.ts) : new Date();
   var dateS = Utilities.formatDate(when, TZ, 'yyyy-MM-dd');
@@ -1466,7 +1534,64 @@ function saveOrder_(o) {
     try { notifyNewOrder_(o, displayNo, editCount, qty, rods, dueS); } catch (eN) { logError_(eN); }
   }
 
+  // v331: مراقبة فقط (كشف مش علاج). بتسجّل في ورقة Errors لو سعر باب أو إجمالي الطلب مش مطابق لورقة Prices.
+  // مابترفضش ولا بتعدّل أي طلب، وأي عطل فيها مايأثرش على الطلب أبدًا.
+  if (PRICE_AUDIT_331_) {
+    try { priceAuditLog331_(o, items); } catch (eP) { }
+  }
+
   return { displayNo: displayNo, editCount: editCount, due: dueS };
+}
+
+
+/* ============================================================
+   v331 — مراقبة الأسعار (تسجيل فقط، بدون رفض ولا تصحيح)
+   ============================================================ */
+var PRICE_AUDIT_331_ = true;
+
+// دالة نقية (بدون SpreadsheetApp) علشان تتجرّب: بترجّع مصفوفة تحذيرات نصية، وفاضية لو كله تمام.
+// prices = الـJSON اللي في ورقة Prices ({dist:{sizes,hafrExtra,...}, showroom:{...}}) أو null.
+function priceAudit331_(o, items, prices) {
+  var warn = [];
+  if (!o || !items || !items.length) return warn;
+  var sum = 0, allowed = {}, haveList = false;
+  var lists = prices && typeof prices === 'object' ? [prices.dist, prices.showroom] : [];
+  for (var l = 0; l < lists.length; l++) {
+    var L = lists[l];
+    if (!L || !L.sizes) continue;
+    var hafr = Number(L.hafrExtra) || 0;
+    for (var k in L.sizes) {
+      var v = Number(L.sizes[k]);
+      if (isFinite(v) && v > 0) { allowed[v] = 1; allowed[v + hafr] = 1; haveList = true; }
+    }
+  }
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i] || {};
+    var isDoor = it.kind === 'door';
+    var unit = isDoor ? Number(it.unitPrice) : Number(it.price);
+    var qty = Number(it.qty);
+    if (!isFinite(unit) || unit < 0) warn.push('سطر ' + (i + 1) + ': سعر غير صالح');
+    if (!isFinite(qty) || qty <= 0) warn.push('سطر ' + (i + 1) + ': كمية غير صالحة');
+    if (isFinite(unit) && isFinite(qty)) sum += Math.round(unit * qty * 100) / 100;
+    if (isDoor && haveList && isFinite(unit) && !allowed[unit]) {
+      warn.push('سطر ' + (i + 1) + ': سعر الباب ' + unit + ' مش في ورقة Prices');
+    }
+  }
+  var total = Number(o.total);
+  if (isFinite(total) && Math.abs(total - sum) > 0.5) {
+    warn.push('إجمالي الطلب ' + total + ' مختلف عن مجموع السطور ' + (Math.round(sum * 100) / 100));
+  }
+  return warn;
+}
+
+function priceAuditLog331_(o, items) {
+  var prices = null;
+  try {
+    var shPA = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRICES);
+    if (shPA && shPA.getLastRow() >= 2) prices = JSON.parse(String(shPA.getRange(2, 1).getValue() || 'null'));
+  } catch (eR) { prices = null; }
+  var w = priceAudit331_(o, items, prices);
+  if (w.length) logError_('PRICE_AUDIT order ' + String(o.id).slice(0, 40) + ': ' + w.slice(0, 5).join(' | '));
 }
 
 /* ============================================================
@@ -1481,10 +1606,10 @@ function saveOrder_(o) {
 function artRefValid_(ref){return /^pa_[a-f0-9]{32}$/.test(String(ref||''));}
 function artOrderValid_(id){return /^[A-Za-z0-9_-]{1,60}$/.test(String(id||''));}
 function artRegistryName_(orderId,ref){return 'registry_'+orderId+'_'+ref+'.json';}
-function artFind_(orderId,ref,readOnly){
+function artFind__orig_(orderId,ref,readOnly){
   if(!artOrderValid_(orderId)||!artRefValid_(ref))return null;
   var folder;
-  if(readOnly){var folderId=PropertiesService.getScriptProperties().getProperty('PRINT_PRIVATE_FOLDER_ID');if(!folderId)return null;folder=DriveApp.getFolderById(folderId);if(folder.getSharingAccess()!==DriveApp.Access.PRIVATE||folder.getViewers().length||folder.getEditors().length)throw Error('ART_FOLDER_NOT_PRIVATE');}
+  if(readOnly){var folderId=PropertiesService.getScriptProperties().getProperty('PRINT_PRIVATE_FOLDER_ID');if(!folderId)return null;folder=artFolderVerified_(folderId,'ART_FOLDER_NOT_PRIVATE');}
   else folder=artPrivateFolder_();
   var files=folder.getFilesByName(artRegistryName_(orderId,ref));
   if(!files.hasNext())return null;
@@ -1506,12 +1631,20 @@ function artSigned_(row,action,p){
   var cache=CacheService.getScriptCache(),key='art_nonce_'+p.nonce;
   if(cache.get(key))return false;cache.put(key,'1',180);return true;
 }
-function artPrivateFolder_(){
-  var props=PropertiesService.getScriptProperties(),id=props.getProperty('PRINT_PRIVATE_FOLDER_ID'),folder;
-  if(id)folder=DriveApp.getFolderById(id);
-  else{folder=DriveApp.createFolder('WPC Private Order Artwork');props.setProperty('PRINT_PRIVATE_FOLDER_ID',folder.getId());}
-  if(folder.getSharingAccess()!==DriveApp.Access.PRIVATE||folder.getViewers().length||folder.getEditors().length)throw new Error('مجلد صور الطباعة يجب أن يظل خاصًا بحساب المصنع');
-  return folder;
+/* v71c: request-scoped dedup of the private-folder privacy check. NOT a cross-request cache:
+   the memo is cleared at the start of every doGet/doPost and expires after 10 s, so a permission change is
+   always seen by the next request. Every file-level check (trashed, sharing, viewers, editors, parent) still runs every time. */
+var _artReq_={t:0,id:'',folder:null};
+function artReqReset_(){_artReq_={t:Date.now(),id:'',folder:null};}
+// Returns the verified-private folder; verifies (3 Drive calls) at most once per request. Throws if not private.
+function artFolderVerified_(id,errMsg){var m=_artReq_;if(m.folder&&m.id===id&&Date.now()-m.t<10000)return m.folder;
+  var folder=DriveApp.getFolderById(id);
+  if(folder.getSharingAccess()!==DriveApp.Access.PRIVATE||folder.getViewers().length||folder.getEditors().length)throw new Error(errMsg);
+  m.id=id;m.folder=folder;return folder;}
+function artPrivateFolder__orig_(){
+  var props=PropertiesService.getScriptProperties(),id=props.getProperty('PRINT_PRIVATE_FOLDER_ID');
+  if(!id){var created=DriveApp.createFolder('WPC Private Order Artwork');id=created.getId();props.setProperty('PRINT_PRIVATE_FOLDER_ID',id);}
+  return artFolderVerified_(id,'مجلد صور الطباعة يجب أن يظل خاصًا بحساب المصنع');
 }
 function artDecode_(data,maxBytes){
   var m=/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(data||''));
@@ -1524,7 +1657,7 @@ function artDecode_(data,maxBytes){
     sig[0]===82&&sig[1]===73&&sig[2]===70&&sig[3]===70&&sig[8]===87&&sig[9]===69&&sig[10]===66&&sig[11]===80;
   if(!valid)throw new Error('محتوى ملف الطباعة ليس صورة صالحة');return {mime:m[1],bytes:bytes};
 }
-function uploadPrintPrivate_(b){
+function uploadPrintPrivate__orig_(b){
   if(PropertiesService.getScriptProperties().getProperty('ART_RETENTION_POLICY')!=='READY_72H_PERMANENT_V1')throw new Error('سياسة حفظ التصميمات غير مفعّلة؛ أعد المحاولة بعد تحديث المصنع');
   if(artExpired_(b.orderId))throw new Error('انتهت مدة حفظ تصميمات هذا الطلب؛ لا يمكن إعادة رفعها لنفس الطلب');
   if(!artOrderValid_(b.orderId)||!artRefValid_(b.ref)||!/^[a-f0-9]{64}$/.test(String(b.key||'')))throw new Error('بيانات إرفاق الطباعة غير صالحة');
@@ -1561,35 +1694,37 @@ function uploadPrintPrivate_(b){
   }
   return {ok:true,ready:true};
 }
-function artLinked_(orderId,ref){
+function artLinked__orig_(orderId,ref){
   var sh=sheet_(SHEET_ITEMS,HEAD_ITEMS),rows=itemRowsFor_(sh,orderId).rows;
   for(var i=0;i<rows.length;i++)if(String(rows[i][22]||'')===String(ref)||String(rows[i][23]||'')===String(ref))return true;
   return false;
 }
-function handlePrivateArt_(action,p){
+function handlePrivateArt__orig_(action,p){
   var row=artFind_(String(p.orderId||''),String(p.ref||''));
-  var factory=!!p.pw&&checkAdminPw_(p.pw,p.dev);
+  var apT0=Date.now(),factory=!!p.pw&&checkAdminPw_(p.pw,p.dev);perfAdd_('adminPw',Date.now()-apT0);
   var own=!factory&&row&&artSigned_(row,action,p);
   if(!row&&factory&&artExpired_(p.orderId))return {ok:false,expired:true,error:'انتهت مدة حفظ التصميم بعد ٣ أيام من جاهز للتحميل'};
   if(!row||(!factory&&!own))return {ok:false,error:'ملف الطباعة غير متاح بهذه الصلاحية'};
   if(artExpired_(row[0]))return {ok:false,expired:true,error:'انتهت مدة حفظ التصميم بعد ٣ أيام من جاهز للتحميل'};
-  var privateFolder=artPrivateFolder_();
+  var privateFolder=artPrivateFolder_(),privateFolderId=privateFolder.getId(),fcT0=Date.now();
   for(var fileIndex=2;fileIndex<=3;fileIndex++){
     var checkFile=DriveApp.getFileById(String(row[fileIndex])),parentIt=checkFile.getParents(),inside=false;
-    while(parentIt.hasNext())if(parentIt.next().getId()===privateFolder.getId())inside=true;
+    while(parentIt.hasNext())if(parentIt.next().getId()===privateFolderId)inside=true;
     if(!inside||checkFile.isTrashed()||checkFile.getSharingAccess()!==DriveApp.Access.PRIVATE||checkFile.getViewers().length||checkFile.getEditors().length)return {ok:false,error:'ملف التصميم غير متاح بشكل خاص'};
   }
+  perfAdd_('fileChecks',Date.now()-fcT0);
   var linked=artLinked_(row[0],row[1]);
   if(action==='printStatus')return {ok:true,ready:true,linked:linked};
   if(!linked)return {ok:false,error:'ملف الطباعة لم يرتبط بطلب محفوظ بعد'};
   var folder=artPrivateFolder_(),file=DriveApp.getFileById(String(p.original)==='1'?row[2]:row[3]);
   var parents=file.getParents(),inFolder=false;while(parents.hasNext())if(parents.next().getId()===folder.getId())inFolder=true;
   if(!inFolder||file.isTrashed()||file.getSharingAccess()!==DriveApp.Access.PRIVATE)return {ok:false,error:'ملف الطباعة غير متاح بشكل خاص'};
-  var blob=file.getBlob(),bytes=blob.getBytes();if(bytes.length>5*1024*1024)return {ok:false,error:'ملف الطباعة أكبر من المسموح'};
-  return {ok:true,dataUrl:'data:'+blob.getContentType()+';base64,'+Utilities.base64Encode(bytes)};
+  var rbT0=Date.now(),blob=file.getBlob(),bytes=blob.getBytes();if(bytes.length>5*1024*1024)return {ok:false,error:'ملف الطباعة أكبر من المسموح'};
+  var dataUrl='data:'+blob.getContentType()+';base64,'+Utilities.base64Encode(bytes);perfAdd_('blobRead',Date.now()-rbT0);
+  return {ok:true,dataUrl:dataUrl};
 }
-function validateOrderArtwork_(o){
-  var items=o.items||[],proofs=o.artProofs||{},known={},i;
+function validateOrderArtwork__orig_(o){
+  var items=o.items||[],proofs=o.artProofs||{},known={},i; var regRows={};
   for(i=0;i<items.length;i++){
     var it=items[i];if(it.kind!=='door')continue;
     var title=String(it.title||'')+String(it.titleEn||'');
@@ -1601,7 +1736,7 @@ function validateOrderArtwork_(o){
       // ساريًا لمرفق غير صالح أو غير مثبت، ولمنع حذف مرفقات طلب محفوظ.
       if(!ref)continue;
       if(!artRefValid_(ref))throw new Error('مرجع صورة التصميم غير صالح');
-      var row=artFind_(o.id,ref);
+      if(!regRows[ref])regRows[ref]=artFind_(o.id,ref);var row=regRows[ref];
       if(!row||!artEqual_(proofs[ref],artMac_(row[4],['attach',o.id,ref].join('|'))))throw new Error('التصميم غير مرفوع لهذا الطلب أو صلاحية إرفاقه غير صحيحة');
       known[ref]=true;
     }
@@ -1811,6 +1946,7 @@ function adjustStockForOrderId_(id, dir){
 //    طلب فيه 10 أصناف = 20 نداء (ثواني بتتضاف على كل إرسال طلب). دلوقتي كتابة
 //    واحدة مجمّعة على المدى كله.
 function adjustStockForItems_(items, dir){
+  if (STOCK_MANUAL_ONLY_294) return;   // v326: the user updates Stock by hand only; the app never moves it
   if (!items || !items.length) return;
   var shAS = sheet_(SHEET_STOCK, HEAD_STOCK);
   var lastAS = shAS.getLastRow();
@@ -1867,7 +2003,7 @@ function adjustStockForItems_(items, dir){
    ------------------------------------------------------------ */
 function renameDoorCodesOnce(){
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  perfWait_(lock,30000);
   try{
     var n = 0;
     // أصناف الطلبات — عمود Colour Code (السادس في HEAD_ITEMS)
@@ -1966,6 +2102,116 @@ function readOrderRows_(sh) {
     out.push(tail ? head[i].concat(blanks, tail[i]) : head[i].concat(blanks));
   }
   return out;
+}
+
+// تعديل مباشر من شاشة المصنع (كمية / حذف صنف) = تعديل فعلي: عدّاد التعديل في الطلب بيزيد ١
+// (٣٦٤ ← ٣٦٤/١ ← ٣٦٤/٢). بيتنادى جوه القفل بعد نجاح الكتابة.
+function bumpEditCount_(id) {
+  var shB = sheet_(SHEET_ORDERS, HEAD_ORDERS);
+  var rB = findRow_(shB, id);
+  if (rB < 0) return null;
+  var cellB = shB.getRange(rB, COL_EDIT_COUNT);
+  var nB = (Number(cellB.getValue()) || 0) + 1;
+  cellB.setValue(nB);
+  return { editCount: nB, displayNo: shB.getRange(rB, COL_DISPLAY_NO).getValue() };
+}
+
+// ===== أرشيف المحذوف + المسح التلقائي بعد ٣٠ يوم (v377) =====
+// «حذف» من شاشة المصنع بينقل الطلب لأرشيف المحذوف (deletedArchiveV1)، وأي طلب
+// مؤرشف (مسلَّم أو محذوف) عدّى على أرشفته ٣٠ يوم بيتمسح نهائي من الشيت وأصنافه.
+// ⚠️ حدود الأمان:
+//  - المسح بيعتمد على عمود «Archived At» بس. الطلبات اللي اتأرشفت قبل الميزة
+//    (العمود فاضي) ما بتتمسحش أوتوماتيك أبدًا — تتعدّ في skippedNoDate وتتمسح
+//    يدوي بزرار «حذف المؤرشف». مفيش تخمين تاريخ من أعمدة تانية.
+//  - الطلبات النشطة (Archived != Y) مش بيتقرب لها.
+//  - بيانات الأجهزة (التطبيق) مالهاش علاقة بالمسح ده — ده شيت المصنع بس.
+var ARCHIVE_PURGE_DAYS_ = 30;
+// قرار المستخدم (٢٠٢٦-١١-٢٨): المسح التلقائي بعد ٣٠ يوم يشمل بس اللي اتأرشف بعد
+// التحديث ده. لحظة تفعيل المسح بتتسجّل في ARCHIVE_PURGE_START أول مرة الصيانة
+// تشتغل — أي أرشفة أقدم منها (بما فيها المسلَّم القديم اللي التصفية بترجّعه
+// بتاريخ تسليمه) بتفضل للمسح اليدوي بس.
+function purgeStartMs_() {
+  return Number(PropertiesService.getScriptProperties().getProperty('ARCHIVE_PURGE_START') || 0);
+}
+function purgeOldArchived_() {
+  var sh = sheet_(SHEET_ORDERS, HEAD_ORDERS);
+  var last = sh.getLastRow();
+  var out = { purged: 0, skippedNoDate: 0, skippedOld: 0, ids: [] };
+  if (last < 2) return out;
+  var cutoff = Date.now() - ARCHIVE_PURGE_DAYS_ * 24 * 60 * 60 * 1000;
+  var pStart = purgeStartMs_();
+  var vals = sh.getRange(2, 1, last - 1, HEAD_ORDERS.length).getValues();
+  var archAt_ = function (i) { var v = vals[i][COL_ARCHIVED_AT - 1]; return v ? new Date(v).getTime() : 0; };
+  var isOld_ = function (i) {
+    if (String(vals[i][COL_ARCHIVED - 1] || '') !== 'Y') return false;
+    var t = archAt_(i);
+    return t && t >= pStart && t <= cutoff;   // بعد التفعيل + عدّى ٣٠ يوم
+  };
+  var delIds = [], pairs = [];
+  var i = vals.length - 1;
+  while (i >= 0) {
+    if (String(vals[i][COL_ARCHIVED - 1] || '') === 'Y') {
+      var tt = archAt_(i);
+      if (!tt) out.skippedNoDate++;
+      else if (tt < pStart) out.skippedOld++;   // اتأرشف قبل تفعيل المسح — يدوي بس
+    }
+    if (!isOld_(i)) { i--; continue; }
+    // كتلة متجاورة من اللي عدّى ٣٠ يوم — من الآخر للأول عشان أرقام الصفوف ما تتغيّرش
+    var end = i;
+    while (i >= 0 && isOld_(i)) {
+      delIds.push(String(vals[i][0]));
+      pairs.push([String(vals[i][0]), String(vals[i][COL_PHONE - 1] || '')]);
+      i--;
+    }
+    var start = i + 1;
+    sh.deleteRows(start + 2, end - start + 1);
+  }
+  if (delIds.length) {
+    var shI = sheet_(SHEET_ITEMS, HEAD_ITEMS);
+    clearItemRowsMany_(shI, delIds);
+    recordDeleted327_(pairs);
+  }
+  out.purged = delIds.length; out.ids = delIds;
+  return out;
+}
+// تصفية مرة واحدة: أي طلب حالته «تم التسليم» ومش متعلّم مؤرشف (اتسلّم قبل
+// الأرشفة التلقائية) يتعلّم — وتاريخ أرشفته = تاريخ التسليم/التحديث المسجّل،
+// عشان يظهر في الأرشيف بتاريخه الصح. تاريخه أقدم من ARCHIVE_PURGE_START
+// بطبيعته، فالمسح التلقائي مش هيقربه (قرار المستخدم: الأوتوماتيك للي اتأرشف
+// بعد التحديث بس). بينفّذ مرة واحدة بس مع أول تشغيل يومي.
+function backfillDeliveredArchive_() {
+  var sh = sheet_(SHEET_ORDERS, HEAD_ORDERS);
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var vals = sh.getRange(2, 1, last - 1, HEAD_ORDERS.length).getValues();
+  var n = 0;
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][COL_STATUS - 1] || '') === 'Delivered' && String(vals[i][COL_ARCHIVED - 1] || '') !== 'Y') {
+      sh.getRange(i + 2, COL_ARCHIVED).setValue('Y');
+      var upd = vals[i][COL_UPDATED - 1];
+      if (upd) sh.getRange(i + 2, COL_ARCHIVED_AT).setValue(upd);   // تاريخ التسليم = تاريخ الأرشفة
+      n++;
+    }
+  }
+  return n;
+}
+function archiveMaintenance_() {   // مرة في اليوم كحد أقصى، ومش بتوقّف أي نداء لو فشلت
+  var props = PropertiesService.getScriptProperties();
+  var now = Date.now();
+  var lastP = Number(props.getProperty('ARCHIVE_MAINT_AT') || 0);
+  if (now - lastP < 20 * 60 * 60 * 1000) return { ran: false };
+  props.setProperty('ARCHIVE_MAINT_AT', String(now));
+  var res = { ran: true };
+  try {
+    if (!props.getProperty('ARCHIVE_PURGE_START')) props.setProperty('ARCHIVE_PURGE_START', String(now));
+    if (props.getProperty('ARCHIVE_BACKFILL_DONE') !== '1') {
+      props.setProperty('ARCHIVE_BACKFILL_DONE', '1');
+      res.backfilled = backfillDeliveredArchive_();
+    }
+    var p = purgeOldArchived_();
+    res.purged = p.purged; res.skippedNoDate = p.skippedNoDate;
+  } catch (eM) { try { logError_(eM); } catch (eL) {} }
+  return res;
 }
 
 // ===== سجل الطلبات المحذوفة من المصنع (v327) =====
@@ -2087,7 +2333,7 @@ function itemsFromRows_(rows){
   return out;
 }
 
-function itemRowsFor_(sh, id){
+function itemRowsFor__orig_(sh, id){
   var m = itemRowsForMany_(sh, [id]);
   return m[String(id)] || { rows: [], rowNums: [] };
 }
@@ -2262,7 +2508,7 @@ function artworkStatusEdited(e){
   if(!e||!e.range)return;
   var range=e.range,sh=range.getSheet();
   if(sh.getName()!==SHEET_ORDERS||range.getColumn()>COL_STATUS||range.getLastColumn()<COL_STATUS)return;
-  var lock=LockService.getScriptLock();lock.waitLock(20000);
+  var lock=LockService.getScriptLock();perfWait_(lock,20000);
   try{
     var first=Math.max(2,range.getRow()),last=range.getLastRow();
     for(var r=first;r<=last;r++){
@@ -2366,10 +2612,10 @@ function artPermanentlyRemove_(id,name,description,folderId){
   var del=artDriveRequest_(id,'delete'),dc=del.getResponseCode();
   if(dc!==200&&dc!==204&&dc!==404)throw new Error('Artwork permanent deletion failed ('+dc+')');
 }
-function cleanupOrderArtwork(){
+function cleanupOrderArtwork_orig_(){
   var props=PropertiesService.getScriptProperties();
   if(props.getProperty('ART_RETENTION_POLICY')!=='READY_72H_PERMANENT_V1')throw new Error('Artwork retention is not configured');
-  var lock=LockService.getScriptLock();lock.waitLock(20000);
+  var lock=LockService.getScriptLock();perfWait_(lock,20000);
   var started=Date.now(),seen=0,deleted=0,failures=0,cursor='',iterator;
   try{
     var folder=artPrivateFolder_(),folderId=folder.getId(),token=props.getProperty('ART_CLEANUP_CURSOR');
@@ -2407,7 +2653,7 @@ function cleanupOrderArtwork(){
 
 // PRIVATE CANDIDATE, NOT DEPLOYED. Protect existing and partially written IDs
 // across every legacy newOrder path. No trusted booleans from request payloads.
-function assertLegacyCreate294_(id){
+function assertLegacyCreate294__orig_(id){
  if(!LockService.getScriptLock().hasLock())throw Error('WRITE_LOCK_REQUIRED');
  var ss=SpreadsheetApp.getActiveSpreadsheet();
  var o=ss.getSheetByName(SHEET_ORDERS),i=ss.getSheetByName(SHEET_ITEMS);
@@ -2543,7 +2789,7 @@ function buildFactoryEditPlan294_(b,changes,env){
  var consumed={};
  b.stock.forEach(function(r,i){
   var key=env.doorCode(r[0])+'|'+String(r[1]).trim();
-  if(!stockDelta[key]||consumed[key])return;consumed[key]=true;
+  if(STOCK_MANUAL_ONLY_294||!stockDelta[key]||consumed[key])return;consumed[key]=true;
   var after=r.slice();after[2]=(Number(r[2])||0)+stockDelta[key];
   patches.push({role:'stock',sheetId:b.stockSheetId,rowIndex:b.stockRowIndices[i],before:r.slice(),after:after,allowedColumns:[2]});
  });
@@ -2634,7 +2880,7 @@ function editBatchAdapter294_(bookId,receiptSheetId,readReceipt,readRow){
  * Enabling is a separate user deployment decision, not performed by this file.
  */
 var HEAD_FACTORY_RECEIPTS294_=['Operation','Digest','State'];
-function factoryHash294_(x){return artHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(x),Utilities.Charset.UTF_8));}
+function factoryHash294__orig_(x){return artHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(x),Utilities.Charset.UTF_8));}
 function factorySnapshot294_(id){
  var ss=SpreadsheetApp.getActiveSpreadsheet(),o=ss.getSheetByName(SHEET_ORDERS),i=ss.getSheetByName(SHEET_ITEMS),s=ss.getSheetByName(SHEET_STOCK);
  if(!o||!i||!s)throw Error('REQUIRED_SHEET_MISSING');
@@ -2654,7 +2900,7 @@ function factoryReceipt294_(sh,id){
 function handleFactoryEdit294_(e){
  if(!checkAdminPw_(e.parameter.pw,e.parameter.dev))return {ok:false,error:adminPwError_()};
  if(PropertiesService.getScriptProperties().getProperty('FACTORY_EDIT_294_ENABLED')!=='REVIEWED')return {ok:false,error:'مسار التعديل الآمن لم يُفعّل بعد'};
- var lock=LockService.getScriptLock();lock.waitLock(20000);
+ var lock=LockService.getScriptLock();perfWait_(lock,20000);
  try{
   var ss=SpreadsheetApp.getActiveSpreadsheet(),p=e.parameter;
   if(p.action==='factoryEditSnapshot294'){
@@ -2688,6 +2934,7 @@ function handleFactoryEdit294_(e){
  * summary, all items, stock changes, receipt and display-number counter cell.
  */
 function createRows294_(o,env){
+ v408AuditTotal_(o, o.items || []);   // v408
  var when=o.ts?new Date(o.ts):new Date(),ds=Utilities.formatDate(when,TZ,'yyyy-MM-dd'),tm=Utilities.formatDate(when,TZ,'HH:mm'),qty=0,rods=0;
  (o.items||[]).forEach(function(it){if(isServiceCode_(it.code))return;var q=Number(it.qty)||0;if(it.kind==='frame'||it.kind==='bror')rods+=it.isSet?q*3:q;else qty+=q;});
  if(o.replacesId||o.displayNo||o.editCount)throw Error('NEW_ONLY_NO_REPLACEMENT');
@@ -2703,11 +2950,37 @@ function createRows294_(o,env){
 function createCell294_(v){return v===''||v===null||typeof v==='undefined'?{}:{userEnteredValue:typeof v==='number'?{numberValue:v}:typeof v==='boolean'?{boolValue:v}:{stringValue:String(v)}};}
 function appendRows294_(sheetId,rows){return {appendCells:{sheetId:sheetId,rows:rows.map(function(r){return {values:r.map(createCell294_)};}),fields:'userEnteredValue'}};}
 function permErr294_(m){var e=new Error(m);e.permanent294=true;return e;}
+function journalGate294_(env,o,token,digest){
+ var jr=env.journalGet?env.journalGet(o.id):null;if(!jr)return null;
+ if(jr.digest!==digest||jr.token!==token)throw permErr294_('CREATE_CONFLICT');
+ var rec=function(x){return {id:o.id,token:token,digest:digest,state:'COMPLETE',displayNo:x.displayNo,editCount:x.editCount||0,due:x.due};};
+ if(jr.state==='COMMITTED')return rec(jr);
+ // STARTED: we hold the lock. A fresh read can only CONFIRM a write. Absence never clears it: an earlier request that timed out may still complete, and Google documents no bound on that. Only a manual review clears STARTED.
+ var seen=null,bad=!env.verifyFresh;if(!bad){try{seen=env.verifyFresh(o.id);}catch(e){bad=true;}}
+ if(!bad&&seen){if(seen.digest!==digest||seen.token!==token)throw permErr294_('CREATE_CONFLICT');
+  try{env.journalPut(o.id,{token:token,digest:digest,state:'COMMITTED',displayNo:jr.displayNo,due:jr.due,editCount:jr.editCount});}catch(e){}return rec(jr);}
+ throw Error('CREATE_IN_DOUBT_REVIEW');
+}
+function commitWithJournal294_(env,o,token,digest,requests,out){
+ var meta={token:token,digest:digest,state:'STARTED',displayNo:out.displayNo,due:out.due,editCount:out.editCount||0};
+ if(env.journalPut)env.journalPut(o.id,meta); // failure here propagates: nothing has been written yet
+ try{env.batch(requests);}catch(eB){
+  if(!env.verifyFresh)throw eB;var seen,bad=false;try{seen=env.verifyFresh(o.id);}catch(eV){bad=true;}
+  if(!bad&&seen&&seen.digest===digest&&seen.token===token){/* applied despite the error: fall through as committed */}
+  else if(!bad&&seen===null&&env.isDefiniteReject&&env.isDefiniteReject(eB)&&env.journalClear){env.journalClear(o.id);throw eB;} // only a validation failure (documented: nothing applied) allows a retry
+  else throw Error('CREATE_IN_DOUBT_REVIEW');}
+ if(env.journalPut){meta.state='COMMITTED';try{env.journalPut(o.id,meta);}catch(eJ){/* stays STARTED: recovered later by journalGate294_ via a fresh read */}}
+ if(env.afterCommit){try{env.afterCommit(o);}catch(eAC){}}
+ var stored=null;try{stored=env.receipt(o.id);}catch(eR){}
+ if(stored&&stored.digest===digest)return stored;
+ return {id:o.id,token:token,digest:digest,state:'COMPLETE',displayNo:out.displayNo,editCount:out.editCount||0,due:out.due};
+}
 function atomicCreate294_(o,token,env){
  if(!env.hasLock())throw Error('WRITE_LOCK_REQUIRED');
  if(!artOrderValid_(o.id)||!/^create294_[a-f0-9]{32}$/.test(String(token)))throw permErr294_('INVALID_CREATE_ID');
  var digest=env.hash(o),prior=env.receipt(o.id);
  if(prior){if(prior.digest!==digest||prior.token!==token)throw permErr294_('CREATE_CONFLICT');return prior;}
+ var jp=journalGate294_(env,o,token,digest);if(jp)return jp;
  if(env.rateAllowed&&!env.rateAllowed())throw Error('CREATE_RATE_LIMIT');
  try{env.assertAbsent(o.id);}catch(eAbsent){eAbsent.permanent294=true;throw eAbsent;} // Rejects summary, orphan lines, claimed IDs, no adoption.
  var err=orderShapeError_(o);if(err)throw permErr294_(err);
@@ -2715,14 +2988,13 @@ function atomicCreate294_(o,token,env){
  var out=createRows294_(o,{nextDisplay:next}),delta={},used={},requests=[];
  requests.push(appendRows294_(env.ordersSheetId,[out.summary]));requests.push(appendRows294_(env.itemsSheetId,out.items));
  (o.items||[]).forEach(function(it){if(it.kind!=='door')return;var code=doorCode_(it.code),w=String(it.w||'').trim(),q=Number(it.qty)||0;if(code&&w&&q)delta[code+'|'+w]=(delta[code+'|'+w]||0)-q;});
- env.stock.forEach(function(r,i){var key=doorCode_(r[0])+'|'+String(r[1]).trim();if(!delta[key]||used[key])return;used[key]=true;
+ if(STOCK_MANUAL_ONLY_294)delta={};env.stock.forEach(function(r,i){var key=doorCode_(r[0])+'|'+String(r[1]).trim();if(!delta[key]||used[key])return;used[key]=true;
  requests.push({updateCells:{range:{sheetId:env.stockSheetId,startRowIndex:env.stockRowIndices[i],endRowIndex:env.stockRowIndices[i]+1,startColumnIndex:2,endColumnIndex:4},rows:[{values:[createCell294_((Number(r[2])||0)+delta[key]),createCell294_(env.nowText)]}],fields:'userEnteredValue'}});
  });
  requests.push(env.counterRequest(next));
  if(env.notificationRequest)requests.push(env.notificationRequest(o,out,qtyForNotification294_(o)));
  var receipt={id:o.id,token:token,digest:digest,state:'COMPLETE',displayNo:out.displayNo,editCount:0,due:out.due};requests.push(env.receiptRequest(receipt));
- env.batch(requests);
- var stored=env.receipt(o.id);if(!stored||stored.digest!==digest)throw Error('CREATE_UNCONFIRMED_REVIEW_ONLY');return stored;
+  return commitWithJournal294_(env,o,token,digest,requests,out);
 }
 
 function qtyForNotification294_(o){var qty=0,rods=0;(o.items||[]).forEach(function(it){if(isServiceCode_(it.code))return;var q=Number(it.qty)||0;if(it.kind==='frame'||it.kind==='bror')rods+=it.isSet?q*3:q;else qty+=q;});return {qty:qty,rods:rods};}
@@ -2732,13 +3004,13 @@ function qtyForNotification294_(o){var qty=0,rods=0;(o.items||[]).forEach(functi
  * Create_Counter_V294 A1: Last Display No; A2: last used number.
  */
 var HEAD_CREATE_RECEIPTS294_=['ID','Token','Digest','State','Display No','Edit Count','Due'];
-function createReceipt294_(sh,id){
+function createReceipt294__orig_(sh,id){
  if(sh.getLastRow()<2)return null;
  var all=sh.getRange(2,1,sh.getLastRow()-1,7).getValues().filter(function(r){return String(r[0])===String(id);});
  if(all.length>1)throw Error('DUPLICATE_CREATE_RECEIPT_REVIEW');
  if(!all.length)return null;var r=all[0];return {id:r[0],token:r[1],digest:r[2],state:r[3],displayNo:r[4],editCount:r[5],due:r[6]};
 }
-function schemaRead294_(ss,name,headers){
+function schemaRead294__orig_(ss,name,headers){
  var sh=ss.getSheetByName(name);if(!sh)throw Error('CREATE_SETUP_REQUIRED');
  var actual=sh.getRange(1,1,1,headers.length).getValues()[0];
  if(JSON.stringify(actual)!==JSON.stringify(headers)){
@@ -2752,9 +3024,33 @@ function schemaRead294_(ss,name,headers){
  }
  return sh;
 }
+/* v331c: idempotency journal + fresh reads. LOCAL CANDIDATE, mock-tested only, not run on Google.
+ * Journal lives in Script Properties (strongly consistent inside the lock), so a stale
+ * SpreadsheetApp read can never make a retry write the same order again.
+ * Keys J294_<id>, pruned after 14 days. COMMITTED also advances ORDER_DISPLAY_NO_SEQ. */
+function isDefiniteReject294_(e){var m=String(e&&e.message||e);return /failed with error: (Invalid requests|Invalid value|Invalid JSON payload|Unable to parse range|Requested entity was not found)/i.test(m);} // Sheets documents: an invalid request fails entirely and nothing is applied. Every other error (timeout, 5xx, network, unknown text) stays IN_DOUBT.
+function journalMaxDisplay294_(){var all=PropertiesService.getScriptProperties().getProperties(),mx=0;Object.keys(all).forEach(function(k){if(k.indexOf('J294_')!==0)return;try{var n=Number(JSON.parse(all[k]).displayNo)||0;if(n>mx)mx=n;}catch(e){}});return mx;}
+function nextDisplay294_(counterVal,sheetMax){var seq=0;try{seq=Number(PropertiesService.getScriptProperties().getProperty('ORDER_DISPLAY_NO_SEQ'))||0;}catch(e){}
+ return Math.max(Number(counterVal)||0,seq,Number(sheetMax)||0,journalMaxDisplay294_())+1;} // every source may be stale or unavailable; the max of all of them (journal includes STARTED reservations) is used
+function journalGet294_(id){var v=PropertiesService.getScriptProperties().getProperty('J294_'+id);if(!v)return null;try{return JSON.parse(v);}catch(e){throw Error('CREATE_JOURNAL_REVIEW');}}
+function journalPut294_(id,j){var sp=PropertiesService.getScriptProperties();j.ts=Date.now();sp.setProperty('J294_'+id,JSON.stringify(j));
+ if(j.state!=='COMMITTED')return;
+ try{var cur=Number(sp.getProperty('ORDER_DISPLAY_NO_SEQ'))||0;if(Number(j.displayNo)>cur)sp.setProperty('ORDER_DISPLAY_NO_SEQ',String(j.displayNo));}catch(e){} // best effort: the sheet counter and max display no. are the primary sources
+ journalPrune294_(sp,id);}
+function journalPrune294_(sp,keep){try{var all=sp.getProperties(),cut=Date.now()-14*86400000,n=0,mxk=null,mx=-1;
+ Object.keys(all).forEach(function(k){if(k.indexOf('J294_')!==0)return;try{var d=Number(JSON.parse(all[k]).displayNo)||0;if(d>mx){mx=d;mxk=k;}}catch(e){}});
+ Object.keys(all).forEach(function(k){if(k.indexOf('J294_')!==0)return;n++;if(k==='J294_'+keep||k===mxk)return;var x;try{x=JSON.parse(all[k]);}catch(e){return;}if(x&&x.state==='COMMITTED'&&Number(x.ts)<cut){sp.deleteProperty(k);n--;}});
+ if(n>1500)throw Error('JOURNAL_QUOTA_REVIEW');}catch(e){if(String(e.message)==='JOURNAL_QUOTA_REVIEW')throw e;}} // STARTED entries are never pruned; the entry with the highest display no. is kept so the counter fallback survives
+function journalClear294_(id){PropertiesService.getScriptProperties().deleteProperty('J294_'+id);}
+function freshReceipt294_(ssId,id){
+ var r=Sheets.Spreadsheets.Values.get(ssId,'Create_Receipts_V294!A2:G');var rows=(r&&r.values||[]).filter(function(x){return String(x[0])===String(id);});
+ if(rows.length>1)throw Error('DUPLICATE_CREATE_RECEIPT_REVIEW');if(!rows.length)return null;var x=rows[0];
+ return {id:x[0],token:x[1],digest:x[2],state:x[3],displayNo:x[4],editCount:x[5],due:x[6]};
+}
+
 function handleAtomicCreate294_(p){
  if(PropertiesService.getScriptProperties().getProperty('ATOMIC_CREATE_294_ENABLED')!=='REVIEWED')return {ok:false,error:'ATOMIC_CREATE_DISABLED'};
- var lock=LockService.getScriptLock();lock.waitLock(20000);
+ var lock=LockService.getScriptLock();perfWait_(lock,20000);
  try{
   var ss=SpreadsheetApp.getActiveSpreadsheet(),rs=schemaRead294_(ss,'Create_Receipts_V294',HEAD_CREATE_RECEIPTS294_),token=String(p.token||'');
   if(!/^create294_[a-f0-9]{32}$/.test(token)||!artOrderValid_(p.id))throw Error('INVALID_CREATE_ID');
@@ -2766,9 +3062,12 @@ function handleAtomicCreate294_(p){
   var o=typeof p.order==='string'?JSON.parse(p.order):p.order;if(!o||String(o.id)!==String(p.id))throw Error('INVALID_CREATE_ID');
   var os=schemaRead294_(ss,SHEET_ORDERS,HEAD_ORDERS),is=schemaRead294_(ss,SHEET_ITEMS,HEAD_ITEMS),stock=schemaRead294_(ss,SHEET_STOCK,HEAD_STOCK),counter=schemaRead294_(ss,'Create_Counter_V294',['Last Display No']);
   var notificationSheet=schemaRead294_(ss,'Create_Notifications_V294',['ID','State','Payload','Display No','Due','Qty','Rods']);
-  var env={notificationRequest:function(order,out,counts){return appendRows294_(notificationSheet.getSheetId(),[[order.id,'PENDING',JSON.stringify(order),out.displayNo,out.due,counts.qty,counts.rods]]);},rateAllowed:function(){return rateOk_('newOrder',p.dev);},hasLock:function(){return lock.hasLock();},hash:factoryHash294_,receipt:function(id){return createReceipt294_(rs,id);},assertAbsent:assertLegacyCreate294_,ordersSheetId:os.getSheetId(),itemsSheetId:is.getSheetId(),stockSheetId:stock.getSheetId(),stock:stock.getLastRow()>1?stock.getRange(2,1,stock.getLastRow()-1,stock.getLastColumn()).getValues():[],nowText:Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd HH:mm:ss'),nextDisplay:function(){return Math.max(Number(counter.getRange(2,1).getValue())||0,Number(PropertiesService.getScriptProperties().getProperty('ORDER_DISPLAY_NO_SEQ'))||0,maxOrderDisplayNo_(os))+1;},counterRequest:function(n){return {updateCells:{range:{sheetId:counter.getSheetId(),startRowIndex:1,endRowIndex:2,startColumnIndex:0,endColumnIndex:1},rows:[{values:[createCell294_(n)]}],fields:'userEnteredValue'}};},receiptRequest:function(r){return appendRows294_(rs.getSheetId(),[[r.id,r.token,r.digest,r.state,r.displayNo,r.editCount,r.due]]);},batch:function(req){return Sheets.Spreadsheets.batchUpdate({requests:req},ss.getId());}};
+  var env={notificationRequest:function(order,out,counts){notifMark294_();return appendRows294_(notificationSheet.getSheetId(),[[order.id,'PENDING',JSON.stringify(order),out.displayNo,out.due,counts.qty,counts.rods]]);},rateAllowed:function(){return rateOk_('newOrder',p.dev);},hasLock:function(){return lock.hasLock();},hash:factoryHash294_,receipt:function(id){return freshReceipt294_(ss.getId(),id);},verifyFresh:function(id){return freshReceipt294_(ss.getId(),id);},journalGet:journalGet294_,journalPut:journalPut294_,journalClear:journalClear294_,assertAbsent:assertLegacyCreate294_,ordersSheetId:os.getSheetId(),itemsSheetId:is.getSheetId(),stockSheetId:stock.getSheetId(),stock:stock.getLastRow()>1?stock.getRange(2,1,stock.getLastRow()-1,stock.getLastColumn()).getValues():[],nowText:Utilities.formatDate(new Date(),TZ,'yyyy-MM-dd HH:mm:ss'),nextDisplay:function(){return nextDisplay294_(counter.getRange(2,1).getValue(),maxOrderDisplayNo_(os));},isDefiniteReject:isDefiniteReject294_,counterRequest:function(n){return {updateCells:{range:{sheetId:counter.getSheetId(),startRowIndex:1,endRowIndex:2,startColumnIndex:0,endColumnIndex:1},rows:[{values:[createCell294_(n)]}],fields:'userEnteredValue'}};},receiptRequest:function(r){return appendRows294_(rs.getSheetId(),[[r.id,r.token,r.digest,r.state,r.displayNo,r.editCount,r.due]]);},batch:function(req){return perfCall_('batchUpdate',function(){return Sheets.Spreadsheets.batchUpdate({requests:req},ss.getId());},[],this);}};
   env.stockRowIndices=env.stock.map(function(_,i){return i+1;});
-  var r=atomicCreate294_(o,token,env);return {ok:true,receipt:{id:r.id,state:r.state,displayNo:r.displayNo,editCount:r.editCount,due:r.due}};
+  if(o.replacesId){env.readOld=function(id){var row=findRow_(os,id);if(row<2)return null;var v=os.getRange(row,1,1,os.getLastColumn()).getValues()[0];var doors=itemRowsFor_(is,id).rows.filter(function(x){return String(x[0])===String(id)&&String(x[3])==='Door';}).map(function(x){return {code:x[5]||'',w:x[COL_ITEM_WIDTH-1]||'',qty:Number(x[10])||0,received:Number(x[COL_ITEM_RECEIVED-1])||0};});var allItems=itemRowsFor_(is,id).rows.filter(function(x){return String(x[0])===String(id);}).map(function(x){return {key:[x[5],x[6],x[17],x[19],x[20],x[21],x[22],x[23]].map(function(z){return String(z==null?'':z).trim();}).join('|'),qty:Number(x[10])||0,received:Number(x[COL_ITEM_RECEIVED-1])||0,produced:Number(x[COL_ITEM_PRODUCED-1])||0};});var due=v[COL_DUE-1];return {items:allItems,rowIndex:row-1,phone:v[COL_PHONE-1],status:String(v[COL_STATUS-1]||''),superseded:String(v[COL_SUPERSEDED-1]||''),displayNo:v[COL_DISPLAY_NO-1],editCount:v[COL_EDIT_COUNT-1],due:(typeof due==='string')?due.trim():fmtDate_(due),doors:doors};};env.hasNewer=function(id){var last=os.getLastRow();if(last<2)return false;return os.getRange(2,COL_REPLACES,last-1,1).getValues().some(function(x){return String(x[0])===String(id);});};}
+  if(PRICE_AUDIT_331_)env.afterCommit=function(ord){priceAuditLog331_(ord,ord.items||[]);};   // v331b: مراقبة فقط، بعد نجاح الكتابة الذرية مرة واحدة
+  var r=o.replacesId?atomicRevise294_(o,token,env):atomicCreate294_(o,token,env);
+  return {ok:true,receipt:{id:r.id,state:r.state,displayNo:r.displayNo,editCount:r.editCount,due:r.due}};
  }catch(e){
   // رفض دائم (شكل/تعارض/معرّف مكرر): مسار POST no-cors مابيقراش جسم الرد،
   // فبنسجّل الرفض كإيصال FAILED يقراه استعلام createReceipt294 — من غير ما
@@ -2811,7 +3110,7 @@ function assertArtStage294_(request,index,field,ref){
 function handleFactoryArtStage294_(b){
  if(!checkAdminPw_(b.pw,b.dev))return {ok:false,error:adminPwError_()};
  if(PropertiesService.getScriptProperties().getProperty('FACTORY_EDIT_294_ENABLED')!=='REVIEWED')return {ok:false,error:'FACTORY_EDIT_DISABLED'};
- var lock=LockService.getScriptLock();lock.waitLock(20000);
+ var lock=LockService.getScriptLock();perfWait_(lock,20000);
  try{
   if(!artOrderValid_(b.orderId)||!artRefValid_(b.ref)||!/^art294_[a-f0-9]{32}$/.test(String(b.opId))||['printArt','engraveArt'].indexOf(b.field)<0)throw Error('INVALID_ART_STAGE');
   var snapshot=factorySnapshot294_(b.orderId),index=Number(b.index),item=snapshot.items[index];
@@ -2844,16 +3143,21 @@ function handleFactoryArtStatus294_(p){
  * Per-channel claim before network. Uncertain channel never auto-retries.
  * No trigger or message is created merely by installing this source.
  */
-function dispatchCreateNotifications294_(){
+// v72a: this 1-minute trigger used to take the script lock and read the whole notification sheet every run (about 3 s each, most of the daily trigger quota, and it delayed user requests that arrived meanwhile). Now it returns at once when NOTIF_PENDING_294 is not '1' and a full scan ran in the last 10 minutes. The flag is written (inside the create lock) before the notification row is appended; it is cleared only under the script lock after a full scan found nothing to send. A missing or wrong flag costs at most 10 minutes of delay, never a lost notification.
+function notifMark294_(){for(var i=0;i<2;i++){try{PropertiesService.getScriptProperties().setProperty('NOTIF_PENDING_294','1');return;}catch(e){}}}
+function notifIdle294_(){try{var pr=PropertiesService.getScriptProperties();pr.setProperty('NOTIF_PENDING_294','0');pr.setProperty('NOTIF_SCAN_294',String(Date.now()));}catch(e){}}
+function dispatchCreateNotifications294__orig_(){
+ var pr294=PropertiesService.getScriptProperties(),flag294=pr294.getProperty('NOTIF_PENDING_294'),scan294=Number(pr294.getProperty('NOTIF_SCAN_294')||0),now294=Date.now();
+ if(flag294!=='1'&&scan294>0&&scan294<=now294&&now294-scan294<600000)return;
  var started=Date.now();
  for(var n=0;n<5&&Date.now()-started<40000;n++)if(!dispatchOneCreateNotification294_())break;
 }
 function dispatchOneCreateNotification294_(){
  var p=PropertiesService.getScriptProperties();if(p.getProperty('ATOMIC_CREATE_294_ENABLED')!=='REVIEWED')return false;
  var routes={telegram:!!(p.getProperty('TELEGRAM_TOKEN')&&p.getProperty('TELEGRAM_CHAT_ID')),whatsapp:!!(p.getProperty('CALLMEBOT_PHONE')&&p.getProperty('CALLMEBOT_KEY')),email:!!p.getProperty('NOTIFY_EMAIL')};
- var lock=LockService.getScriptLock(),sh,entry,index,state,selected=[];lock.waitLock(20000);
+ var lock=LockService.getScriptLock(),sh,entry,index,state,selected=[];perfWait_(lock,20000);
  try{
-  sh=schemaRead294_(SpreadsheetApp.getActiveSpreadsheet(),'Create_Notifications_V294',['ID','State','Payload','Display No','Due','Qty','Rods']);if(sh.getLastRow()<2)return false;
+  sh=schemaRead294_(SpreadsheetApp.getActiveSpreadsheet(),'Create_Notifications_V294',['ID','State','Payload','Display No','Due','Qty','Rods']);if(sh.getLastRow()<2){notifIdle294_();return false;}
   var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues();
   for(var i=0;i<rows.length;i++){
    var raw=String(rows[i][1]);if(raw==='PENDING')state={v:294,channels:{}};else{try{state=JSON.parse(raw);}catch(e){continue;}if(!state||state.v!==294||!state.channels)continue;}
@@ -2861,7 +3165,7 @@ function dispatchOneCreateNotification294_(){
    var eligible=Object.keys(routes).filter(function(k){return state.channels[k]==='PENDING'&&routes[k]&&(k!=='email'||MailApp.getRemainingDailyQuota()>0);});
    if(!eligible.length){if(raw==='PENDING'&&!Object.keys(routes).some(function(k){return routes[k];})){sh.getRange(i+2,2).setValue('NOT_CONFIGURED');SpreadsheetApp.flush();return true;}continue;}entry=rows[i];index=i+2;selected=eligible;break;
   }
-  if(!entry)return false;
+  if(!entry){notifIdle294_();return false;}
   selected.forEach(function(k){state.channels[k]='REVIEW';});sh.getRange(index,2).setValue(JSON.stringify(state));SpreadsheetApp.flush();
  }finally{lock.releaseLock();}
  var o=JSON.parse(entry[2]),no='#'+entry[3],lines=['📥 طلب جديد '+no,'الموزّع: '+(o.name||'—')+(o.phone?' ('+o.phone+')':'')];
@@ -2875,7 +3179,7 @@ function dispatchOneCreateNotification294_(){
    else if(k==='email'){MailApp.sendEmail(p.getProperty('NOTIFY_EMAIL'),'طلب جديد '+no,text);accepted=true;}
   }catch(e){accepted=false;}
   if(accepted){
-   lock=LockService.getScriptLock();lock.waitLock(20000);
+   lock=LockService.getScriptLock();perfWait_(lock,20000);
    try{if(sh.getRange(index,1).getValue()!==entry[0])throw Error('NOTIFICATION_ROW_CHANGED');var current=JSON.parse(String(sh.getRange(index,2).getValue()));if(current.v!==294||current.channels[k]!=='REVIEW')throw Error('NOTIFICATION_STATE_CHANGED');current.channels[k]='PROCESSED';var allDone=Object.keys(current.channels).every(function(c){return current.channels[c]==='PROCESSED'||current.channels[c]==='NOT_CONFIGURED';});sh.getRange(index,2).setValue(allDone?'PROCESSED':JSON.stringify(current));SpreadsheetApp.flush();}finally{lock.releaseLock();}
   }
  });
@@ -2920,7 +3224,7 @@ function cutCurrentPrice294_(){
 function handleCutQuote294_(e){
  if(!checkAdminPw_(e.parameter.pw,e.parameter.dev))return {ok:false,error:adminPwError_()};
  if(PropertiesService.getScriptProperties().getProperty('FACTORY_EDIT_294_ENABLED')!=='REVIEWED')return {ok:false,error:'FACTORY_EDIT_DISABLED'};
- var lock=LockService.getScriptLock();lock.waitLock(20000);
+ var lock=LockService.getScriptLock();perfWait_(lock,20000);
  try{
   var r=JSON.parse(String(e.parameter.request||'{}')),b=factorySnapshot294_(r.id);if(factoryHash294_(b)!==r.expectedOrderHash)throw Error('ORDER_CHANGED');
   if(!Array.isArray(r.changes)||r.changes.length!==1)throw Error('CUT_SINGLE_ITEM_REVIEW_ONLY');var ch=r.changes[0],quote=cutReviewQuote294_(b,Number(ch.index),ch.fields,r.cutHistory||'',cutCurrentPrice294_());return {ok:true,quote:quote,quoteHash:factoryHash294_(quote)};
@@ -2965,7 +3269,7 @@ function inspectReadiness294_(){
  */
 function inspectReadiness294(){return inspectReadiness294_();}
 function prepareStorage294(){
- var lock=LockService.getScriptLock();lock.waitLock(20000);
+ var lock=LockService.getScriptLock();perfWait_(lock,20000);
  try{
   var ss=SpreadsheetApp.getActiveSpreadsheet(),p=PropertiesService.getScriptProperties();
   if(p.getProperty('ATOMIC_CREATE_294_ENABLED')==='REVIEWED'||p.getProperty('FACTORY_EDIT_294_ENABLED')==='REVIEWED')throw Error('DISABLE_NEW_PATHS_BEFORE_SETUP');
@@ -3027,4 +3331,250 @@ function uploadFactoryStagedPrivate294_(b){
     throw new Error('تعذّر حفظ صورة الطباعة بشكل خاص؛ أعد المحاولة');
   }
   return {ok:true,ready:true};
+}
+
+/* PRIVATE revision-in-place candidate (NOT deployed). Same createOrder294 action and
+ * same receipt sheet as create; order.replacesId selects the revision path.
+ * Server authority: displayNo and editCount come from the OLD ROW read under the lock.
+ * No deleteRow. Old row is marked in Superseded (existing column), never removed.
+ * Stock, both ledgers, mark and receipt go in ONE Sheets batch.
+ */
+var REVISE_STOCK_RESTORE_STATUSES294_=['New','Received','In Progress','Ready'];
+function reviseDigits294_(v){return String(v||'').replace(/\D/g,'');}
+function atomicRevise294_(o,token,env){
+ if(!env.hasLock())throw Error('WRITE_LOCK_REQUIRED');
+ if(!artOrderValid_(o.id)||!artOrderValid_(o.replacesId)||String(o.id)===String(o.replacesId)||!/^create294_[a-f0-9]{32}$/.test(String(token)))throw permErr294_('INVALID_CREATE_ID');
+ var digest=env.hash(o),prior=env.receipt(o.id);
+ if(prior){if(prior.digest!==digest||prior.token!==token)throw permErr294_('CREATE_CONFLICT');return prior;}
+ var jp=journalGate294_(env,o,token,digest);if(jp)return jp;
+ if(env.rateAllowed&&!env.rateAllowed())throw Error('CREATE_RATE_LIMIT');
+ try{env.assertAbsent(o.id);}catch(eAbsent){eAbsent.permanent294=true;throw eAbsent;}
+ var err=orderShapeError_(o);if(err)throw permErr294_(err);
+ var old=env.readOld(String(o.replacesId));
+ if(!old)throw permErr294_('REVISE_BASE_NOT_FOUND');
+ var a=reviseDigits294_(o.phone),b=reviseDigits294_(old.phone);
+ if(!a||!b||a.slice(-9)!==b.slice(-9))throw permErr294_('REVISE_NOT_OWNER');
+ if(old.superseded||env.hasNewer(String(o.replacesId)))throw permErr294_('REVISE_ALREADY_REVISED');
+ if(old.status==='Cancelled')throw permErr294_('REVISE_BASE_CANCELLED');
+ if(!(Number(old.displayNo)>0))throw permErr294_('REVISE_BASE_NO_DISPLAY_NO');
+ if(o.baseEditCount!==undefined&&o.baseEditCount!==null&&Number(o.baseEditCount)!==Number(old.editCount))throw permErr294_('REVISE_BASE_CHANGED');
+ var displayNo=Number(old.displayNo),editCount=(Number(old.editCount)||0)+1;
+ var plain={};Object.keys(o).forEach(function(k){plain[k]=o[k];});delete plain.replacesId;delete plain.displayNo;delete plain.editCount;
+ var out=createRows294_(plain,{nextDisplay:displayNo});
+ out.summary[20]=String(o.replacesId);out.summary[21]=displayNo;out.summary[22]=editCount;out.summary[23]=String(o.editedAt||env.nowText.slice(0,10));out.summary[24]=old.due||out.due;
+ out.due=out.summary[24];out.displayNo=displayNo;out.editCount=editCount;
+ var carry={},carryP={},oldDelivered=String(old.status)==='Delivered';(old.items||[]).forEach(function(x){carry[x.key]=(carry[x.key]||0)+(oldDelivered?x.qty:x.received);carryP[x.key]=(carryP[x.key]||0)+x.produced;});
+ out.items.forEach(function(r){var k=[r[5],r[6],r[17],r[19],r[20],r[21],r[22],r[23]].map(function(z){return String(z==null?'':z).trim();}).join('|'),q=Number(r[10])||0,take=Math.min(q,carry[k]||0);if(take>0){r[COL_ITEM_RECEIVED-1]=take;carry[k]-=take;}var tp=Math.min(q,carryP[k]||0);if(tp>0){r[COL_ITEM_PRODUCED-1]=tp;carryP[k]-=tp;}});
+ var delta={},used={},requests=[];
+ requests.push(appendRows294_(env.ordersSheetId,[out.summary]));requests.push(appendRows294_(env.itemsSheetId,out.items));
+  var oldQ={},oldR={},newQ={},excess=[];
+ old.doors.forEach(function(d){var k=doorCode_(d.code)+'|'+String(d.w).trim();if(!String(d.w).trim())return;oldQ[k]=(oldQ[k]||0)+d.qty;oldR[k]=(oldR[k]||0)+(oldDelivered?d.qty:Math.min(d.qty,d.received));});
+ (o.items||[]).forEach(function(it){if(it.kind!=='door')return;var code=doorCode_(it.code),w=String(it.w||'').trim(),q=Number(it.qty)||0;if(code&&w&&q)newQ[code+'|'+w]=(newQ[code+'|'+w]||0)+q;});
+ Object.keys(oldQ).concat(Object.keys(newQ)).forEach(function(k){if(delta.hasOwnProperty(k))return;var oq=oldQ[k]||0,nq=newQ[k]||0,rc=oldR[k]||0;
+  var give=nq<rc?0:Math.max(0,oq-nq),take=Math.max(0,nq-oq);delta[k]=give-take;if(rc>nq)excess.push(k+':+'+(rc-nq));});
+ if(STOCK_MANUAL_ONLY_294)delta={};env.stock.forEach(function(r,i){var key=doorCode_(r[0])+'|'+String(r[1]).trim();if(!delta[key]||used[key])return;used[key]=true;
+  requests.push({updateCells:{range:{sheetId:env.stockSheetId,startRowIndex:env.stockRowIndices[i],endRowIndex:env.stockRowIndices[i]+1,startColumnIndex:2,endColumnIndex:4},rows:[{values:[createCell294_((Number(r[2])||0)+delta[key]),createCell294_(env.nowText)]}],fields:'userEnteredValue'}});});
+ var mark='\u2705 \u0627\u0644\u0637\u0644\u0628 \u0627\u062a\u0639\u062f\u0651\u0644: \u0628\u062f\u0651\u0644\u0647 \u0627\u0644\u0637\u0644\u0628 #'+o.id+' ('+displayNo+'/'+editCount+')'+(excess.length?' | \u0645\u0633\u0644\u0651\u0645 \u0632\u0627\u0626\u062f \u0641\u064a\u0632\u064a\u0627\u064b: '+excess.join(','):'');
+ requests.push({updateCells:{range:{sheetId:env.ordersSheetId,startRowIndex:old.rowIndex,endRowIndex:old.rowIndex+1,startColumnIndex:COL_SUPERSEDED-1,endColumnIndex:COL_SUPERSEDED},rows:[{values:[createCell294_(mark)]}],fields:'userEnteredValue'}});
+ if(env.notificationRequest)requests.push(env.notificationRequest(o,out,qtyForNotification294_(o)));
+ var receipt={id:o.id,token:token,digest:digest,state:'COMPLETE',displayNo:displayNo,editCount:editCount,due:out.due};requests.push(env.receiptRequest(receipt));
+ return commitWithJournal294_(env,o,token,digest,requests,out);
+}
+
+
+// v326 stock model (user decision 2026-11-25 12:24 voice note): Stock is edited by the user only (setStock/sheet). Create, edit/revise, cancel, delete and delivery never change it. Reservations are shown by the reports.
+var STOCK_MANUAL_ONLY_294 = true;
+
+/* ===== v71 PERF: timings only (no ids, payloads, tokens, names or file ids). Every helper swallows its own errors. ===== */
+var PERF_ON_=true;
+var PERF_=null;
+var PERF_ACTIONS_={archiveOrder:1,cancelOrder:1,purgeArchive:1,restoreDeleted:1,createOrder294:1,createReceipt294:1,deleteDelivered:1,deleteOrder:1,deleteOrderItem:1,factoryArtStage294:1,factoryArtStatus294:1,factoryCutQuote294:1,factoryEditCommit294:1,factoryEditReceipt294:1,factoryEditSnapshot294:1,list:1,listWithItems:1,newOrder:1,orderItems:1,ping:1,prices:1,printRead:1,printStatus:1,setDueBatch:1,setItemAvail:1,setItemProduced:1,setItemQty:1,setItemReceived:1,setOrderMeta:1,setPrices:1,setStatus:1,setStock:1,stock:1,uploadPrint:1};
+function perfStart_(kind,action){try{if(!PERF_ON_)return;if(PERF_){PERF_.d=(PERF_.d||0)+1;return;}var a=String(action||'');PERF_={k:kind,a:PERF_ACTIONS_.hasOwnProperty(a)?a:'other',t0:Date.now(),lw:0,lc:0,st:{}};}catch(_){PERF_=null;}}
+function perfAdd_(name,ms){try{if(!PERF_)return;var o=PERF_.st[name]||(PERF_.st[name]={n:0,ms:0});o.n++;o.ms+=ms;}catch(_){}}
+function perfLW_(ms){try{if(PERF_){PERF_.lw+=ms;PERF_.lc++;}}catch(_){}}
+function perfEnd_(ok){
+  try{if(PERF_&&PERF_.d>0){PERF_.d--;return;}var p=PERF_;PERF_=null;if(!p)return;p.ok=ok?1:0;p.tot=Date.now()-p.t0;
+    var parts=['PERF',p.k,'a='+p.a,'ok='+(ok?1:0),'total='+(Date.now()-p.t0)+'ms','lockWait='+p.lw+'ms','locks='+p.lc];
+    Object.keys(p.st).forEach(function(k){parts.push(k+'='+p.st[k].ms+'ms/x'+p.st[k].n);});
+    console.log(parts.join(' '));perfStore298_(p);}catch(_){}
+}
+// v72b: optional metadata-only timing ring, OFF by default. Only while script property PERF_STORE_298 holds a future time (set by perfOn298 from the editor, expires by itself after 3 hours) and only for printStatus, printRead, uploadPrint and createOrder294. Stores action name, ok flag, total ms, lock-wait ms and per-stage ms/count. No ids, urls, tokens, order or customer data. Ping and every other action never touch the property.
+function perfStore298_(p){try{if(p.k==='TRIGGER'||!(p.a==='printStatus'||p.a==='printRead'||p.a==='uploadPrint'||p.a==='createOrder294'))return;var pr=PropertiesService.getScriptProperties();if(!(Date.now()<Number(pr.getProperty('PERF_STORE_298')||0)))return;var arr=[];try{arr=JSON.parse(pr.getProperty('PERF_RING_298')||'[]');}catch(_){arr=[];}if(!Array.isArray(arr))arr=[];var st={};Object.keys(p.st).slice(0,12).forEach(function(k){st[k]=[p.st[k].ms,p.st[k].n];});arr.push({t:new Date().toISOString(),a:p.a,ok:p.ok,tot:p.tot,lw:p.lw,st:st});arr=arr.slice(-14);var out=JSON.stringify(arr);if(out.length<8500)pr.setProperty('PERF_RING_298',out);}catch(_){}}
+function perfOn298(){var pr=PropertiesService.getScriptProperties();pr.setProperty('PERF_RING_298','[]');pr.setProperty('PERF_STORE_298',String(Date.now()+3*3600000));}
+function perfOff298(){PropertiesService.getScriptProperties().setProperty('PERF_STORE_298','0');}
+function perfDump298(){Logger.log(PropertiesService.getScriptProperties().getProperty('PERF_RING_298')||'[]');}
+function perfWait_(lock,ms){var t=Date.now();try{return lock.waitLock(ms);}finally{perfLW_(Date.now()-t);}}
+function perfCall_(name,f,args,self){var t=Date.now();try{return f.apply(self,args);}finally{perfAdd_(name,Date.now()-t);}}
+function perfBody_(e){try{var c=e&&e.postData&&e.postData.contents;var m=/^\s*\{\s*"action"\s*:\s*"([A-Za-z0-9_]{1,40})"/.exec(String(c||'').slice(0,200));return m?m[1]:'';}catch(_){return '';}}
+function doGet(e){
+  var v408Early = v408Get_(e); if (v408Early) return v408Early;   // v408
+  perfStart_('GET',(function(){try{return e&&e.parameter&&e.parameter.action||'ping';}catch(_){return '';}})());
+  var ok=false;try{var r=doGet_orig_(e);ok=true;return r;}finally{perfEnd_(ok);}
+}
+function doPost(e){
+  var v408Early = v408Post_(e); if (v408Early) return v408Early;   // v408
+  perfStart_('POST',perfBody_(e));
+  var ok=false;try{var r=doPost_orig_(e);ok=true;return r;}finally{perfEnd_(ok);}
+}
+function perfTrigger_(name,f){perfStart_('TRIGGER',name);var ok=false;try{var r=f();ok=true;return r;}finally{perfEnd_(ok);}}
+function schemaRead294_(){return perfCall_('schemaRead294_',schemaRead294__orig_,arguments,this);}
+function assertLegacyCreate294_(){return perfCall_('assertLegacyCreate294_',assertLegacyCreate294__orig_,arguments,this);}
+function createReceipt294_(){return perfCall_('createReceipt294_',createReceipt294__orig_,arguments,this);}
+function validateOrderArtwork_(){return perfCall_('validateOrderArtwork_',validateOrderArtwork__orig_,arguments,this);}
+function uploadPrintPrivate_(){return perfCall_('uploadPrintPrivate_',uploadPrintPrivate__orig_,arguments,this);}
+function handlePrivateArt_(){return perfCall_('handlePrivateArt_',handlePrivateArt__orig_,arguments,this);}
+function maxOrderDisplayNo_(){return perfCall_('maxOrderDisplayNo_',maxOrderDisplayNo__orig_,arguments,this);}
+function itemRowsFor_(){return perfCall_('itemRowsFor_',itemRowsFor__orig_,arguments,this);}
+function rateOk_(){return perfCall_('rateOk_',rateOk__orig_,arguments,this);}
+function factoryHash294_(){return perfCall_('factoryHash294_',factoryHash294__orig_,arguments,this);}
+function artLinked_(){return perfCall_('artLinked_',artLinked__orig_,arguments,this);}
+function dispatchCreateNotifications294_(){return perfTrigger_('other',dispatchCreateNotifications294__orig_);}
+function cleanupOrderArtwork(){return perfTrigger_('other',cleanupOrderArtwork_orig_);}
+function artFind_(){return perfCall_('artFind_',artFind__orig_,arguments,this);}
+function artPrivateFolder_(){return perfCall_('artPrivateFolder_',artPrivateFolder__orig_,arguments,this);}
+
+/* ============================================================================
+   v408 — Doors server hardening  (prepared locally — NOT deployed)
+   ----------------------------------------------------------------------------
+   1) كلمة سر المصنع ما بقتش تروح في الرابط:
+      بدل &pw=… بيبقى فيه &st=<توكن قصير> بيتولد من POST، مربوط بالجهاز،
+      بيتشال من غير ما حد يلمسه (logout)، وصلاحيته ٨ ساعات.
+   (٢) الربط بالجهاز اتشال بقرار المستخدم: قايمة الطلبات بترجع برقم التليفون
+      زي ما هي بالظبط — من أي جهاز يكتب الرقم. مفيش needBind ولا فترة سماح.
+   3) إجمالي الطلب اللي جاي من التطبيق بقى بيتقابل مع مجموع البنود على السيرفر.
+      مش بنرفض ومش بنعدّل الأرقام — بنكتب ملاحظة على الطلب + سطر في تبويب Errors.
+   ========================================================================== */
+
+var V408_TTL_MS_ = 8 * 3600 * 1000;
+
+// حد محاولات دخول المصنع بالتوكن (rateOk_ بيرجع true لأي نوع مش معرّف، فلازم نسجّله)
+try { RATE_LIMITS_.v408login = { limit: 20, window: 600 }; } catch (eR408) {}
+
+function v408Props_() { return PropertiesService.getScriptProperties(); }
+
+function v408Hash_(s) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);
+  var out = '';
+  for (var i = 0; i < raw.length; i++) { var b = (raw[i] + 256) % 256; out += (b < 16 ? '0' : '') + b.toString(16); }
+  return out;
+}
+
+function v408Rand_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase(); }
+
+function v408Dev_(v) { return String(v || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'nodev'; }
+
+function v408Phone9_(v) { return digitsOnly_(v).slice(-9); }
+
+/* ---------- ١) توكن المصنع ---------- */
+
+function v408TokenOk_(tk, dev) {
+  tk = String(tk || '');
+  if (!/^[a-f0-9]{32,128}$/.test(tk)) return false;
+  var rec = '';
+  try { rec = v408Props_().getProperty('V408_T_' + v408Hash_(tk)) || ''; } catch (e) { return false; }
+  if (!rec) return false;
+  var p = rec.split('|');
+  if (Number(p[0] || 0) < Date.now()) { v408TokenDrop_(tk); return false; }
+  return v408Dev_(p[1]) === v408Dev_(dev);          // التوكن مربوط بالجهاز اللي طلبه
+}
+
+function v408TokenDrop_(tk) {
+  try { if (tk) v408Props_().deleteProperty('V408_T_' + v408Hash_(tk)); } catch (e) {}
+}
+
+/* POST: {action:'v408adminLogin', pw, dev, op}
+   كلمة السر تيجي في الجسم مش في الرابط. الرد فيه op بس — التوكن نفسه
+   بيتجاب بعدها بـ JSONP عشان no-cors ما بيرجّعش جسم. */
+function v408Post_(e) {
+  var body = null;
+  try { body = JSON.parse(String((e && e.postData && e.postData.contents) || '')); } catch (err) { return null; }
+  if (!body || body.action !== 'v408adminLogin') return null;
+
+  var dev = v408Dev_(body.dev);
+  if (!rateOk_('v408login', dev)) return json({ ok: false, error: RATE_MSG_ });
+  if (!checkAdminPw_(body.pw, dev)) return json({ ok: false, error: adminPwError_() });
+
+  var op = String(body.op || '').toLowerCase();
+  if (!/^[a-f0-9]{16,64}$/.test(op)) return json({ ok: false, error: 'op غير صالح' });
+
+  v408Prune_();
+  var tk = v408Rand_();
+  var exp = Date.now() + V408_TTL_MS_;
+  try {
+    v408Props_().setProperty('V408_T_' + v408Hash_(tk), String(exp) + '|' + dev);
+    v408Props_().setProperty('V408_OP_' + op, tk + '|' + dev + '|' + String(exp));
+  } catch (err) { return json({ ok: false, error: 'تعذّر تجهيز الدخول: ' + String(err.message || err) }); }
+  return json({ ok: true, op: op });
+}
+
+/* تنظيف التوكنات المنتهية — بتتنادى وقت الدخول بس، وبحد ٤٠ مفتاح في المرة */
+function v408Prune_() {
+  try {
+    var pr = v408Props_(), keys = pr.getKeys(), now = Date.now(), n = 0;
+    for (var i = 0; i < keys.length && n < 40; i++) {
+      var k = keys[i];
+      if (k.indexOf('V408_T_') !== 0) continue;
+      var v = pr.getProperty(k) || '';
+      if (Number(v.split('|')[0] || 0) < now) { pr.deleteProperty(k); n++; }
+    }
+  } catch (e) {}
+}
+
+/* ---------- بوابة doGet ---------- */
+
+function v408Get_(e) {
+  var p = (e && e.parameter) || {};
+  var cb = p.callback || p.cb || '';
+  var action = String(p.action || '');
+
+  // استلام التوكن بعد الدخول (JSONP — بيعدّي CORS)
+  if (action === 'v408adminToken') {
+    var op = String(p.op || '').toLowerCase();
+    var rec = '';
+    if (/^[a-f0-9]{16,64}$/.test(op)) {
+      try { rec = v408Props_().getProperty('V408_OP_' + op) || ''; } catch (e0) { rec = ''; }
+      try { v408Props_().deleteProperty('V408_OP_' + op); } catch (e1) {}   // استخدام واحد
+    }
+    if (!rec) return reply({ ok: false, error: 'انتهت صلاحية الدخول — جرّب تاني' }, cb);
+    var parts = rec.split('|');
+    var exp = Number(parts[2] || 0);
+    if (!exp || exp < Date.now() || v408Dev_(parts[1]) !== v408Dev_(p.dev)) {
+      return reply({ ok: false, error: 'انتهت صلاحية الدخول — جرّب تاني' }, cb);
+    }
+    return reply({ ok: true, tk: parts[0], exp: exp }, cb);
+  }
+
+  if (action === 'v408logout') { v408TokenDrop_(p.st); return reply({ ok: true }, cb); }
+
+  // توكن سليم؟ بنحوّله لكلمة السر جوه السيرفر، فالرابط ما فيهوش كلمة سر.
+  if (p.st && v408TokenOk_(p.st, p.dev)) { p.pw = adminPw_(); }
+
+  return null;   // كمّل على المسار القديم زي ما هو
+}
+
+/* ---------- ٣) تحقق إجمالي الطلب ---------- */
+
+function v408LineSum_(items) {
+  var s = 0;
+  for (var i = 0; i < (items || []).length; i++) {
+    var it = items[i] || {};
+    var unit = Number(it.kind === 'door' ? it.unitPrice : it.price) || 0;
+    var q = Number(it.qty) || 0;
+    s += Math.round(unit * q * 100) / 100;      // نفس تقريب التطبيق: القرش لكل سطر
+  }
+  return Math.round(s * 100) / 100;
+}
+
+/* مش بنرفض ومش بنصلّح المبلغ — بنعلّم الطلب بس. */
+function v408AuditTotal_(o, items) {
+  try {
+    if (!o) return;
+    var claimed = Number(o.total) || 0;
+    var real = v408LineSum_(items || o.items || []);
+    var diff = Math.round((claimed - real) * 100) / 100;
+    if (Math.abs(diff) <= 0.01) return;
+    var note = '⚠️ v408: الإجمالي المرسل ' + claimed.toFixed(2) + ' ≠ مجموع البنود ' + real.toFixed(2) + ' (فرق ' + diff.toFixed(2) + ')';
+    o.msg = String(o.msg || '') ? (String(o.msg) + ' | ' + note) : note;
+    logError_('v408 total mismatch id=' + String(o.id || '') + ' claimed=' + claimed + ' lines=' + real + ' diff=' + diff);
+  } catch (e) {}
 }
