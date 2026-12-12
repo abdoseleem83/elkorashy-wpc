@@ -30,7 +30,8 @@ function مصنع_شيت(rows){
 
 function شغّل(rows, items, dir){
   const { sh, state } = مصنع_شيت(rows);
-  const ctx = { sheet_: () => sh, SHEET_STOCK:'Stock', HEAD_STOCK:['Code','Size','Qty','Updated'], Number, String, Object, Date };
+  // v326: الفلاج على اللايف true (الجرد يدوي) — بنشغّل المنطق نفسه بـfalse.
+  const ctx = { sheet_: () => sh, SHEET_STOCK:'Stock', HEAD_STOCK:['Code','Size','Qty','Updated'], STOCK_MANUAL_ONLY_294:false, Number, String, Object, Date };
   vm.createContext(ctx);
   vm.runInContext(srcCode[0] + '\n' + src[0] + '\nadjustStockForItems_(' + JSON.stringify(items) + ', ' + dir + ');', ctx);
   return state;

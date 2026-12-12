@@ -9,34 +9,67 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const gs   = fs.readFileSync(new URL('../apps_script.gs', import.meta.url), 'utf8');
 
 // ═══ ١) كل أكشن بيناديه التطبيق موجود في السيرفر ═══
+// أسماء الأكشنات فيها أرقام (createOrder294، factoryEditSnapshot294) وفيها
+// مسافات أو لا (action === 'x' / action==='x' / body.action !== 'x')، فأي regex
+// بيفترض حروف بس أو مسافات ثابتة بيبلّغ عن أكشنات موجودة إنها ناقصة.
 const أكشنات_السيرفر = new Set(
-  [...gs.matchAll(/action === '([a-zA-Z]+)'/g)].map(m=>m[1]));
+  [...gs.matchAll(/action\s*[!=]==?\s*'([A-Za-z0-9_]+)'/g)].map(m=>m[1]));
 const أكشنات_التطبيق = new Set([
-  ...[...html.matchAll(/action=([a-zA-Z]+)/g)].map(m=>m[1]),
-  ...[...html.matchAll(/action:\s*'([a-zA-Z]+)'/g)].map(m=>m[1])
+  // روابط: ?action=x أو &action=x
+  ...[...html.matchAll(/[?&]action=([A-Za-z0-9_]+)/g)].map(m=>m[1]),
+  // أجسام JSON: { action:'x', ... } — منها الـPOST (uploadPrint، v408adminLogin)
+  ...[...html.matchAll(/action\s*:\s*'([A-Za-z0-9_]+)'/g)].map(m=>m[1])
 ]);
 const ناقصة = [...أكشنات_التطبيق].filter(a=>!أكشنات_السيرفر.has(a));
 check('كل أكشن بيناديه التطبيق موجود في السيرفر',
   ناقصة.length===0, ناقصة.join(', ') || [...أكشنات_التطبيق].length+' أكشن');
+// الأكشنات اللي بتتبني بالمتغير (?'action=' + o.action) — لازم تبقى معروفة من مكان تاني
+const ديناميكي = (html.match(/[?&]action='\s*\+/g) || []).length;
 
 // ═══ ٢) الباراميترات: اللي التطبيق بيبعته لكل أكشن مقابل اللي السيرفر بيقراه ═══
-// كتلة كل أكشن في السيرفر
-function كتلة_السيرفر(action){
-  const i = gs.indexOf("action === '"+action+"'");
-  if(i < 0) return '';
-  // لحد بداية الأكشن اللي بعده (أو آخر doGet)
-  const بعده = gs.indexOf("if (action === '", i+10);
-  return gs.slice(i, بعده > 0 ? بعده : i + 6000);
+// بنجمع مراجع الأكشن في السيرفر كلها (فرع doGet، توجيه doPost، والدوال اللي
+// الأكشن بيسلّمها الشغل زي handlePrivateArt_ وhandleAtomicCreate294_ — ومعاها
+// النسخة __orig_ اللي الشغل الحقيقي فيها). الاعتماد على «أول مكان فيه اسم الأكشن»
+// كان بيقع على سطر توجيه قصير ويفوّت الدالة الحقيقية.
+function مراجع_السيرفر(action){
+  const out = new Set();
+  const re = new RegExp("'"+action+"'", 'g');
+  const نوافذ = [];
+  let m, n = 0;
+  // فرع الأكشن نفسه (من مقارنته لحد الأكشن اللي بعده)
+  const ب = new RegExp("action\\s*[!=]==?\\s*'"+action+"'").exec(gs);
+  if(ب){
+    const بعده = new RegExp("action\\s*[!=]==?\\s*'", 'g');
+    بعده.lastIndex = ب.index + 10;
+    const nx = بعده.exec(gs);
+    نوافذ.push(gs.slice(ب.index, nx ? nx.index : Math.min(gs.length, ب.index + 6000)));
+  }
+  // وكل ذكر لاسم الأكشن (توجيه doPost، جداول، تعليقات) — يغطي الأكشنات اللي
+  // بتتسلّم لدالة تانية بدل ما يكون لها فرع طويل
+  while((m = re.exec(gs)) && n < 6){ نوافذ.push(gs.slice(m.index, m.index + 500)); n++; }
+  for(const w of نوافذ){
+    for(const x of w.matchAll(/\.([a-zA-Z_][\w]*)/g)) out.add(x[1]);
+    for(const x of w.matchAll(/\[\s*'([a-zA-Z_][\w]*)'\s*\]/g)) out.add(x[1]);
+    for(const h of new Set([...w.matchAll(/handle[A-Za-z0-9_]+_\(/g)].map(x=>x[0].slice(0,-1)))){
+      for(const nm of [h, h + '_orig_']){
+        const i = gs.indexOf('function ' + nm + '(');
+        if(i < 0) continue;
+        const j = gs.indexOf('\n}', i);
+        const جسم = gs.slice(i, j > 0 ? j + 2 : i + 8000);
+        for(const x of جسم.matchAll(/\.([a-zA-Z_][\w]*)/g)) out.add(x[1]);
+        for(const x of جسم.matchAll(/\[\s*'([a-zA-Z_][\w]*)'\s*\]/g)) out.add(x[1]);
+      }
+    }
+  }
+  return out;
 }
 // الباراميترات اللي التطبيق بيبعتها لأكشن معيّن (من كل النداءات في الملف)
 function باراميترات_التطبيق(action){
   const out = new Set();
-  // نداءات jsonp: بندوّر على مقطع الرابط اللي فيه الأكشن
   const re = new RegExp("action=" + action + "[^;]{0,600}", 'g');
   for(const m of html.matchAll(re)){
     for(const p of m[0].matchAll(/[?&]([a-zA-Z]+)=/g)) out.add(p[1]);
   }
-  // نداءات adminAction_: params:'&x=...' جوه كتلة فيها action:'اسم'
   const re2 = new RegExp("action:\\s*'" + action + "'[\\s\\S]{0,600}?\\n\\s*\\}\\)", 'g');
   for(const m of html.matchAll(re2)){
     for(const p of m[0].matchAll(/&([a-zA-Z]+)=/g)) out.add(p[1]);
@@ -49,8 +82,7 @@ const تجاهل = new Set(['callback','action','payload']);   // payload بيت
 const مشاكل = [];
 for(const action of أكشنات_التطبيق){
   if(!أكشنات_السيرفر.has(action)) continue;
-  const كتلة = كتلة_السيرفر(action);
-  const يقراهم = new Set([...كتلة.matchAll(/e\.parameter\.([a-zA-Z]+)/g)].map(m=>m[1]));
+  const يقراهم = مراجع_السيرفر(action);
   // list و newOrder بيتقروا كمان في أماكن مشتركة (checkAdminPw_ بتاخد pw و dev)
   ['pw','dev'].forEach(p=>يقراهم.add(p));
   for(const p of باراميترات_التطبيق(action)){

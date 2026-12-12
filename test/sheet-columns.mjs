@@ -107,7 +107,12 @@ check('COL_STOCK_UPDATED على عمود «Updated»', HEAD_STOCK[cols.COL_STOCK
 // الأعمدة. واللي بره ده لازم يبقى ثابت مسمّى. والتعليقات بتتشال الأول عشان
 // شرح زي «(getRange(r, 8)…)» ما يعدّيش كأنه كود.
 const كود = gs.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const متناثر = [...كود.matchAll(/getRange\(\s*[A-Za-z_$][\w$]*\s*,\s*(\d+)\s*[,)]/g)]
+// بنفحص بس الدوال اللي شغّالة على تبويب الطلبات/الأصناف — اللي بيخصّها الترتيب.
+// في شيتات مساعدة بأعمدة ثابتة بالسكيما (زي Create_Notifications_V294 اللي
+// العمود ٢ فيه State) الأرقام دي مش خطر: مفيش ترتيب بيتغيّر من تحت الكود.
+const دوال_الجدول = [...كود.matchAll(/function [A-Za-z0-9_]+\([^)]*\)\s*\{[\s\S]*?\n\}/g)]
+  .map(m=>m[0]).filter(b=>/HEAD_ORDERS|HEAD_ITEMS|SHEET_ORDERS|SHEET_ITEMS|COL_[A-Z_]+/.test(b)).join('\n');
+const متناثر = [...دوال_الجدول.matchAll(/getRange\(\s*[A-Za-z_$][\w$]*\s*,\s*(\d+)\s*[,)]/g)]
   .filter(m=>m[1] !== '1').map(m=>m[0].trim());
 check('مفيش getRange برقم عمود مكتوب بالنص (غير العمود ١)',
   متناثر.length===0, متناثر.join(' · '));

@@ -21,6 +21,9 @@ globalThis.sheet_ = ()=>SH;
 globalThis.DOOR_CODE_ALIASES_ = { 'A015': 'A013' };
 globalThis.doorCode_ = c => { const k = String(c == null ? '' : c).trim(); return globalThis.DOOR_CODE_ALIASES_[k] || k; };
 globalThis.SHEET_STOCK=''; globalThis.HEAD_STOCK=[];
+// v326: على اللايف الفلاج ده true — الجرد بيتعدّل بالإيد والتطبيق مابيلمسش المخزون.
+// الاختبار بيشغّل المنطق نفسه (بـfalse) عشان لو رجع اشتغل ما يخصمش مرتين.
+globalThis.STOCK_MANUAL_ONLY_294 = false;
 const adjust = new Function('items','dir', fn.replace(/^function adjustStockForItems_\(items, dir\)\{/,'').replace(/\}$/,''));
 
 const cases = [

@@ -7,7 +7,20 @@ const check=(n,ok,x='')=>{ console.log((ok?'✅':'❌')+' '+n+(x?'  — '+x:''))
 
 const gs = fs.readFileSync(new URL('../apps_script.gs', import.meta.url), 'utf8');
 const COL = Number(/var COL_DISPLAY_NO = (\d+)/.exec(gs)[1]);
-const grab = n => new RegExp('function '+n+'\\([\\s\\S]*?\\n\\}').exec(gs)[0];
+// v408: الدوال بقت ملفوفة في perfCall_ (سطر واحد بيرجّع للنسخة __orig_) —
+// فبنسحب النسخة الأصلية ونسمّيها بالاسم اللي الكود بينده بيه.
+// (اسم النسخة الأصلية = اسم الدالة من غير الشرطة اللي في الآخر + __orig_)
+const grab = n => {
+  const base = n.replace(/_$/, '');
+  const w = new RegExp('function '+n+'\\(\\)\\{return perfCall_\\(').exec(gs);
+  if(w){
+    const o = new RegExp('function '+base+'__orig_\\([\\s\\S]*?\\n\\}').exec(gs);
+    if(o) return o[0].replace('function '+base+'__orig_(', 'function '+n+'(');
+  }
+  const m = new RegExp('function '+n+'\\([\\s\\S]*?\\n\\}').exec(gs);
+  if(!m) throw new Error('مالقيناش '+n);
+  return m[0];
+};
 
 // شيت وهمي: ٥ طلبات اتصرفلها الأرقام ١..١٠، لكن ٥ منهم اتمسحوا بالتعديل
 const sheet = (nums) => ({
