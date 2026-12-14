@@ -31,7 +31,7 @@
 // وبيقول للمصنع لو السكربت المنشور قديم — الناس مش بتفتكر عملت
 // Deploy ▸ New version ولا لأ، وده أوحش نوع مشكلة: التطبيق شغّال والسيرفر
 // ناقص حاجة. **لازم** تزوّد الرقم ده كل مرة السكربت ده يتغيّر.
-var SRV_BUILD_ = 'v408';   // v408: توكن المصنع + تحقق الإجمالي
+var SRV_BUILD_ = 'v409';   // v409: الطلبات المحذوفة خرجت من المسح التلقائي (قرار صاحب التطبيق)
 
 var CUT_SERVICE_CODE_ = 'CUT';
 var WOOD_SERVICE_CODE_ = 'WOOD';
@@ -2136,7 +2136,7 @@ function purgeStartMs_() {
 function purgeOldArchived_() {
   var sh = sheet_(SHEET_ORDERS, HEAD_ORDERS);
   var last = sh.getLastRow();
-  var out = { purged: 0, skippedNoDate: 0, skippedOld: 0, ids: [] };
+  var out = { purged: 0, skippedNoDate: 0, skippedOld: 0, skippedDeleted: 0, ids: [] };
   if (last < 2) return out;
   var cutoff = Date.now() - ARCHIVE_PURGE_DAYS_ * 24 * 60 * 60 * 1000;
   var pStart = purgeStartMs_();
@@ -2144,6 +2144,9 @@ function purgeOldArchived_() {
   var archAt_ = function (i) { var v = vals[i][COL_ARCHIVED_AT - 1]; return v ? new Date(v).getTime() : 0; };
   var isOld_ = function (i) {
     if (String(vals[i][COL_ARCHIVED - 1] || '') !== 'Y') return false;
+    // v409: المحذوف (عمود Deleted At فيه تاريخ) مش داخل المسح التلقائي خالص —
+    // بيتشال بس بإيد المصنع من شاشة الأرشيف. قرار صاحب التطبيق 2026-12-14.
+    if (vals[i][COL_DELETED_AT - 1]) return false;
     var t = archAt_(i);
     return t && t >= pStart && t <= cutoff;   // بعد التفعيل + عدّى ٣٠ يوم
   };
@@ -2152,7 +2155,8 @@ function purgeOldArchived_() {
   while (i >= 0) {
     if (String(vals[i][COL_ARCHIVED - 1] || '') === 'Y') {
       var tt = archAt_(i);
-      if (!tt) out.skippedNoDate++;
+      if (vals[i][COL_DELETED_AT - 1]) out.skippedDeleted++;   // v409: المحذوف ما بيتمسحش أوتوماتيك
+      else if (!tt) out.skippedNoDate++;
       else if (tt < pStart) out.skippedOld++;   // اتأرشف قبل تفعيل المسح — يدوي بس
     }
     if (!isOld_(i)) { i--; continue; }

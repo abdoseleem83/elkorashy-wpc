@@ -2675,7 +2675,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v483';
+const APP_BUILD = 'v484';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12718,17 +12718,17 @@ function flowNotes344_(v){
 /* v346: شاشة واحدة للباب زي الفيديو: بعد اختيار الباب تظهر تحته الرسمة (بدون / كتالوج / رسمة خاصة) والمقاسات والكمية والحلق والبرور. عرض وتجميع شاشات بس، نفس الحقول ونفس التحقق ونفس الحفظ. */
 function layout350_(){try{const h=document.querySelector('header.top'),bn=document.querySelector('#tryBanner348,#tryBanner349'),nv=document.getElementById('tabs');let t=h?h.getBoundingClientRect().bottom:0;if(bn)t=Math.max(t,bn.getBoundingClientRect().bottom);const r=document.documentElement.style;r.setProperty('--hdr348',Math.max(0,Math.round(t))+'px');if(nv){const nb=nv.getBoundingClientRect();const atBottom=nb.top>innerHeight/2;const b=atBottom?Math.round(innerHeight-nb.top)+6:0;r.setProperty('--nav350',(atBottom?Math.max(60,b):0)+'px');}}catch(e){}}
 addEventListener('resize',()=>setTimeout(layout350_,50));
-/* ===== v482: تصميمات الطباعة EK01–EK19 (19 تصميم × 5 ألوان) + صور الباب كامل (ضلفة + حلق + برور) ===== */
+/* ===== v484: تصميمات الطباعة EK01–EK19 (19 تصميم × 11 لون) =====
+   صورة كل تصميم = صورة الباب كامل بلونه (ضلفة + حلق + برور) وخطوط التصميم محفورة على الضلفة.
+   يعني المعاينة بلون الباب المختار نفسه — مفيش لون معاينة مختلف عن لون الباب.
+   ملف كل لون (data-designs-<COLOR>.js) بيتحمّل عند أول استخدام له بس. */
 const DESIGN_CODES_=Array.from({length:19},(_,i)=>'EK'+String(i+1).padStart(2,'0'));
-const DESIGN_COLORS_=['A01','A02','A03','A04','A010'];
-/* لون المعاينة الافتراضي لكل كود باب = أقرب لون في الكتالوج للون الباب.
-   التنفيذ دايمًا بلون الباب نفسه، واللون ده للمعاينة بس وبيتغيّر من شرايط الألوان. */
-const DESIGN_SAMPLE_COLOR_={A01:'A01',A02:'A02',A03:'A03',A04:'A04',A05:'A03',A06:'A010',A07:'A02',A08:'A04',A09:'A04',A010:'A01',A013:'A01'};
+const DESIGN_COLORS_=['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'];
 function designIsNew_(pattern){return /^EK\d\d$/.test(String(pattern||''));}
-function designColorFor_(code){return DESIGN_SAMPLE_COLOR_[doorCode_(code||'')]||'A01';}
+function designColorFor_(code){const c=doorCode_(code||'');return DESIGN_COLORS_.includes(c)?c:'A01';}
 function doorFullImg_(code){const m=window.DOOR_FULL_IMG_;return m?m[doorCode_(code||'')]||'':'';}
 function designImg_(pattern,color){const m=window.DESIGN_IMG_;return m?(m[String(pattern)+'|'+String(color)]||''):'';}
-function designPreviewColor_(f){return f&&DESIGN_COLORS_.includes(f.patternColor)?f.patternColor:designColorFor_(f?f.code:'');}
+function designPreviewColor_(f){return designColorFor_(f?f.code:'');}
 function designSrc_(code,pattern,color){
   const p=String(pattern||''),c=doorCode_(code||'');
   if(!p)return '';
@@ -12744,7 +12744,7 @@ function loadDesignColor_(color){
   if(_designLoad_[color])return _designLoad_[color];
   _designLoad_[color]=new Promise((res,rej)=>{
     const sc=document.createElement('script');
-    sc.src='data-designs-'+color+'.js?v=20261214';
+    sc.src='data-designs-'+color+'.js?v=v484';
     sc.onload=()=>{delete _designLoad_[color];res();};
     sc.onerror=()=>{delete _designLoad_[color];_designFail_[color]=1;rej(new Error('تعذّر تحميل صور التصميمات — اتأكد من النت وجرّب تاني'));};
     document.head.appendChild(sc);
@@ -12760,11 +12760,6 @@ function designCards345_(f){
   if(!ready){ensureDesignColor_(color);return '<div class="dgnote345">جارٍ تحميل التصميمات…</div>';}
   return DESIGN_CODES_.map(k=>`<button type="button" class="card${f.pattern===k?' on':''}" data-flow-pattern="${k}"><img src="${designImg_(k,color)}" alt="${esc(f.code)} ${k}" style="direction:ltr;${catFlipStyle_(f.code,k)}"><bdi>${k}</bdi></button>`).join('');
 }
-function designColorChips345_(f){
-  if(!(f.source==='catalog'&&f.pattern))return '';
-  const cur=designPreviewColor_(f);
-  return `<div class="dgnote345">لون المعاينة — التنفيذ بلون الباب ${esc(f.code)}</div><div class="flow-chips">`+DESIGN_COLORS_.map(c=>`<button type="button" class="chip${c===cur?' on':''}" data-flow-previewcolor="${c}">${c}</button>`).join('')+`</div>`;
-}
 /* كتالوج التصميمات — شاشة عرض للقراءة بس، بتفتح من الرئيسية */
 let _printCat_={code:'EK01',color:'A01'};
 function printCatClose_(){const el=document.getElementById('printCatOv');if(el)el.remove();}
@@ -12777,16 +12772,16 @@ function printCatPaint_(){
   if(!ov){ov=document.createElement('div');ov.id='printCatOv';ov.className='pcat-ov';ov.addEventListener('click',ev=>{if(ev.target===ov)printCatClose_();});document.body.appendChild(ov);}
   const st=_printCat_,ready=!!designImg_('EK01',st.color);
   ov.innerHTML=`<div class="pcat" role="dialog" aria-modal="true" aria-label="تصميمات الطباعة">
-   <div class="pcat-h"><div class="pcat-ht"><b>تصميمات الطباعة</b><span>EK01–EK19 · 19 تصميم · 5 ألوان</span></div><button type="button" class="btn outline" data-pcat="close" aria-label="إغلاق">✕</button></div>
+   <div class="pcat-h"><div class="pcat-ht"><b>تصميمات الطباعة</b><span>EK01–EK19 · 19 تصميم · 11 لون</span></div><button type="button" class="btn outline" data-pcat="close" aria-label="إغلاق">✕</button></div>
    <div class="flow-chips">${DESIGN_COLORS_.map(c=>`<button type="button" class="chip${c===st.color?' on':''}" data-pcat="color" data-c="${c}">${c}</button>`).join('')}</div>
    ${ready?`<div class="pcat-big"><img src="${designImg_(st.code,st.color)}" alt="تصميم ${st.code} بلون ${st.color}"><b dir="ltr">${st.code}</b><small>معاينة بلون ${st.color}</small></div>
    <div class="pcat-grid">${DESIGN_CODES_.map(k=>`<button type="button" class="pcat-th${k===st.code?' on':''}" data-pcat="code" data-k="${k}"><img src="${designImg_(k,st.color)}" alt="${k}"><bdi>${k}</bdi></button>`).join('')}</div>`
    :'<div class="pcat-load">جارٍ تحميل الكتالوج…</div>'}
-   <div class="pcat-note">صور الكتالوج باب ضلفة بحلق وبرور. التنفيذ بلون الباب اللي تختاره في الأوردر، والصورة مرجع للشكل.</div>
+   <div class="pcat-note">كل صورة باب ضلفة بحلق وبرور بلونه، والتصميم محفور على الضلفة. التنفيذ بلون الباب اللي تختاره في الأوردر.</div>
   </div>`;
 }
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest&&ev.target.closest('[data-pcat],[data-flow-previewcolor]');
+  const b=ev.target.closest&&ev.target.closest('[data-pcat]');
   if(!b)return;
   if(b.dataset.pcat){
     ev.preventDefault();
@@ -12794,11 +12789,6 @@ document.addEventListener('click',ev=>{
     if(b.dataset.pcat==='close')return printCatClose_();
     if(b.dataset.pcat==='color'){_printCat_.color=b.dataset.c;printCatPaint_();ensureDesignColor_(_printCat_.color);return;}
     if(b.dataset.pcat==='code'){_printCat_.code=b.dataset.k;printCatPaint_();return;}
-  }
-  if(b.dataset.flowPreviewcolor){
-    ev.preventDefault();
-    const c=b.dataset.flowPreviewcolor;
-    if(doorFlow_&&DESIGN_COLORS_.includes(c)){doorFlow_.patternColor=c;flowPersist_();ensureDesignColor_(c);render();}
   }
 });
 let _catOpen347=false;
@@ -12810,7 +12800,7 @@ function flowConfig345_(f){
  const on=f.source!=='plain';
  const print=`<div class="cfg345-sec"><button type="button" class="tg345${on?' on':''}" data-flow-choice="source" data-value="${on?'plain':'catalog'}"><span class="tt"><b>طباعة أو حفر برسمة</b><small>${on?(f.source==='custom'?'رسمة خاصة':f.pattern?'من الكتالوج: '+esc(f.pattern):'اختار الرسمة'):'الصورة بالكود'}</small></span><i class="sw"></i></button>`
   +(on?`<div class="cfg345-pn"><div class="flow-chips"><button type="button" class="chip ${f.source==='catalog'?'on':''}" data-flow-choice="source" data-value="catalog">من الكتالوج</button><button type="button" class="chip ${f.source==='custom'?'on':''}" data-flow-choice="source" data-value="custom">رسمة خاصة (صورتي)</button></div>`
-   +(f.source==='catalog'&&f.pattern&&!_catOpen347?designColorChips345_(f):f.source==='catalog'?`<div class="flow-designs">${designCards345_(f)}</div>${designColorChips345_(f)}${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
+   +(f.source==='catalog'&&f.pattern&&!_catOpen347?'':f.source==='catalog'?`<div class="flow-designs">${designCards345_(f)}</div>${f.pattern?'':'<p class="note">اختار رسمة من الكتالوج.</p>'}`
     :`<div class="note custom341"><b>رسمة خاصة</b> · هتبعتها للمصنع برّه التطبيق</div>`)
    +`<div class="flow-chips"><button type="button" class="chip ${f.method==='print'?'on':''}" data-flow-choice="method" data-value="print">طباعة</button><button type="button" class="chip ${f.method==='engrave'?'on':''}" data-flow-choice="method" data-value="engrave">حفر</button>${f.source==='catalog'&&f.pattern&&!_catOpen347?`<button type="button" class="chip" data-flow-action="catalog-open347">الرسمة ${esc(f.pattern)} · اضغط هنا للتغيير</button>`:''}</div></div>`:'')+'</div>';
  const vs=f.variants.map((v,i)=>`<div class="flow-summary cfg345-v">${f.variants.length>1?`<h3>المقاس ${i+1}</h3>`:''}${'<h3>عرض الباب (سم)</h3><div class="szrow357">'+flowChoices_('widthPreset',SIZES.map(s=>[s.w,String(s.w)]).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)+'</div>'}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNotes344_(v)}<div class="rw348"><h3>الحلق</h3>${flowChoices_('frame',[[10,'10'],[15,'15'],[20,'20'],[0,'بدون']],v.frame,i)}</div><details class="dd357${v.frame?'':' off357'}"${(v.frame&&String(v.frameHeight||'').trim()!=='')?' open':''}><summary>ارتفاع الحلق: ${String(v.frameHeight||'').trim()!==''?esc(v.frameHeight)+' سم':'عادي'}</summary>${flowNum_('ارتفاع الحلق بالسم','frameHeight',v.frameHeight,i)}</details><div class="rw348"><h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>${flowNum_('الكمية','qty',v.qty,i)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('');
