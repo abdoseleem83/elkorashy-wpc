@@ -2554,6 +2554,13 @@ html:root[data-theme] .v5-colors{gap:11px!important}
 .v5-big-door.v5-big-fd{border-radius:12px!important;width:172px!important;height:266px!important}
 /* v490: تنبيه صغير للي فاتح من سفاري (مش من الأيقونة) — بيظهر مرة واحدة وبيتقفل */
 
+
+/* v503: نفس شكل «اختار اللون» على شاشة الأصناف — ٣ في السطر، كروت بحدود وظل، إطار أيقونة موحّد، والاسم ١٤ */
+html:root[data-theme] .flow-categories{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+html:root[data-theme] .flow-categories .card{background:#fff!important;border:1px solid #E5E9F0!important;border-radius:16px!important;box-shadow:0 2px 8px rgba(16,32,64,.07)!important;padding:10px 6px 12px!important;gap:8px!important;min-height:104px!important;justify-content:center!important}
+html:root[data-theme] .flow-categories .card svg,html:root[data-theme] .flow-categories .card .i{width:40px!important;height:40px!important}
+html:root[data-theme] .flow-categories .card b{font-size:14px!important;font-weight:800!important;color:#0B1630!important;line-height:1.5!important}
+
 /* v501: الشكل المعتمد لشاشة «اختار اللون» — كروت بحدود وظل، إطار صورة موحّد، شيب للكود، والاسم ١٤ */
 .v5-prog{height:3px;border-radius:3px;background:#E6EAF0;margin:4px 0 10px;overflow:hidden;direction:rtl}
 .v5-prog>i{display:block;height:100%;background:#1E6FD9;border-radius:3px}
@@ -2746,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v502';
+const APP_BUILD = 'v503';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -13065,7 +13072,7 @@ function flowView_(){
  if(_pulledLine||f.stage==='legacy'||(flowHasLegacy_()&&f.legacyChoice!==false&&state.newSection==='doors')){state.newStep='items';return `<div class="note">مسودة سابقة محفوظة، كمّلها بنفس اختياراتها أو ارجع للأصناف. البيانات القديمة لا تتحول تلقائيًا للطريقة الجديدة.</div>${flowButton_('categories','عرض الأصناف',true)}${flowLegacyView_()}`;}
  if(state.newSection&&state.newSection!=='doors'&&f.stage==='categories'){state.newStep='items';return `${flowButton_('categories-clear','رجوع للأصناف',true)}${flowLegacyView_()}`;}
  let body='';
- if(f.stage==='categories')body=`<div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
+ if(f.stage==='categories')body=`<div class="v5-prog"><i style="width:33.3%"></i></div><div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
  else if(f.stage==='owner')body=flowOwnerHTML_();
  else if(f.stage==='doors')body=`<div class="v5-prog"><i style="width:66.6%"></i></div>${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=doorCatImg_(d.code)||doorFullImg_(d.code)||(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img class="fdimg" src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
  else if(f.stage==='config345')body=flowConfig345_(f);
@@ -13793,7 +13800,7 @@ viewNew=function(){let html=flowViewBefore276_();const f=doorFlow_;if(!flowAccou
  const t=document.createElement('template');t.innerHTML=html;t.content.querySelectorAll(f.choosingAnother279?'.secTiles':'.secTiles,.flow-categories').forEach(x=>x.remove());
  const nav=flowCategoryNav276_();const big=f.stage==='categories';let back='';
  if(big){const sec=t.content.querySelector('section.flow-root');if(sec){const b=sec.querySelector('[data-flow-action="back-one"]');if(b)back='<button type="button" class="v5-back" data-flow-action="back-one" aria-label="رجوع">رجوع</button>';sec.remove();}}
- const head=big?`<div class="v5-steprow"><div><div class="v5-step">الخطوة ١ من ٣</div><h2 class="v5-h2">اختار نوع الصنف</h2></div>${back}</div>`:'';
+ const head=big?`<div class="v5-prog"><i style="width:33.3%"></i></div><div class="v5-steprow"><div><div class="v5-step">الخطوة ١ من ٣</div><h2 class="v5-h2">اختار نوع الصنف</h2></div>${back}</div>`:'';
  const navWrap=nav?`<div class="${big?'v5-catbig':'v5-catsmall'}">${nav}</div>`:'';
  return head+navWrap+t.innerHTML+(state.cart.length?`<section class="card flow-next279"><button type="button" class="btn brand" data-flow-action="another-item279">أضف صنف آخر</button><button type="button" class="btn ghost" data-act="go-cart">مراجعة الطلب</button></section>`:'');};
 // Read-only acknowledgement. Never submit, upload artwork, retry or cancel here.
@@ -14550,6 +14557,15 @@ html:root[data-theme="dark"] body{
 }
 :root:root[data-theme="dark"] .ord .ordnote{background:rgba(217,164,65,.12)!important;color:#F0D9A8!important}
 
+
+/* v503b: تأكيد شبكة الأصناف ٣ في السطر (بتتكتب في آخر الستايل عشان تكسب أي قاعدة أقدم) */
+html:root[data-theme] .flow-categories{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html:root[data-theme] .flow-categories .card{padding:10px 4px 12px!important;min-height:104px!important}
+
+/* v503c: شاشة الأصناف بنفس شكل «اختار اللون» — ٣ في السطر، كروت بحدود وظل، والاسم ١٤ */
+html:root[data-theme] .flow-category-nav276{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;background:transparent!important;padding:0!important;position:static!important}
+html:root[data-theme] .flow-category-nav276 button{background:#fff!important;border:1px solid #E5E9F0!important;border-radius:16px!important;box-shadow:0 2px 8px rgba(16,32,64,.07)!important;padding:12px 4px 14px!important;gap:8px!important;font-size:14px!important;font-weight:800!important;min-height:108px!important;justify-content:center!important}
+html:root[data-theme] .flow-category-nav276 .i,html:root[data-theme] .flow-category-nav276 svg{width:40px!important;height:40px!important}
 </style>
 </body>
 </html>
