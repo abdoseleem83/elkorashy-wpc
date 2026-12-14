@@ -2478,8 +2478,8 @@ html:root[data-theme] .v5-dc,html:root[data-theme] .v5-dc *{transition:none!impo
 
 <style>/* v482: كتالوج تصميمات الطباعة + صور الباب كامل */
 .dgnote345{font-size:12.5px;font-weight:700;color:var(--v5-mut);margin:8px 0 4px}
-.v5-dc-door.v5-fd{border-radius:12px;width:58px;height:112px;background:none;display:block;padding:0;overflow:hidden}
-.v5-dc-door.v5-fd img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block;background:#fff}
+.v5-dc-door.v5-fd{border-radius:12px;width:58px;height:112px;background:#fff;display:block;padding:0;overflow:hidden}
+.v5-dc-door.v5-fd img{width:100%;height:auto;object-fit:contain;display:block;background:#fff}
 .pcat-ov{position:fixed;inset:0;z-index:9998;background:rgba(8,10,14,.72);display:flex;align-items:flex-end;justify-content:center}
 .pcat{width:100%;max-width:600px;max-height:92vh;overflow:auto;background:var(--v5-card,#171a1f);color:var(--v5-ink,#fff);border-radius:18px 18px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
 .pcat-h{display:flex;align-items:center;gap:8px}
@@ -2534,7 +2534,8 @@ html[data-theme="light"] .v5-c-pat.off .v5-cb{border-color:rgba(0,0,0,.16)}
 .v5-ven-z>img{position:absolute;left:50%;top:50%;width:190%;height:190%;transform:translate(-50%,-50%);object-fit:cover;display:block;max-width:none!important;filter:contrast(1.06) saturate(1.06)}
 .v5-c-ven .v5-ven-z.v5-ven-native>img{width:100%;height:100%;object-fit:cover;left:0;top:0;transform:none;filter:contrast(1.03) saturate(1.03)}
 /* v488: كروت أكبر — الباب في شبكة اللون والرسمة في شبكة الرسمة يبانوا واضحين على الموبايل */
-html:root[data-theme] .v5-dc-door,html:root[data-theme] .v5-dc-door.v5-fd{width:88px!important;height:146px!important}
+/* v500: كارت الشريط زي كروت شبكة «اختار اللون» — الصورة كاملة من غير قص ولا تكبير، كارت أعرض بحواف مدوّرة */
+html:root[data-theme] .v5-dc-door,html:root[data-theme] .v5-dc-door.v5-fd{width:112px!important;height:auto!important;background:#fff!important}
 html:root[data-theme] .v5-dc bdi{font-size:12.5px!important}
 html:root[data-theme] .v5-colors{gap:11px!important}
 @media(max-width:800px){
@@ -2736,7 +2737,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v499';
+const APP_BUILD = 'v500';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -13030,7 +13031,7 @@ function colorRow345_(f){
    const full=doorCatImg_(d.code)||doorFullImg_(d.code), im=d.img||'';
    return `<button type="button" class="v5-dc${d.code===f.code?' on':''}" data-flow-code="${esc(d.code)}" aria-label="الباب ${esc(d.code)}">`
      +`<span class="v5-dc-door v5-fd">${full?`<img src="${esc(full)}" alt="باب ${esc(d.code)}">`:im?`<img src="${esc(im)}" alt="باب ${esc(d.code)}">`:'<i class="v5-dc-flat"></i>'}</span>`
-     +`<bdi>${esc(d.code)}</bdi></button>`;
+     +`<bdi>${esc(d.code)}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`;
  }).join('')+'</div>';
 }
 /* v446: كارت تقدم الطلب — حالة الطلب الحقيقية ورقم المرحلة من ٤. مفيش أرقام أبواب جاهزة ولا اختراع بيانات */
@@ -14126,6 +14127,7 @@ html[data-theme="dark"]{--tap410-bg:#2E2E35;--tap410-fg:#C9C9CF;--tap410-bd:tran
 .v5-dc-door img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block;background:#fff}
 .v5-dc.on .v5-dc-door{border-color:var(--v5-lime);box-shadow:0 0 0 3px rgba(212,242,74,.16)}
 .v5-dc bdi{font-size:11.5px;font-weight:800;color:var(--v5-mut);letter-spacing:.3px}
+.v5-dc small{font-size:11px;font-weight:700;color:var(--v5-mut);line-height:1.4}
 .v5-dc.on bdi{color:var(--v5-lime)}
 .v5-dc-flat{display:block;width:100%;height:100%;background:var(--v5-card2)}
 
