@@ -2675,7 +2675,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v484';
+const APP_BUILD = 'v485';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12718,11 +12718,11 @@ function flowNotes344_(v){
 /* v346: شاشة واحدة للباب زي الفيديو: بعد اختيار الباب تظهر تحته الرسمة (بدون / كتالوج / رسمة خاصة) والمقاسات والكمية والحلق والبرور. عرض وتجميع شاشات بس، نفس الحقول ونفس التحقق ونفس الحفظ. */
 function layout350_(){try{const h=document.querySelector('header.top'),bn=document.querySelector('#tryBanner348,#tryBanner349'),nv=document.getElementById('tabs');let t=h?h.getBoundingClientRect().bottom:0;if(bn)t=Math.max(t,bn.getBoundingClientRect().bottom);const r=document.documentElement.style;r.setProperty('--hdr348',Math.max(0,Math.round(t))+'px');if(nv){const nb=nv.getBoundingClientRect();const atBottom=nb.top>innerHeight/2;const b=atBottom?Math.round(innerHeight-nb.top)+6:0;r.setProperty('--nav350',(atBottom?Math.max(60,b):0)+'px');}}catch(e){}}
 addEventListener('resize',()=>setTimeout(layout350_,50));
-/* ===== v484: تصميمات الطباعة EK01–EK19 (19 تصميم × 11 لون) =====
+/* ===== v485: تصميمات الطباعة EK01–EK21 (21 تصميم × 11 لون) =====
    صورة كل تصميم = صورة الباب كامل بلونه (ضلفة + حلق + برور) وخطوط التصميم محفورة على الضلفة.
    يعني المعاينة بلون الباب المختار نفسه — مفيش لون معاينة مختلف عن لون الباب.
    ملف كل لون (data-designs-<COLOR>.js) بيتحمّل عند أول استخدام له بس. */
-const DESIGN_CODES_=Array.from({length:19},(_,i)=>'EK'+String(i+1).padStart(2,'0'));
+const DESIGN_CODES_=Array.from({length:21},(_,i)=>'EK'+String(i+1).padStart(2,'0'));
 const DESIGN_COLORS_=['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'];
 function designIsNew_(pattern){return /^EK\d\d$/.test(String(pattern||''));}
 function designColorFor_(code){const c=doorCode_(code||'');return DESIGN_COLORS_.includes(c)?c:'A01';}
@@ -12744,7 +12744,7 @@ function loadDesignColor_(color){
   if(_designLoad_[color])return _designLoad_[color];
   _designLoad_[color]=new Promise((res,rej)=>{
     const sc=document.createElement('script');
-    sc.src='data-designs-'+color+'.js?v=v484';
+    sc.src='data-designs-'+color+'.js?v=v485';
     sc.onload=()=>{delete _designLoad_[color];res();};
     sc.onerror=()=>{delete _designLoad_[color];_designFail_[color]=1;rej(new Error('تعذّر تحميل صور التصميمات — اتأكد من النت وجرّب تاني'));};
     document.head.appendChild(sc);
@@ -12772,7 +12772,7 @@ function printCatPaint_(){
   if(!ov){ov=document.createElement('div');ov.id='printCatOv';ov.className='pcat-ov';ov.addEventListener('click',ev=>{if(ev.target===ov)printCatClose_();});document.body.appendChild(ov);}
   const st=_printCat_,ready=!!designImg_('EK01',st.color);
   ov.innerHTML=`<div class="pcat" role="dialog" aria-modal="true" aria-label="تصميمات الطباعة">
-   <div class="pcat-h"><div class="pcat-ht"><b>تصميمات الطباعة</b><span>EK01–EK19 · 19 تصميم · 11 لون</span></div><button type="button" class="btn outline" data-pcat="close" aria-label="إغلاق">✕</button></div>
+   <div class="pcat-h"><div class="pcat-ht"><b>تصميمات الطباعة</b><span>EK01–EK21 · 21 تصميم · 11 لون</span></div><button type="button" class="btn outline" data-pcat="close" aria-label="إغلاق">✕</button></div>
    <div class="flow-chips">${DESIGN_COLORS_.map(c=>`<button type="button" class="chip${c===st.color?' on':''}" data-pcat="color" data-c="${c}">${c}</button>`).join('')}</div>
    ${ready?`<div class="pcat-big"><img src="${designImg_(st.code,st.color)}" alt="تصميم ${st.code} بلون ${st.color}"><b dir="ltr">${st.code}</b><small>معاينة بلون ${st.color}</small></div>
    <div class="pcat-grid">${DESIGN_CODES_.map(k=>`<button type="button" class="pcat-th${k===st.code?' on':''}" data-pcat="code" data-k="${k}"><img src="${designImg_(k,st.color)}" alt="${k}"><bdi>${k}</bdi></button>`).join('')}</div>`
