@@ -2553,6 +2553,15 @@ html:root[data-theme] .v5-colors{gap:11px!important}
 .v5-big-door>img.fdimg2{object-fit:contain!important;background:var(--v5-card2,#1f242b)}
 .v5-big-door.v5-big-fd{border-radius:12px!important;width:172px!important;height:266px!important}
 /* v490: تنبيه صغير للي فاتح من سفاري (مش من الأيقونة) — بيظهر مرة واحدة وبيتقفل */
+
+/* v501: الشكل المعتمد لشاشة «اختار اللون» — كروت بحدود وظل، إطار صورة موحّد، شيب للكود، والاسم ١٤ */
+.v5-prog{height:3px;border-radius:3px;background:#E6EAF0;margin:4px 0 10px;overflow:hidden;direction:rtl}
+.v5-prog>i{display:block;height:100%;background:#1E6FD9;border-radius:3px}
+html:root[data-theme] .flow-doors{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+html:root[data-theme] .flow-doors .card{background:#fff!important;border:1px solid #E5E9F0!important;border-radius:16px!important;box-shadow:0 2px 8px rgba(16,32,64,.07)!important;padding:8px 6px 10px!important;gap:6px!important;height:100%!important}
+html:root[data-theme] .flow-doors .card img{background:#F4F6FA!important;border-radius:10px!important;object-fit:contain!important;width:100%!important;height:auto!important;aspect-ratio:1/1.9;display:block!important}
+html:root[data-theme] .flow-doors .card bdi{display:inline-block!important;background:#E8F1FB!important;color:#1d6fdc!important;border-radius:999px!important;padding:3px 12px!important;font-size:12px!important;font-weight:800!important;letter-spacing:.4px!important;line-height:1.5!important}
+html:root[data-theme] .flow-doors .card small{font-size:14px!important;font-weight:800!important;color:#0B1630!important;line-height:1.6!important}
 .a2hs-hint{display:flex;align-items:center;gap:8px;margin:6px 12px 0;padding:8px 10px;border-radius:12px;background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.34);color:var(--v5-ink,#E8EEF6);font-size:11.5px;line-height:1.6}
 .a2hs-hint[hidden]{display:none!important}
 .a2hs-hint>span{flex:1;min-width:0}
@@ -2737,7 +2746,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v500';
+const APP_BUILD = 'v501';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -13058,7 +13067,7 @@ function flowView_(){
  let body='';
  if(f.stage==='categories')body=`<div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
  else if(f.stage==='owner')body=flowOwnerHTML_();
- else if(f.stage==='doors')body=`${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=doorCatImg_(d.code)||doorFullImg_(d.code)||(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img class="fdimg" src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
+ else if(f.stage==='doors')body=`<div class="v5-prog"><i style="width:66.6%"></i></div>${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=doorCatImg_(d.code)||doorFullImg_(d.code)||(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img class="fdimg" src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
  else if(f.stage==='config345')body=flowConfig345_(f);
  else if(f.stage==='source')body=`<h2>الباب ${esc(f.code)}</h2>${flowPhoto_()}<div class="flow-src281"><button type="button" class="flow-src281-b dsn" data-flow-action="with-design"><b>برسمة</b><span>طباعة أو حفر على الباب</span></button><button type="button" class="flow-src281-b pln" data-flow-action="plain"><b>بدون</b><span>سادة من غير رسمة أو طباعة أو حفر</span></button></div>${flowActions_(null,'doors')}`;
  else if(f.stage==='designs')body=`<h2>اختر الرسمة</h2>${flowChoices_('source',[['catalog','كتالوج'],['custom','رسمة خاصة']],f.source)}<div class="note">معاينة توضيحية، مش ملف تشغيل ماكينة ولا ضمانًا لدرجة اللون.</div>${!f.source?'<p class="note">اختار كتالوج التصميمات المعتمدة أو رسمة خاصة من عندك.</p>':f.source==='catalog'?`<div class="flow-designs">${designCards345_(f)}</div>`:`<div class="note custom341"><b>رسمة خاصة</b><p>هتتسجل في الأوردر باسم «رسمة خاصة». الموزع هو اللي يبعت صورة الرسمة للمصنع برّه التطبيق، ومفيش رفع صور من هنا.</p>`}${flowActions_('design-next','source')}`;
