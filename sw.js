@@ -1,7 +1,7 @@
 /* App assets only. Orders, accounts, artwork and server requests never enter this cache. */
-const SHELL_CACHE='wpc-shell-v485';
-const RES_CACHE='wpc-resources-v485';
-const CORE=['./index.html','./offline.html','./manifest.json?v=20261214','./icon-192.png?v=20261214','./icon-512.png?v=20261214','./img/logo.png','./img/mark.png','./html2canvas.js','./jspdf.js','./exceljs.js','./data-images.js','./data-doors-full.js',...['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'].map(c=>'./img/doors/'+c+'.jpg')];
+const SHELL_CACHE='wpc-shell-v486';
+const RES_CACHE='wpc-resources-v486';
+const CORE=['./index.html','./offline.html','./manifest.json?v=20261214','./icon-192.png?v=20261214','./icon-512.png?v=20261214','./img/logo.png','./img/mark.png','./html2canvas.js','./jspdf.js','./exceljs.js','./data-images.js','./data-doors-full.js','./data-catalog-EK.js',...['A01','A02','A03','A04','A05','A06','A07','A08','A09','A010','A013'].map(c=>'./img/doors/'+c+'.jpg')];
 /* v399: فحص سلامة index.html قبل التخزين أو العرض — بعد ما نسخة مكسورة اتخزّنت
    عند مستخدم وهنّجت التطبيق. الصفحة السليمة: HTML كامل بينتهي بـ </html>،
    فيه تعريف APP_BUILD مرة واحدة بالظبط، وحجمه أقل من سقف معقول. */
@@ -37,5 +37,5 @@ if(r.mode==='navigate'){event.respondWith((async()=>{const c=await caches.open(S
   // مفيش نسخة سليمة مخزّنة: فرصة أخيرة للشبكة من غير سقف الـ1.5 ثانية قبل صفحة offline
   try{const n2=await fetch(r);if(await saneHtml_(n2)){await keep(n2);return n2;}}catch(e){}
   return await c.match('./offline.html');})());return;}
-if(!/\/img\//.test(u.pathname)&&!/(?:html2canvas|jspdf|exceljs|data-images|data-doors-full|data-designs-A\d+)\.js$/.test(u.pathname)&&!/(?:manifest\.json|icon-\d+\.png)$/.test(u.pathname))return;
+if(!/\/img\//.test(u.pathname)&&!/(?:html2canvas|jspdf|exceljs|data-images|data-doors-full|data-catalog-EK|data-designs-A\d+)\.js$/.test(u.pathname)&&!/(?:manifest\.json|icon-\d+\.png)$/.test(u.pathname))return;
 event.respondWith((async()=>{const core=await caches.open(SHELL_CACHE),res=await caches.open(RES_CACHE),hit=await core.match(r,{ignoreSearch:true})||await res.match(r,{ignoreSearch:true});if(hit)return hit;const n=await fetch(r);if(n.ok)await res.put(r,n.clone());return n;})());});
