@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v510';
+const APP_BUILD = 'v511';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12892,6 +12892,13 @@ function catFlip_(code,pattern){const s=catHandleSide_(code,pattern),d=DOOR_HAND
 function catFlipStyle_(code,pattern){return catFlip_(code,pattern)?'transform:scaleX(-1);':'';}
 function flowThumb_(){const f=doorFlow_;if(f.source==='custom'&&f.art&&_printOriginalThumbs.get(f.art))return _printOriginalThumbs.get(f.art);return f.source==='catalog'&&f.pattern?(designSrc_(f.code,f.pattern,designPreviewColor_(f))||FLOW_PLAIN_[f.code]):FLOW_PLAIN_[f.code];}
 function flowThumbFlip_(){const f=doorFlow_;return f.source==='catalog'&&f.pattern?catFlipStyle_(f.code,f.pattern):'';}
+/* v511: صورة المراجعة — صورة الباب الكاملة من الكتالوج (مش تكبير خامة) */
+function reviewPhoto511_(){
+  const f=doorFlow_,v=f.variants[0]||{};
+  const src=doorCatImg_(f.code)||doorFullImg_(f.code)||flowThumb_();
+  if(!src) return '';
+  return `<div class="flow-photo v511">${v.w?`<b>${esc(v.w)} سم</b>`:''}<div class="flow-photo-row"><img src="${src}" alt="الباب ${esc(f.code)}" style="direction:ltr">${v.h?`<span>${esc(v.h)}</span>`:''}</div><small>معاينة المقاس الأول، كل المقاسات في الملخص</small></div>`;
+}
 function flowPhoto_(){const f=doorFlow_,v=f.variants[0]||{},src=flowThumb_();if(!src)return '';
  let leaf=`<img src="${src}" alt="الباب ${esc(f.code)}" style="direction:ltr;${flowThumbFlip_()}${DOOR_REALFULL_[doorCode_(f.code)]?'height:min(46vh,380px)':''}">`;
  // v286: نفس تركيب الحلق/البرور الظاهر في مستند الأوردر — شريط حلق حول الضلفة ثم شريط برور أبعد، بلون خامة الباب
@@ -13081,7 +13088,7 @@ function flowView_(){
  else if(f.stage==='dimensions')body=`<div class="v5-prog"><i style="width:66.6%"></i></div><h2>المقاسات والكميات</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><h3>المقاس ${i+1}</h3>${flowChoices_('widthPreset',SIZES.map(s=>[s.w,s.w+' سم']).concat([['custom','مقاس خاص']]),v.w===''?'':v.widthPreset==='custom'||!SIZES.some(s=>String(s.w)===String(v.w))?'custom':v.w,i)}${(v.widthPreset==='custom'||(String(v.w||'')!==''&&!SIZES.some(s=>String(s.w)===String(v.w)))||(String(v.h||'').trim()!==''&&String(v.h).trim()!==String(DOOR_STD_HEIGHT)&&!(v.widthPreset!=='custom'&&String(v.w||'')===''&&String(v.h||'').trim()==='')))?'<div class="row2">'+flowNum_('العرض بالسم','w',v.w,i)+flowNum_('الارتفاع بالسم','h',v.h,i)+'</div>':''}${flowNum_('الكمية','qty',v.qty,i)}${flowNotes344_(v)}${f.variants.length>1?`<button type="button" class="btn ghost" data-flow-remove="${i}">حذف المقاس</button>`:''}</div>`).join('')}${flowButton_('add-size','أضف مقاسًا آخر',true)}${flowActions_('dimensions-next',f.source==='plain'?'source':'designs')}`;
  else if(f.stage==='components')body=`<div class="v5-prog"><i style="width:83.3%"></i></div><h2>الحلق والبرور</h2>${flowPreview344_()}${f.variants.map((v,i)=>`<div class="flow-summary"><b>${esc(v.w)} × ${esc(v.h)} سم · ${esc(v.qty)} باب</b><h3>الحلق</h3>${flowChoices_('frame',[[10,'10 سم'],[15,'15 سم'],[20,'20 سم'],[0,'بدون']],v.frame,i)}${v.frame?flowNum_('ارتفاع الحلق بالسم · اختياري','frameHeight',v.frameHeight,i):''}<h3>البرور</h3>${flowChoices_('dbror',[['6×9','6×9'],['4×8','4×8'],['','بدون']],v.dbror,i)}</div>`).join('')}${flowActions_('components-next','dimensions')}`;
  else if(f.stage==='extras')body=`<h2>طريقة التنفيذ والتدعيم</h2>${f.source!=='plain'?`<div class="flow-src281"><button type="button" class="flow-src281-b prt${f.method==='print'?' on':''}" data-flow-choice="method" data-value="print"><b>طباعة</b><span>الرسمة مطبوعة على الباب</span></button><button type="button" class="flow-src281-b eng${f.method==='engrave'?' on':''}" data-flow-choice="method" data-value="engrave"><b>حفر</b><span>الرسمة محفورة في الباب</span></button></div><p>نفس الرسمة المختارة، مفيش صورة ثانية.</p>`:'<p>بدون رسمة، لا طباعة ولا حفر.</p>'}<h3>التدعيم</h3>${flowChoices_('wood',[[0,'بدون'],[1,'تدعيم خشب']],f.wood?1:0)}${flowActions_('review','components')}`;
- else if(f.stage==='review')body=`<div class="v5-prog"><i style="width:100%"></i></div><h2>راجع الباب</h2>${flowPhoto_()}<h3 style="text-align:center">${[esc(f.code),esc(f.pattern||''),f.source==='plain'?'بدون رسمة':f.method==='engrave'?'حفر':'طباعة'].filter(x=>x).join(' · ')}</h3>${f.source==='custom'&&_printOriginalThumbs.get(f.art)?`<img class="flow-custom" src="${_printOriginalThumbs.get(f.art)}" alt="مرجع الرسمة الخاصة">`:''}${flowSummary_()}<p>${f.wood?'تدعيم خشب':'بدون تدعيم'}</p><label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note" placeholder="اضغط هنا واكتب ملحوظتك">${esc(f.note)}</textarea></label>${flowButton_('add-cart',f.edit?'احفظ تعديل البند':'أضف للسلة')}${flowButton_('extras','رجوع',true)}`;
+ else if(f.stage==='review')body=`<div class="v5-prog"><i style="width:100%"></i></div><h2>راجع الباب</h2>${reviewPhoto511_()}<h3 style="text-align:center">${[esc(f.code),esc(f.pattern||''),f.source==='plain'?'بدون رسمة':f.method==='engrave'?'حفر':'طباعة'].filter(x=>x).join(' · ')}</h3>${f.source==='custom'&&_printOriginalThumbs.get(f.art)?`<img class="flow-custom" src="${_printOriginalThumbs.get(f.art)}" alt="مرجع الرسمة الخاصة">`:''}${flowSummary_()}<p>${f.wood?'تدعيم خشب':'بدون تدعيم'}</p><label class="fld"><span>ملاحظات على الباب · اختياري</span><textarea data-flow-input="note" placeholder="اضغط هنا واكتب ملحوظتك">${esc(f.note)}</textarea></label>${flowButton_('add-cart',f.edit?'احفظ تعديل البند':'أضف للسلة')}${flowButton_('extras','رجوع',true)}`;
  else body=flowButton_('categories','عرض الأصناف');
  const backT284=flowBackMap_[f.stage];const backBar284=backT284?`<div class="flow-backbar284"><button type="button" class="flow-back284" data-flow-action="back-one" aria-label="رجوع للخطوة السابقة">→ رجوع</button></div>`:'';
  return `<section class="card flow-root">${backBar284}${body}</section>`;
@@ -14597,6 +14604,9 @@ html:root[data-theme] .cfg345 .flow-summary,html:root[data-theme] .flow-summary{
 html:root[data-theme] .flow-summary h3{font-size:14px!important;font-weight:800!important;color:#4A4A46!important}
 html:root[data-theme] .flow-summary b{font-size:14px!important}
 html:root[data-theme] .szrow357 .chip,html:root[data-theme] .flow-chips .chip{font-size:13px!important;font-weight:700!important}
+
+/* v511: صورة الباب في «المراجعة» كاملة زي شاشة «اختر الرسمة» — contain مش cover، من غير قص ولا تكبير */
+html:root[data-theme] .flow-photo.v511 img{object-fit:contain!important;height:auto!important;max-height:min(46vh,380px)!important;width:auto!important;max-width:100%!important;border-radius:10px!important;background:#F4F6FA!important}
 </style>
 </body>
 </html>
