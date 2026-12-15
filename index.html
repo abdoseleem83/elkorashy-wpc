@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v511';
+const APP_BUILD = 'v512';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12273,6 +12273,46 @@ function docCountsHTML387_(o,eco){
   const tot=c.hasDoors?`<div style="${F}margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;padding:2px 12px;border-radius:8px;${eco?'background:#fff;color:#0A1F44;border:2px solid #0A1F44':'background:#002050;color:#fff'};font-weight:900"><span style="font-size:14px">إجمالي الأبواب</span><span style="font-size:20px">${c.total}</span></div>`:'';
   return `<div data-order-counts="1" style="margin-top:6px"><div style="font-size:10px;color:#526171;margin-bottom:2px;line-height:1.2">ملخص الأعداد؛ المقاسات والأعداد بالجدول هي المعتمدة.</div><div style="display:grid;grid-template-columns:repeat(${boxes.length<=4?4:Math.min(6,Math.ceil(boxes.length/2))},minmax(0,1fr));grid-auto-rows:1fr;gap:3px;align-items:stretch">${boxes.join('')}</div>${tot}</div>`;
 }
+/* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
+   وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
+/* v512: قسم «رسومات الأوردر» — كل رسمة كتالوج بتظهر مرة واحدة بس مهما تكررت
+   في بنود الأوردر، والكود تحت الرسمة، وجنبها الأبواب اللي بتستخدمها. */
+function orderDesignsHTML_(o,eco){
+  const items=(o.items||[]).filter(it=>it.kind==='door');
+  if(!items.length) return '';
+  const seen={}, list=[];
+  items.forEach(it=>{
+    const ap=approvedPrintMeta_(it), fl=flowMeta_(it);
+    const code=(fl&&fl.source==='catalog'&&fl.pattern)?fl.pattern:(ap?ap.code:'');
+    if(!code) return;
+    const src=(function(){ try{ return catalogImg_(code)||''; }catch(e){ return ''; } })();
+    if(!seen[code]){ seen[code]={code,src,rows:[]}; list.push(seen[code]); }
+    const w=doorWidthGroup_(it.sizeTxt)||it.sizeTxt||'';
+    seen[code].rows.push((doorCode_(it.code||'')||'')+(w?' · '+w:'')+(it.qty?' ×'+it.qty:''));
+  });
+  const cards=list.filter(d=>d.src).map(d=>{
+    const uses=[...new Set(d.rows)].join(' · ');
+    return '<div data-order-design="'+esc(d.code)+'" class="keep-blk" style="flex:1 1 150px;max-width:190px;box-sizing:border-box;border:1.5px solid #9AA7B5;border-radius:10px;background:#fff;padding:5px 5px 4px;text-align:center;break-inside:avoid">'
+      + '<div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;height:196px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">'
+      + '<img src="'+esc(d.src)+'" alt="رسمة '+esc(d.code)+'" style="display:block;width:100%;height:100%;object-fit:contain">'
+      + '</div>'
+      + '<div dir="ltr" style="font-size:15px;font-weight:900;letter-spacing:1px;margin-top:3px;color:#0A1F44">'+esc(d.code)+'</div>'
+      + (uses?'<div style="font-size:9.5px;font-weight:800;line-height:1.4;color:#3E4C5C;margin-top:1px">'+esc(uses)+'</div>':'')
+      + '</div>';
+  }).join('');
+  if(!cards) return '';
+  return '<div data-order-designs="1" class="keep-blk" style="margin-top:8px;border:1.6px solid #0A1F44;border-radius:10px;overflow:hidden;break-inside:avoid">'
+    + '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 10px;background:#EAF2FA;border-bottom:1.6px solid #0A1F44">'
+    + '<div style="font-size:13px;font-weight:900;color:#0A1F44">رسومات الأوردر المطلوبة</div>'
+    + '<div style="font-size:10.5px;font-weight:800;color:#3E4C5C">'+list.filter(d=>d.src).length+' رسمة · الكود تحت كل رسمة</div></div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px">'+cards+'</div></div>';
+}
+function catalogDrawingBlock_(code,h){
+  if(!code) return '';
+  let src=''; try{ src=catalogImg_(code)||''; }catch(e){ src=''; }
+  if(!src) return '';
+  return '<div data-catalog-drawing="1" style="margin:3px 2px 2px"><div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;display:flex;align-items:center;justify-content:center;height:'+h+'px;box-sizing:border-box"><img src="'+esc(src)+'" alt="رسمة '+esc(code)+'" style="display:block;width:100%;height:100%;object-fit:contain"></div><div dir="ltr" style="font-size:11px;font-weight:900;margin-top:2px;letter-spacing:.5px">'+esc(code)+'</div></div>';
+}
 function docTotalsHTML(o,eco){
   const items=o.items||[], doorItems=items.filter(it=>it.kind==='door');
   const standalone=items.filter(it=>it.kind==='frame'||it.kind==='bror'||it.kind==='mabra'||it.kind==='panel');
@@ -12513,7 +12553,7 @@ function docHTMLraw352_(o,mode,priced,eco){
       </div>
 
       ${isQuote?'':drawingBoxHTML_(o,eco)}
-      <div style="${isQuote?'margin-top:auto':'margin-top:14px'}">${docTotalsHTML(o,eco)}${!(o.items||[]).some(it=>["door","frame","bror","mabra","panel"].includes(it.kind))?docDrawingNotes_(o,eco):""}
+      <div style="${isQuote?'margin-top:auto':'margin-top:14px'}">${orderDesignsHTML_(o,eco)}${docTotalsHTML(o,eco)}${!(o.items||[]).some(it=>["door","frame","bror","mabra","panel"].includes(it.kind))?docDrawingNotes_(o,eco):""}
 
       ${!isQuote?`<div data-request-terms="1" class="keep-blk" style="margin-top:5px;padding:3px 12px;${eco?'background:#fff':'background:#EAF2FA'};border:1px solid #B9D4EA;border-radius:8px;font-size:12px;line-height:1.35;color:#14243A"><b>ملاحظات عامة:</b><div style="display:flex;justify-content:space-between;gap:12px"><div style="font-weight:800">1. مدة الطلب 48 ساعة، إذا لم يُفعّل يُعتبر لاغيًا.</div><div style="font-weight:800">2. لا يبدأ التنفيذ إلا بعد سداد الرسوم وإرسال إيصال التحويل.</div></div></div>`:''}</div>
       ${priced?`<div style="display:flex;justify-content:flex-start;margin-top:16px">
