@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v513';
+const APP_BUILD = 'v514';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12234,7 +12234,10 @@ function docCounts387_(o){
     const w=widthOf(it);
     if(doorNeedsCut_(it)){
       const home=w>0?std.find(x=>w<=x):0;
-      if(home){by[home]=(by[home]||0)+n;const d=cats[String(home)]||(cats[String(home)]={s:0,p:0,h:0,both:0,sp:0});d.sp=(d.sp||0)+n;if(isLeaf)d.lf=(d.lf||0)+n;return;}
+      if(home){by[home]=(by[home]||0)+n;const d=cats[String(home)]||(cats[String(home)]={s:0,p:0,h:0,both:0,sp:0});d.sp=(d.sp||0)+n;if(isLeaf)d.lf=(d.lf||0)+n;
+        // v514: البند المقصوص بيتحسب كمان في نوعه (طباعة/حفر/ضلفة) عشان صفوف الملخص تجمع على إجمالي الصندوق
+        d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}
+        return;}
       special+=n;add('special');return;}
     if(std.includes(w))by[w]=(by[w]||0)+n;else other[w||'؟']=(other[w||'؟']||0)+n;
     add(std.includes(w)?String(w):'o'+(w||'؟'));
@@ -12263,17 +12266,29 @@ function docCountsHTML387_(o,eco){
   // v463: «منها ضلفة فقط» — سطر بيبان بس لو في المقاس ده أبواب من غير حلق وبرور.
   // كلمة «منها» مقصودة: الرقم ده جزء من الأعداد اللي فوقه، مش بند بيتجمع معاها.
   // v513: صفوف ملخص الأعداد بتظهر بس لو فيها أرقام — الصفوف اللي كلها شرطات اتشالت
-  const dl=d=>{d=d||{s:0,p:0,h:0,both:0};
-    const rows=[['ستاندرد',d.s],['طباعة من الكتالوج',d.pc||0],['طباعة خاصة',d.px||0],['حفر',d.h]];
-    if(anyBoth)rows.push(['حفر وطباعة',d.both]);
-    if(anySp)rows.push(['مقاس خاص',d.sp||0]);
+  // v514: كل صف في ملخص الأعداد بيقول ستاندرد ولا خاص، و«مقاس خاص» بقى صندوق لوحده
+  // للمقاسات اللي مش من المقاسات القياسية (أكبر من ١٠٠ أو مقاس مش قياسي) ومش بيتجمع مع غيره.
+  const dl=(d,isSp)=>{d=d||{s:0,p:0,h:0,both:0};
+    const suf=isSp?'خاص':'ستاندرد';
+    const rows=[['ضلفة '+suf,d.s],['طباعة من الكتالوج '+suf,d.pc||0],['طباعة خاصة '+suf,d.px||0],['حفر '+suf,d.h]];
+    if(anyBoth)rows.push(['حفر وطباعة '+suf,d.both]);
+    if((d.sp||0)>0)rows.push(['منها مقاس مقصوص',d.sp]);
     if((d.lf||0)>0)rows.push(['منها ضلفة فقط',d.lf]);
     return rows.filter(r=>Number(r[1])>0).map(r=>line(r[0],r[1])).join('');};
   const boxes=[];
   if(c.hasDoors){
-    [70,80,90,100].forEach(w=>{if(c.by[w])boxes.push(box('مقاس '+w+' سم',c.by[w],dl(c.cats[String(w)]),sizeGroupColor_(w+' سم')));});
-    Object.keys(c.other).forEach(w=>{if(c.other[w])boxes.push(box('مقاس '+w+' سم',c.other[w],dl(c.cats['o'+w]),sizeGroupColor_(w+' سم')));});
-    if(c.special)boxes.push(box('مقاس خاص',c.special,dl(c.cats.special),sizeGroupColor_('مقاس خاص')));
+    [70,80,90,100].forEach(w=>{if(c.by[w])boxes.push(box('مقاس '+w+' سم',c.by[w],dl(c.cats[String(w)],false),sizeGroupColor_(w+' سم')));});
+    // v514: «مقاس خاص» = العرض أعلى من متر (١٠٠ سم). أي مقاس أقل من كده ومالوش خانة
+    // قياسية بياخد صندوقه لوحده، ومش بيتحسب مع المقاسات الخاصة.
+    const otherBig=Object.keys(c.other).filter(k=>Number(k)>100);
+    Object.keys(c.other).filter(k=>Number(k)<=100).forEach(w=>{if(c.other[w])boxes.push(box('مقاس '+w+' سم',c.other[w],dl(c.cats['o'+w],false),sizeGroupColor_(w+' سم')));});
+    const spKeys=otherBig.concat(c.special?['special']:[]);
+    const spTotal=otherBig.reduce((s,k)=>s+c.other[k],0)+c.special;
+    if(spTotal){
+      const merged={s:0,p:0,h:0,both:0,pc:0,px:0,lf:0};
+      spKeys.forEach(k=>{const d=c.cats[k]||c.cats['o'+k]||{};['s','p','h','both','pc','px','lf'].forEach(f=>merged[f]=(merged[f]||0)+(d[f]||0));});
+      boxes.push(box('مقاس خاص',spTotal,dl(merged,true),sizeGroupColor_('مقاس خاص')));
+    }
   }
   const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F3F6FA',tx:'#14243A',bd:'#9AA7B5'})));
   const tot=c.hasDoors?`<div style="${F}margin-top:4px;display:flex;justify-content:space-between;align-items:baseline;padding:2px 12px;border-radius:8px;${eco?'background:#fff;color:#0A1F44;border:2px solid #0A1F44':'background:#002050;color:#fff'};font-weight:900"><span style="font-size:14px">إجمالي الأبواب</span><span style="font-size:20px">${c.total}</span></div>`:'';
