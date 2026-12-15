@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v512';
+const APP_BUILD = 'v513';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -6694,7 +6694,7 @@ function arabicItemTitle_(it){
     const base = d ? ('باب '+d.code) : (it.code||it.title||'');
     return base + (String(it.milling||'').trim() ? ' (حفر)' : '')
                 + (PRINT_MARK_RE_.test(String(it.title||'')) ? ' (طباعة)' : '')
-                + (approvedPrintMeta_(it)?' '+approvedPrintMarker_(approvedPrintMeta_(it)):'')
+                + (approvedPrintMeta_(it)?' '+approvedPrintMarker_(approvedPrintMeta_(it)):(function(){const fl=flowMeta_(it);return (fl&&fl.source==='catalog'&&fl.pattern)?' · '+fl.pattern:'';})())
                 + (it.itemNote ? ' — '+it.itemNote : '');
   }
   // المقاس محفوظ إنجليزي في الشيت ('10 cm' / '6x9')، والمستند عربي —
@@ -12262,7 +12262,13 @@ function docCountsHTML387_(o,eco){
   const anySp=true;
   // v463: «منها ضلفة فقط» — سطر بيبان بس لو في المقاس ده أبواب من غير حلق وبرور.
   // كلمة «منها» مقصودة: الرقم ده جزء من الأعداد اللي فوقه، مش بند بيتجمع معاها.
-  const dl=d=>{d=d||{s:0,p:0,h:0,both:0};return line('ستاندرد',d.s)+line('طباعة من الكتالوج',d.pc||0)+line('طباعة خاصة',d.px||0)+line('حفر',d.h)+(anyBoth?line('حفر وطباعة',d.both):'')+(anySp?line('مقاس خاص',d.sp||0):'')+((d.lf||0)>0?line('منها ضلفة فقط',d.lf):'');};
+  // v513: صفوف ملخص الأعداد بتظهر بس لو فيها أرقام — الصفوف اللي كلها شرطات اتشالت
+  const dl=d=>{d=d||{s:0,p:0,h:0,both:0};
+    const rows=[['ستاندرد',d.s],['طباعة من الكتالوج',d.pc||0],['طباعة خاصة',d.px||0],['حفر',d.h]];
+    if(anyBoth)rows.push(['حفر وطباعة',d.both]);
+    if(anySp)rows.push(['مقاس خاص',d.sp||0]);
+    if((d.lf||0)>0)rows.push(['منها ضلفة فقط',d.lf]);
+    return rows.filter(r=>Number(r[1])>0).map(r=>line(r[0],r[1])).join('');};
   const boxes=[];
   if(c.hasDoors){
     [70,80,90,100].forEach(w=>{if(c.by[w])boxes.push(box('مقاس '+w+' سم',c.by[w],dl(c.cats[String(w)]),sizeGroupColor_(w+' سم')));});
@@ -12296,6 +12302,7 @@ function orderDesignsHTML_(o,eco){
       + '<div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;height:196px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">'
       + '<img src="'+esc(d.src)+'" alt="رسمة '+esc(d.code)+'" style="display:block;width:100%;height:100%;object-fit:contain">'
       + '</div>'
+      + '<div dir="ltr" style="font-size:16px;font-weight:900;letter-spacing:1.5px;margin-top:4px;color:#0A1F44">'+esc(d.code)+'</div>'
 
       + '</div>';
   }).join('');
