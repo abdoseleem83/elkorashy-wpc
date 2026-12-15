@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v520';
+const APP_BUILD = 'v521';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12293,16 +12293,16 @@ function docCountsHTML387_(o,eco){
   // v517: ملخص الأبواب بقى جدول مسطح واحد بأربع فئات في كل صف (ستاندر/خاص × سادة/طباعة)،
   // ومجموع الأربعة = العدد في نفس الصف. الإكسسوارات بس هي اللي فاضلة بمربعاتها زي ما هي.
   const rows4=docCats4_(o);
-  const T='padding:3px 4px;font-size:12px;border-bottom:1px solid #D8C3B0;text-align:center;font-weight:800;color:#4A2C17';
-  const TH='padding:4px 4px;font-size:10.5px;font-weight:900;background:#A0522D;border-bottom:1.5px solid #7A3E22;text-align:center;color:#FFF7F1';
+  const T='padding:2px 3px;font-size:11.5px;line-height:1.15;border-bottom:1px solid #D8C3B0;text-align:center;font-weight:800;color:#4A2C17';
+  const TH='padding:3px 3px;font-size:10px;font-weight:900;background:#A0522D;border-bottom:1.5px solid #7A3E22;text-align:center;color:#FFF7F1';
   const nn=v=>Number(v)>0?String(v):'<span style="color:#BFA893;font-weight:700">—</span>';
   const sum4=f=>rows4.reduce((s2,r)=>s2+r[f],0);
-  const tt='border-top:2px solid #8B5E3C;background:#fff';
+  const tt='border-top:2px solid #8B5E3C;background:#F4E3D3';
   const pxTot=Object.keys(c.cats).reduce((s2,k)=>s2+(c.cats[k].px||0),0);
   const tableNote='ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص · خاص = مقاس خاص أو محتاج قص · سادة = من غير طباعة · طباعة = فيها طباعة (كتالوج أو تصميم خاص)'+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص مش من الكتالوج':'');
   const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:#fff;border:1.5px solid #8B5E3C"><colgroup><col style="width:46%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:11%"></colgroup>
     <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th><th style="${TH}">ستاندر سادة</th><th style="${TH}">ستاندر طباعة</th><th style="${TH}">خاص سادة</th><th style="${TH}">خاص طباعة</th></tr></thead>
-    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:13.5px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:14.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
+    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:12.5px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:13.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
     <div style="font-size:9.5px;color:#6B4A32;margin-top:3px;line-height:1.4;${F}">${tableNote}</div>`:'';
   const boxes=[];
   const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F6EDE6',tx:'#4A2C17',bd:'#C4A48C'})));
