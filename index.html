@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v523';
+const APP_BUILD = 'v526';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12284,32 +12284,37 @@ function docCats4_(o){
     return {label:(k==='special'?'مقاس خاص (أعلى من 100 أو غير قياسي)':'مقاس '+k.slice(1)+' سم'),qty:b.qty,sc:b.sc,sp:b.sp,cc:b.cc,cp:b.cp};
   });
 }
-function docCountsHTML387_(o,eco){
+function docCountsHTML387_(o,eco,showEmpty){
   const c=docCounts387_(o);
   const F="font-family:Arial,'Helvetica Neue',sans-serif;";
-  // v516: خانة الرقم بقت تقبل ملاحظة صغيرة تحتها («منها ١ مقاس خاص») — جوه نفس الخانة، مش صف بيتجمع مع اللي فوقه.
-  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding:4.5px 8px;border-top:1.5px solid #2E3A48;font-size:12px;line-height:1.2;font-weight:900;color:#4A2C17;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="white-space:nowrap">${l}</span><b style="font-size:13.5px;font-weight:900;color:#4A2C17;text-align:center;line-height:1.15">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:9.5px;font-weight:800;color:#7A2E22;line-height:1.25;margin-top:1px">${sub}</div>`:''}</div>`;};
-  const box=(title,total,lines,g)=>`<div class="keep-blk" style="${F}display:flex;flex-direction:column;height:100%;box-sizing:border-box;border:1.5px solid ${eco?'#9AA7B5':g.bd||'#9AA7B5'};border-radius:8px;overflow:hidden;background:#fff;color:#4A2C17;break-inside:avoid"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;background:${eco?'#F6EDE6':g.hb};color:#4A2C17;font-weight:900"><span style="font-size:13px;line-height:1.2">${title}</span><span style="font-size:18px;line-height:1.2">${total}</span></div><div style="flex:1">${lines}</div></div>`;
-  // v517: ملخص الأبواب بقى جدول مسطح واحد بأربع فئات في كل صف (ستاندر/خاص × سادة/طباعة)،
-  // ومجموع الأربعة = العدد في نفس الصف. الإكسسوارات بس هي اللي فاضلة بمربعاتها زي ما هي.
+  // v526: بلوك «ملخص الأعداد» بقى شبكة كروت: الصف الأول جدول الأبواب + كارت الحلق،
+  // والصف التاني ٣–٤ كروت صغيرة (برور / بروديوم / معبرة / إكسسوار).
+  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px;padding:3px 6px;border-top:1px solid #E4D3C3;font-size:10.5px;line-height:1.25;font-weight:900;color:#4A2C17;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${l}</span><b style="flex:0 0 auto;font-size:11px;font-weight:900;color:#4A2C17">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:8.5px;font-weight:800;color:#7A2E22;line-height:1.25">${sub}</div>`:''}</div>`;};
   const rows4=docCats4_(o);
-  const T='padding:2px 3px;font-size:11.5px;line-height:1.15;border-bottom:1px solid #D8C3B0;text-align:center;font-weight:800;color:#4A2C17';
-  const TH='padding:3px 3px;font-size:10px;font-weight:900;background:#A0522D;border-bottom:1.5px solid #7A3E22;text-align:center;color:#FFF7F1';
+  const T='padding:2.5px 1px;font-size:8.5px;line-height:1.15;border-bottom:1px solid #D8C3B0;text-align:center;font-weight:800;color:#4A2C17';
+  const TH='padding:2.5px 1px;font-size:8.5px;font-weight:900;background:#A0522D;border-bottom:1.5px solid #7A3E22;text-align:center;color:#FFF7F1';
   const nn=v=>Number(v)>0?String(v):'<span style="color:#BFA893;font-weight:700">—</span>';
   const sum4=f=>rows4.reduce((s2,r)=>s2+r[f],0);
   const tt='border-top:2px solid #8B5E3C;background:#F4E3D3';
+  const shortLbl=k=>String(k).replace(/\s*\(.*\)\s*$/,'');
   const pxTot=Object.keys(c.cats).reduce((s2,k)=>s2+(c.cats[k].px||0),0);
-  const tableNote='ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص · خاص = مقاس خاص أو محتاج قص · سادة = من غير طباعة · طباعة = فيها طباعة (كتالوج أو تصميم خاص)'+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص مش من الكتالوج':'');
-  const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:#fff;border:1.5px solid #8B5E3C;width:84%;margin:0 auto"><colgroup><col style="width:40%"><col style="width:11%"><col style="width:12.25%"><col style="width:12.25%"><col style="width:12.25%"><col style="width:12.25%"></colgroup>
-    <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th><th style="${TH}">ستاندر سادة</th><th style="${TH}">ستاندر طباعة</th><th style="${TH}">خاص سادة</th><th style="${TH}">خاص طباعة</th></tr></thead>
-    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:12.5px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:13.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
-    <div style="font-size:9.5px;color:#6B4A32;margin-top:3px;line-height:1.4;${F}">${tableNote}</div>`:'';
-  const boxes=[];
-  const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F6EDE6',tx:'#4A2C17',bd:'#C4A48C'})));
-  const accGrid=boxes.length?`<div style="display:grid;grid-template-columns:repeat(${boxes.length<=4?4:Math.min(6,Math.ceil(boxes.length/2))},minmax(0,1fr));grid-auto-rows:1fr;gap:3px;align-items:stretch;margin-top:6px">${boxes.join('')}</div>`:'';
-  // v518: القسم كله (الجدول + سطر التعريف + مربعات الإكسسوارات) بقى على خلفية
-  // أزرق فاتح هادي بحد رقيق، عشان يبان منفصل عن اللي فوقه من غير ما يبقى صارخ.
-  return `<div data-order-counts="1" style="margin-top:6px;background:#fff;border:1px solid #C4A48C;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#FFF7F1;text-align:center;margin:0 0 4px;line-height:1.3;background:#A0522D;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#FBE8D8">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div><div style="width:88%;margin:0 auto">${doorTable}${accGrid}</div></div>`;
+  const note='ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص · خاص = مقاس أعلى من 100 أو غير قياسي أو محتاج قص · سادة = من غير طباعة · طبع = فيها طباعة (كتالوج أو تصميم خاص)'+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص':'');
+  const head=(title,total,on)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 7px;background:${on?'#A0522D':'#B9A79A'};color:#FFF7F1;font-weight:900"><span style="font-size:11.5px;line-height:1.2">${title}</span><span style="font-size:15px;line-height:1.1">${total}</span></div>`;
+  const card=(body,bd,flex)=>`<div class="keep-blk" style="${F}${flex};display:flex;flex-direction:column;box-sizing:border-box;border:1.5px solid ${bd};border-radius:8px;overflow:hidden;background:#fff;color:#4A2C17;break-inside:avoid">${body}</div>`;
+  const doorCard=c.hasDoors?card(head('الأبواب',sum4('qty'),1)+`<div style="flex:1;padding:0 5px 3px">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;${F}background:#fff"><colgroup><col style="width:27%"><col style="width:9%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+    <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th><th style="${TH}">ستاندر سادة</th><th style="${TH}">ستاندر طبع</th><th style="${TH}">خاص سادة</th><th style="${TH}">خاص طبع</th></tr></thead>
+    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${shortLbl(r.label)}</td><td style="${T};font-size:9px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:9.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
+    <div style="font-size:8px;color:#6B4A32;margin-top:2px;line-height:1.3;${F}">${note}</div></div>`,'#8B5E3C','flex:0 0 66%'):'';
+  const accDefs=[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]];
+  const accCard=(a,flex)=>{const t=a[0],tot=a[1],list=a[2],z=!(Number(tot)>0);
+    const body=head(t,z?'—':tot,!z)+(z?`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#B9A79A;padding:8px">لا يوجد</div>`:`<div style="flex:1">${(list||[]).map(([k,v])=>line(k,v)).join('')}</div>`);
+    return card(body,'#C4A48C',flex);};
+  const frameCard=accCard(accDefs[0],c.hasDoors?'flex:1 1 0;min-width:0':'flex:0 0 100%');
+  const row1=(doorCard||(c.frameRods>0||showEmpty))?`<div style="display:flex;gap:4px;align-items:flex-start">${doorCard}${(c.hasDoors&&!(c.frameRods>0||showEmpty))?'':frameCard}</div>`:'';
+  const rest=accDefs.slice(1).filter(a=>Number(a[1])>0||showEmpty).map(a=>accCard(a,'flex:1 1 0;min-width:0'));
+  const row2=rest.length?`<div style="display:flex;gap:4px;align-items:stretch;margin-top:4px">${rest.join('')}</div>`:'';
+  return `<div data-order-counts="1" style="margin-top:6px;background:#fff;border:1px solid #C4A48C;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#FFF7F1;text-align:center;margin:0 0 5px;line-height:1.3;background:#A0522D;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#FBE8D8">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${row1}${row2}</div>`;
 }
 /* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
    وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
