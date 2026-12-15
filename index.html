@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v517';
+const APP_BUILD = 'v518';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -4991,7 +4991,7 @@ function viewNew(){ensureMeter357_();
     <div data-sumlabel="add-fr" style="margin:9px 2px 0;font-size:13px;font-weight:700;color:#5A6B7C;text-align:center">${!state.fr.code ? 'اختر اللون الأول (كود الباب)'
         : (frRods>0 ? (
             (frKind==='full' && !frNonStd)
-              ? `أضف ${frQty} طقم — حلق كامل ${frSel.cm} سم ${esc(state.fr.code)}${state.fr.doorW?' — لباب '+state.fr.doorW+' سم':''}${frBrTxt}`
+              ? `أضف ${frQty} طقم — حلق فقط ${frSel.cm} سم ${esc(state.fr.code)}${state.fr.doorW?' — لباب '+state.fr.doorW+' سم':''}${frBrTxt}`
               : `أضف ${frRods} عود — حلق ${frSel.cm} سم ${esc(state.fr.code)}${state.fr.doorW?' — لباب '+state.fr.doorW+' سم':''}${frBrTxt}`
           )
           : (frKind==='full' ? 'اكتب الكمية' : 'اكتب عدد الأعواد وطولها'))}</div>
@@ -6699,7 +6699,7 @@ function arabicItemTitle_(it){
   }
   // المقاس محفوظ إنجليزي في الشيت ('10 cm' / '6x9')، والمستند عربي —
   // arabicSizeText_ بتحوّله لـ '10 سم' وبتسيب اللي مش على الصيغة دي زي ما هو.
-  // ⚠️ وصف الحلق اللي على الشيت بقى عربي كامل ('حلق كامل 10 سم — A01')، فالسطر
+  // ⚠️ وصف الحلق اللي على الشيت بقى عربي كامل ('حلق فقط 10 سم — A01'، وكان 'حلق كامل')، فالسطر
   // كان بيطلع في المستندات «حلق حلق كامل 10 سم — A01 — A01» — الاسم والكود متكررين.
   if(it.type==='Frame' || it.type==='Bror'){
     const بادئة = it.type==='Frame' ? 'حلق' : 'برور';
@@ -10544,9 +10544,11 @@ function addRod(kind){
         else{
           state.cart.push({
             kind:'frame', key, qty, code:st.code, rodCm:0, isSet:true, perM:f.price, price:setPrice, frCm:f.cm,
-            spec: 'حلق كامل '+f.cm+' سم'+(st.code?' — '+st.code:''),
-            title: 'حلق كامل باب '+f.cm+' سم'+(st.code?' — '+st.code:'')+forDoor+(st.note?' — ملاحظة: '+st.note:''),
-            titleEn: 'Full Door Frame '+f.cm+' cm'+(st.code?' - '+st.code:''),
+            // v518: «حلق فقط» بدل «حلق كامل» — الطقم بيتطلب لوحده من غير باب،
+            // وكلمة «كامل» كانت بتوهم إن معاه حاجة تانية. البرور بيفضل سطر لوحده.
+            spec: 'حلق فقط '+f.cm+' سم'+(st.code?' — '+st.code:''),
+            title: 'حلق فقط '+f.cm+' سم'+(st.code?' — '+st.code:'')+forDoor+(st.note?' — ملاحظة: '+st.note:''),
+            titleEn: 'Door Frame '+f.cm+' cm'+(st.code?' - '+st.code:''),
             doorW: st.doorW||'', note: st.note||''
           });
         }
@@ -10643,7 +10645,7 @@ function addRod(kind){
 
   saveCart_();
   clearPulledLine_();
-  toast(addedIsSet ? ('اتضاف '+added+' طقم حلق كامل') : ('اتضاف '+added+' عود'));
+  toast(addedIsSet ? ('اتضاف '+added+' طقم حلق فقط') : ('اتضاف '+added+' عود'));
   render();
 }
 
@@ -11047,7 +11049,7 @@ function adminEditOrderWith_(o, its){
       const rodCm = مدموج ? null : (String(it.unit||'').match(/^rod\s+(\d+(?:\.\d+)?)/)||[])[1];
       // ⚠️ سطر «الحلق الكامل» كان بيرجع من السيرفر من غير علامة الطقم، فالسلة
       // تعرضه «٥ عود» بدل «٥ طقم» — ولو الطلب اتبعت تاني بيتسجّل ٥ أعواد بدل ١٥.
-      const طقم = isFr && (String(it.unit||'')==='set' || /^حلق كامل/.test(String(it.size||'')));
+      const طقم = isFr && (String(it.unit||'')==='set' || /^حلق (?:كامل|فقط)/.test(String(it.size||'')));
       // سُمك الحلق (١٠ سم…) مش موجود في وصف السطر المدموج — بناخده من الاسم الإنجليزي
       const frCm = isFr ? Number((String(it.title||'').match(/Frame\s+(\d+(?:\.\d+)?)\s*cm/i)||[])[1]) : 0;
       // وتفصيل الأطوال بيترجع من الوصف عشان تعديل السطر ما يحوّلوش لطقم استاندر
@@ -11938,12 +11940,12 @@ function doorWH_(sizeEn, doorHeight){
 }
 
 // عرض الحلق (10/15/20) للسطر المنفصل: من الحقل المحفوظ في السلة، وإلا من الاسم
-// ('Door Frame 15 cm' / 'حلق كامل 15 سم'). مقاسات القائم/العارضة (208، 75) مش بتتلقط.
+// ('Door Frame 15 cm' / 'حلق فقط 15 سم' — والطلبات القديمة 'حلق كامل 15 سم'). مقاسات القائم/العارضة (208، 75) مش بتتلقط.
 function docFrameCm_(it){
   if(Number(it.frCm)>0) return String(Number(it.frCm));
   const src = [it.titleEn, it.title, it.spec, it.sizeEn].map(x=>String(x||'')).join(' | ');
   const m = /Frame\s+(\d+(?:\.\d+)?)\s*cm/i.exec(src)
-         || /حلق(?:\s+كامل)?(?:\s+باب)?\s+(\d+(?:\.\d+)?)\s*سم/.exec(src);
+         || /حلق(?:\s+(?:كامل|فقط))?(?:\s+باب)?\s+(\d+(?:\.\d+)?)\s*سم/.exec(src);
   return m ? m[1] : '';
 }
 // مقاس البرور (6×9 / 4×8) للسطر المنفصل — أول مقاس مكتوب في الوصف
@@ -12291,21 +12293,23 @@ function docCountsHTML387_(o,eco){
   // v517: ملخص الأبواب بقى جدول مسطح واحد بأربع فئات في كل صف (ستاندر/خاص × سادة/طباعة)،
   // ومجموع الأربعة = العدد في نفس الصف. الإكسسوارات بس هي اللي فاضلة بمربعاتها زي ما هي.
   const rows4=docCats4_(o);
-  const T='padding:6px 8px;font-size:12.5px;border-bottom:1px solid #C9D2DC;text-align:center;font-weight:800;color:#000';
-  const TH='padding:7px 6px;font-size:11.5px;font-weight:900;background:#E9EEF4;border-bottom:1.5px solid #2E3A48;text-align:center;color:#0A1F44';
+  const T='padding:3.5px 6px;font-size:12px;border-bottom:1px solid #C9D2DC;text-align:center;font-weight:800;color:#000';
+  const TH='padding:4.5px 5px;font-size:11px;font-weight:900;background:#DCE5F1;border-bottom:1.5px solid #2E3A48;text-align:center;color:#0A1F44';
   const nn=v=>Number(v)>0?String(v):'<span style="color:#98A2AE;font-weight:700">—</span>';
   const sum4=f=>rows4.reduce((s2,r)=>s2+r[f],0);
-  const tt='border-top:2px solid #2E3A48;background:#F4F7FA';
+  const tt='border-top:2px solid #2E3A48;background:#E2EAF4';
   const pxTot=Object.keys(c.cats).reduce((s2,k)=>s2+(c.cats[k].px||0),0);
   const tableNote='ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص · خاص = مقاس خاص أو محتاج قص · سادة = من غير طباعة · طباعة = فيها طباعة (كتالوج أو تصميم خاص)'+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص مش من الكتالوج':'');
-  const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:#fff;border:1.5px solid #2E3A48">
+  const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:transparent;border:1.5px solid #2E3A48">
     <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th><th style="${TH}">ستاندر سادة</th><th style="${TH}">ستاندر طباعة</th><th style="${TH}">خاص سادة</th><th style="${TH}">خاص طباعة</th></tr></thead>
-    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:15px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:16px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
-    <div style="font-size:10.5px;color:#526171;margin-top:4px;line-height:1.5;${F}">${tableNote}</div>`:'';
+    <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:13.5px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:14.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
+    <div style="font-size:9.5px;color:#526171;margin-top:3px;line-height:1.4;${F}">${tableNote}</div>`:'';
   const boxes=[];
   const accB=boxes;const accL=l=>(l||[]).map(([k,v])=>line(k,v)).join('');[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]].filter(a=>a[1]).forEach(a=>accB.push(box(a[0],a[1],accL(a[2]),{hb:'#F3F6FA',tx:'#14243A',bd:'#9AA7B5'})));
   const accGrid=boxes.length?`<div style="display:grid;grid-template-columns:repeat(${boxes.length<=4?4:Math.min(6,Math.ceil(boxes.length/2))},minmax(0,1fr));grid-auto-rows:1fr;gap:3px;align-items:stretch;margin-top:6px">${boxes.join('')}</div>`:'';
-  return `<div data-order-counts="1" style="margin-top:6px"><div style="font-size:10px;color:#526171;margin-bottom:2px;line-height:1.2">ملخص الأعداد؛ المقاسات والأعداد بالجدول هي المعتمدة.</div>${doorTable}${accGrid}</div>`;
+  // v518: القسم كله (الجدول + سطر التعريف + مربعات الإكسسوارات) بقى على خلفية
+  // أزرق فاتح هادي بحد رقيق، عشان يبان منفصل عن اللي فوقه من غير ما يبقى صارخ.
+  return `<div data-order-counts="1" style="margin-top:6px;background:#EDF2F9;border:1px solid #C4D0DE;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11px;font-weight:900;color:#0A1F44;text-align:center;margin:0 0 3px;line-height:1.25">ملخص الأعداد<span style="font-weight:700;color:#526171">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${doorTable}${accGrid}</div>`;
 }
 /* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
    وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
@@ -12337,7 +12341,7 @@ function orderDesignsHTML_(o,eco){
     const uses=[...new Set(d.rows)].join(' · ');
     return '<div data-order-design="'+esc(d.code)+'" class="keep-blk" style="flex:1 1 150px;max-width:190px;box-sizing:border-box;border:1.5px solid #9AA7B5;border-radius:10px;background:#fff;padding:5px 5px 4px;text-align:center;break-inside:avoid">'
       + '<div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;height:196px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">'
-      + '<img src="'+esc(d.src)+'" alt="رسمة '+esc(d.code)+'" style="display:block;width:100%;height:100%;object-fit:contain">'
+      + '<img src="'+esc(d.src)+'" alt="رسمة '+esc(d.code)+'" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto">'
       + '</div>'
       + '<div dir="ltr" style="font-size:16px;font-weight:900;letter-spacing:1.5px;margin-top:4px;color:#0A1F44">'+esc(d.code)+'</div>'
       + '<div style="font-size:11px;font-weight:900;margin-top:1px;color:#0A1F44">'+doorsCountTxt_(d.qty)+'</div>'
@@ -12355,7 +12359,7 @@ function catalogDrawingBlock_(code,h){
   if(!code) return '';
   let src=''; try{ src=catalogImg_(code)||''; }catch(e){ src=''; }
   if(!src) return '';
-  return '<div data-catalog-drawing="1" style="margin:3px 2px 2px"><div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;display:flex;align-items:center;justify-content:center;height:'+h+'px;box-sizing:border-box"><img src="'+esc(src)+'" alt="رسمة '+esc(code)+'" style="display:block;width:100%;height:100%;object-fit:contain"></div><div dir="ltr" style="font-size:11px;font-weight:900;margin-top:2px;letter-spacing:.5px">'+esc(code)+'</div></div>';
+  return '<div data-catalog-drawing="1" style="margin:3px 2px 2px"><div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;display:flex;align-items:center;justify-content:center;height:'+h+'px;box-sizing:border-box"><img src="'+esc(src)+'" alt="رسمة '+esc(code)+'" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto"></div><div dir="ltr" style="font-size:11px;font-weight:900;margin-top:2px;letter-spacing:.5px">'+esc(code)+'</div></div>';
 }
 function docTotalsHTML(o,eco){
   const items=o.items||[], doorItems=items.filter(it=>it.kind==='door');
@@ -12407,7 +12411,7 @@ function docTotalsHTML(o,eco){
     const refW=eco?(twoDesigns?132:150):(twoDesigns?148:170);
     const upl=hasDesign?previews.filter(pr=>pr.src):[];
     const kindLbl=previews.map(pr=>pr.label).filter(Boolean).join(' + ');
-    const references=upl.map(pr=>`<div data-artwork-reference="${pr.label==='حفر'?'engrave':'print'}" style="margin-top:3px"><div style="font-size:9px;font-weight:800;line-height:1.3">${pr.label}</div><div style="height:${upl.length>1?'60':'124'}px;background:#fff;border:1px solid #CCD4DD;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:1px 2px 0"><img data-print-reference="1" src="${esc(pr.src)}" style="display:block;width:100%;height:100%;object-fit:contain"></div></div>`).join('');
+    const references=upl.map(pr=>`<div data-artwork-reference="${pr.label==='حفر'?'engrave':'print'}" style="margin-top:3px"><div style="font-size:9px;font-weight:800;line-height:1.3">${pr.label}</div><div style="height:${upl.length>1?'60':'124'}px;background:#fff;border:1px solid #CCD4DD;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:1px 2px 0"><img data-print-reference="1" src="${esc(pr.src)}" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto"></div></div>`).join('');
     const designTag=hasDesign&&!upl.length?`<div data-design-label="1" style="font-size:9px;font-weight:800;line-height:1.3;margin-top:1px">${kindLbl}</div>`:'';
     const pictures=eco?'':(upl.length?references:technical+designTag);
     return `<div data-door-drawing="1" class="keep-blk" style="${big?`flex:0 1 ${twoDesigns?'440':'320'}px;min-width:${twoDesigns?'430':'300'}px;padding:7px 5px 6px;`:'min-width:0;padding:4px 1px;'}background:${bg};border:1.5px solid ${bd};border-radius:10px;text-align:center;color:#000;box-sizing:border-box;break-inside:avoid;overflow-wrap:anywhere">
@@ -13717,23 +13721,86 @@ async function checkOfflineReady280_(){
  el.textContent=ready?'ملفات الأوفلاين جاهزة على الجهاز · الطلب ورسوماته لازم يكونوا محفوظين عليه':'ملفات الأوفلاين لسه بتتجهز؛ افتح التطبيق بالنت لحد ما تجهز';
  }catch(e){el.textContent='تجهيز الأوفلاين لم يتأكد على الجهاز؛ افتحه بالنت أول مرة';}
 }
+/* v518: شريط «فيه تحديث» — أزرق بينبض، ثابت فوق فايفضل باين مع السكرول،
+   وبيظهر بس لما تكون فيه نسخة جديدة مستنية فعلًا. الدوس عليه بيحدّث فورًا،
+   ولو فيه خانة بتتكتب أو نافذة مفتوحة بيقول للمستخدم يخلّص الأول (مفيش تحديث
+   بياكل شغل ماشي). v518 شالت التفعيل التلقائي للنسخة المستنية: بقت تستنى ضغطته. */
+(function(){
+  const ID='updBar518';
+  let shown=false;
+  function style(){
+    if(document.getElementById(ID+'-css')) return;
+    const st=document.createElement('style'); st.id=ID+'-css';
+    st.textContent='#'+ID+'{position:fixed;left:0;right:0;top:0;z-index:99998;display:flex;align-items:center;justify-content:center;gap:9px;'
+      +'padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px;background:linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6);'
+      +'color:#fff;font-family:Arial,\'Helvetica Neue\',sans-serif;font-size:12.5px;font-weight:900;line-height:1.2;cursor:pointer;'
+      +'box-shadow:0 3px 14px rgba(29,78,216,.45);animation:updPulse518 1.8s ease-in-out infinite}'
+      +'#'+ID+' .ub518{background:#fff;color:#1d4ed8;border:0;border-radius:9px;font:inherit;font-weight:900;padding:4px 11px;cursor:pointer}'
+      +'@keyframes updPulse518{0%,100%{box-shadow:0 3px 14px rgba(29,78,216,.40);filter:brightness(1)}50%{box-shadow:0 8px 26px rgba(59,130,246,.85);filter:brightness(1.12)}}'
+      +'@media (prefers-reduced-motion: reduce){#'+ID+'{animation:none}}';
+    document.head.appendChild(st);
+  }
+  function pad(){ const el=document.getElementById(ID); if(el) document.body.style.paddingTop=el.offsetHeight+'px'; }
+  function flash(msg){
+    const el=document.getElementById(ID); if(!el) return;
+    if(!el._t){ el._t=el.querySelector('span'); }
+    const sp=el._t; if(!sp) return;
+    if(!el._orig) el._orig=sp.textContent;
+    sp.textContent=msg; clearTimeout(el._to);
+    el._to=setTimeout(()=>{ sp.textContent=el._orig; },2600);
+  }
+  function blocked(){
+    try{
+      const a=document.activeElement;
+      if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return 'خلّص اللي بتكتبه الأول وبعدين دوس تحديث';
+      const d=document.querySelector('dialog[open],[role="dialog"]');
+      if(d && d.offsetParent!==null) return 'فيه نافذة مفتوحة. اقفلها وبعدين دوس تحديث';
+    }catch(e){}
+    return '';
+  }
+  function go(){
+    const why=blocked(); if(why){ flash(why); return; }
+    try{
+      navigator.serviceWorker.getRegistration().then(reg=>{
+        if(reg && reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
+        else location.reload();
+      }).catch(()=>location.reload());
+    }catch(e){ location.reload(); }
+  }
+  function show(){
+    if(shown) return; shown=true; style();
+    const el=document.createElement('div'); el.id=ID; el.setAttribute('role','status');
+    el.innerHTML='<span>فيه تحديث جديد للتطبيق</span><button type="button" class="ub518">حدّث دلوقتي</button>';
+    el.addEventListener('click',go);
+    document.body.appendChild(el); pad();
+    window.addEventListener('resize',pad);
+  }
+  function hide(){ shown=false; const el=document.getElementById(ID); if(el) el.remove(); document.body.style.paddingTop=''; }
+  function wire(reg){
+    if(!reg) return;
+    if(reg.waiting && navigator.serviceWorker.controller) show();
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing; if(!nw) return;
+      nw.addEventListener('statechange',()=>{ if(nw.state==='installed' && navigator.serviceWorker.controller) show(); });
+    });
+  }
+  window.updBar518_={show:show,hide:hide,wire:wire};
+
+})();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg=>{
       navigator.serviceWorker.ready.then(()=>checkOfflineReady280_());
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{checkOfflineReady280_();safeReload281_();});
-      // لو لقى نسخة جديدة مستنية، بننبّه على زرار التحديث فوق
-      if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
-      reg.addEventListener('updatefound',()=>{
-        const nw=reg.installing; if(!nw) return;
-        nw.addEventListener('statechange',()=>{
-          if(nw.state==='installed' && navigator.serviceWorker.controller){
-            nw.postMessage({type:'SKIP_WAITING'});
-          }
-        });
+      try{ updBar518_.wire(reg); }catch(e){}
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        checkOfflineReady280_();
+        // v518: لو الشريط ظاهر، معناها إن المستخدم هو اللي دوس تحديث — بنعمل تحديث للصفحة.
+        const bar=document.getElementById('updBar518');
+        if(bar){ location.reload(); return; }
+        safeReload281_();
       });
       reg.update().catch(()=>{});                                // فحص فوري عند الفتح
-      setInterval(()=>reg.update().catch(()=>{}), 60*1000);    // v289: فحص كل دقيقة وهو مفتوح (زي تطبيق الموزعين) — التفعيل يفضل عبر safeReload281_ بحارس الطلب الجاري
+      setInterval(()=>reg.update().catch(()=>{}), 60*1000);    // v289: فحص كل دقيقة وهو مفتوح — التفعيل بقى بضغطة المستخدم من الشريط
     }).catch(()=>{});
   });
 }
