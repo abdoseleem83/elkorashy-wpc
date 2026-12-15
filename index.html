@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v515';
+const APP_BUILD = 'v516';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12259,7 +12259,8 @@ function docCounts387_(o){
 function docCountsHTML387_(o,eco){
   const c=docCounts387_(o);
   const F="font-family:Arial,'Helvetica Neue',sans-serif;";
-  const line=(l,v)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;justify-content:space-between;align-items:baseline;padding:4.5px 8px;border-top:1.5px solid #2E3A48;font-size:12px;line-height:1.2;font-weight:900;color:#000;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="white-space:nowrap">${l}</span><b style="font-size:13.5px;font-weight:900;color:#000">${z?'—':v}</b></div>`;};
+  // v516: خانة الرقم بقت تقبل ملاحظة صغيرة تحتها («منها ١ مقاس خاص») — جوه نفس الخانة، مش صف بيتجمع مع اللي فوقه.
+  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding:4.5px 8px;border-top:1.5px solid #2E3A48;font-size:12px;line-height:1.2;font-weight:900;color:#000;${z?(eco?'background:#E3E3E3;':'background:#FDE0E0;'):''}"><span style="white-space:nowrap">${l}</span><b style="font-size:13.5px;font-weight:900;color:#000;text-align:center;line-height:1.15">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:9.5px;font-weight:800;color:#7A2E22;line-height:1.25;margin-top:1px">${sub}</div>`:''}</div>`;};
   const box=(title,total,lines,g)=>`<div class="keep-blk" style="${F}display:flex;flex-direction:column;height:100%;box-sizing:border-box;border:1.5px solid ${eco?'#9AA7B5':g.bd||'#9AA7B5'};border-radius:8px;overflow:hidden;background:#fff;color:#000;break-inside:avoid"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;background:${eco?'#F3F6FA':g.hb};color:#000;font-weight:900"><span style="font-size:13px;line-height:1.2">${title}</span><span style="font-size:18px;line-height:1.2">${total}</span></div><div style="flex:1">${lines}</div></div>`;
   const anyBoth=Object.values(c.cats).some(d=>d.both);
   const anySp=true;
@@ -12272,9 +12273,15 @@ function docCountsHTML387_(o,eco){
     const suf=isSp?'خاص':'ستاندرد';
     const rows=[['ضلفة '+suf,d.s],['طباعة من الكتالوج '+suf,d.pc||0],['طباعة خاصة '+suf,d.px||0],['حفر '+suf,d.h]];
     if(anyBoth)rows.push(['حفر وطباعة '+suf,d.both]);
-    if((d.sp||0)>0)rows.push(['منها مقاس خاص',d.sp]);
-    if((d.lf||0)>0)rows.push(['منها ضلفة فقط',d.lf]);
-    return rows.filter(r=>Number(r[1])>0).map(r=>line(r[0],r[1])).join('');};
+    const keep=rows.filter(r=>Number(r[1])>0);
+    if(!keep.length)return '';
+    // v516: «منها مقاس خاص» و«منها ضلفة فقط» بقوا ملاحظة صغيرة جوه خانة الرقم نفسها
+    // (تحت الرقم على طول)، مش صف لوحده يتقري كإنه بيتجمع مع اللي فوقه (٣ + ١ = ٤).
+    const notes=[];
+    if((d.sp||0)>0)notes.push('منها '+d.sp+' مقاس خاص');
+    if((d.lf||0)>0)notes.push('منها '+d.lf+' ضلفة فقط');
+    const iMax=keep.reduce((bi,r,i)=>Number(r[1])>Number(keep[bi][1])?i:bi,0);
+    return keep.map((r,i)=>line(r[0],r[1],(i===iMax&&notes.length)?notes.join(' · '):'')).join('');};
   const boxes=[];
   if(c.hasDoors){
     [70,80,90,100].forEach(w=>{if(c.by[w])boxes.push(box('مقاس '+w+' سم',c.by[w],dl(c.cats[String(w)],false),sizeGroupColor_(w+' سم')));});
