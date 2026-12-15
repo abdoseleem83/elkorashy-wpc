@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v522';
+const APP_BUILD = 'v523';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12300,7 +12300,7 @@ function docCountsHTML387_(o,eco){
   const tt='border-top:2px solid #8B5E3C;background:#F4E3D3';
   const pxTot=Object.keys(c.cats).reduce((s2,k)=>s2+(c.cats[k].px||0),0);
   const tableNote='ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص · خاص = مقاس خاص أو محتاج قص · سادة = من غير طباعة · طباعة = فيها طباعة (كتالوج أو تصميم خاص)'+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص مش من الكتالوج':'');
-  const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:#fff;border:1.5px solid #8B5E3C"><colgroup><col style="width:36%"><col style="width:11%"><col style="width:13.25%"><col style="width:13.25%"><col style="width:13.25%"><col style="width:13.25%"></colgroup>
+  const doorTable=c.hasDoors?`<table style="width:100%;border-collapse:collapse;${F}background:#fff;border:1.5px solid #8B5E3C;width:84%;margin:0 auto"><colgroup><col style="width:40%"><col style="width:11%"><col style="width:12.25%"><col style="width:12.25%"><col style="width:12.25%"><col style="width:12.25%"></colgroup>
     <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th><th style="${TH}">ستاندر سادة</th><th style="${TH}">ستاندر طباعة</th><th style="${TH}">خاص سادة</th><th style="${TH}">خاص طباعة</th></tr></thead>
     <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${r.label}</td><td style="${T};font-size:12.5px">${nn(r.qty)}</td><td style="${T}">${nn(r.sc)}</td><td style="${T}">${nn(r.sp)}</td><td style="${T}">${nn(r.cc)}</td><td style="${T}">${nn(r.cp)}</td></tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:13.5px">${sum4('qty')}</td><td style="${T};${tt}">${nn(sum4('sc'))}</td><td style="${T};${tt}">${nn(sum4('sp'))}</td><td style="${T};${tt}">${nn(sum4('cc'))}</td><td style="${T};${tt}">${nn(sum4('cp'))}</td></tr></tbody></table>
     <div style="font-size:9.5px;color:#6B4A32;margin-top:3px;line-height:1.4;${F}">${tableNote}</div>`:'';
