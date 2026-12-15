@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v526';
+const APP_BUILD = 'v527';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12310,11 +12310,11 @@ function docCountsHTML387_(o,eco,showEmpty){
   const accCard=(a,flex)=>{const t=a[0],tot=a[1],list=a[2],z=!(Number(tot)>0);
     const body=head(t,z?'—':tot,!z)+(z?`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#B9A79A;padding:8px">لا يوجد</div>`:`<div style="flex:1">${(list||[]).map(([k,v])=>line(k,v)).join('')}</div>`);
     return card(body,'#C4A48C',flex);};
-  const frameCard=accCard(accDefs[0],c.hasDoors?'flex:1 1 0;min-width:0':'flex:0 0 100%');
-  const row1=(doorCard||(c.frameRods>0||showEmpty))?`<div style="display:flex;gap:4px;align-items:flex-start">${doorCard}${(c.hasDoors&&!(c.frameRods>0||showEmpty))?'':frameCard}</div>`:'';
-  const rest=accDefs.slice(1).filter(a=>Number(a[1])>0||showEmpty).map(a=>accCard(a,'flex:1 1 0;min-width:0'));
-  const row2=rest.length?`<div style="display:flex;gap:4px;align-items:stretch;margin-top:4px">${rest.join('')}</div>`:'';
-  return `<div data-order-counts="1" style="margin-top:6px;background:#fff;border:1px solid #C4A48C;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#FFF7F1;text-align:center;margin:0 0 5px;line-height:1.3;background:#A0522D;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#FBE8D8">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${row1}${row2}</div>`;
+  // v527: الكروت الصغيرة بعرض ثابت (تلث العرض) وبتتكدس تحت بعض في العمود الشمال — ممنوع تتمدد لعرض الصفحة.
+  const smallDefs=accDefs.filter(a=>Number(a[1])>0||showEmpty);
+  const leftCol=smallDefs.length?`<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px">${smallDefs.map(a=>accCard(a,'flex:0 0 auto;width:100%')).join('')}</div>`:'';
+  const grid=(doorCard||leftCol)?`<div style="display:flex;gap:4px;align-items:flex-start">${doorCard?doorCard.replace("flex:0 0 66%",leftCol?"flex:0 0 66%":"flex:0 0 100%"):''}${leftCol}</div>`:'';
+  return `<div data-order-counts="1" style="margin-top:6px;background:#fff;border:1px solid #C4A48C;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#FFF7F1;text-align:center;margin:0 0 5px;line-height:1.3;background:#A0522D;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#FBE8D8">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${grid}</div>`;
 }
 /* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
    وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
