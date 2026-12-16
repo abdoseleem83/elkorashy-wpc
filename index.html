@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v530';
+const APP_BUILD = 'v531';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12288,12 +12288,12 @@ function docCountsHTML387_(o,eco,showEmpty){
   const c=docCounts387_(o);
   const F="font-family:Arial,'Helvetica Neue',sans-serif;";
   /* v530: ألوان الورقة (كحلي/أزرق صلب) بدل الطوبي، ومربع أصغر، وكروت بعرض تلت أو نص */
-  const INK='#14243A', RULE='#D5DDE6', STEEL='#1F5C99', NAVY='#0A1F44', SOFT='#EAF2FA', MUTED='#5B6B7D';
-  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px;padding:3px 5px;border-top:1px solid ${RULE};font-size:9.5px;line-height:1.25;font-weight:900;color:${INK};${z?'background:#F3F6FA;':''}"><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${l}</span><b style="flex:0 0 auto;font-size:11px;font-weight:900;color:${INK}">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:8.5px;font-weight:800;color:#8A3B2E;line-height:1.25">${sub}</div>`:''}</div>`;};
+  const INK='#111111', RULE='#C9D2DC', STEEL='#D6E4F0', NAVY='#E3EDF7', SOFT='#F2F5F8', MUTED='#333333';
+  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px;padding:3px 5px;border-top:1px solid ${RULE};font-size:9.5px;line-height:1.25;font-weight:900;color:${INK};${z?'background:#F3F6FA;':''}"><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${l}</span><b style="flex:0 0 auto;font-size:11px;font-weight:900;color:${INK}">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:8.5px;font-weight:800;color:#7A2E22;line-height:1.25">${sub}</div>`:''}</div>`;};
   const rows4=docCats4_(o);
   const T=`padding:2.5px 1px;font-size:8.5px;line-height:1.15;border-bottom:1px solid ${RULE};text-align:center;font-weight:800;color:${INK}`;
-  const TH=`padding:2.5px 1px;font-size:8.5px;font-weight:900;background:${STEEL};border-bottom:1.5px solid #17456F;text-align:center;color:#FFFFFF`;
-  const nn=v=>Number(v)>0?String(v):'<span style="color:#9AA7B5;font-weight:700">—</span>';
+  const TH=`padding:2.5px 1px;font-size:8.5px;font-weight:900;background:${STEEL};border-bottom:1.5px solid #8FAFCB;text-align:center;color:#000000`;
+  const nn=v=>Number(v)>0?String(v):'<span style="color:#777777;font-weight:700">—</span>';
   const sum4=f=>rows4.reduce((s2,r)=>s2+r[f],0);
   const tt=`border-top:2px solid ${STEEL};background:${SOFT}`;
   const shortLbl=k=>String(k).replace(/\s*\(.*\)\s*$/,'');
@@ -12309,17 +12309,17 @@ function docCountsHTML387_(o,eco,showEmpty){
   if(hasPlain) noteParts.push('سادة = من غير طباعة');
   if(hasPrint) noteParts.push('طباعة = كتالوج أو تصميم خاص مطبوع');
   const note=noteParts.join(' · ')+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص':'');
-  const head=(title,total,on)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 7px;background:${on?STEEL:'#C9D2DC'};color:${on?'#FFFFFF':MUTED};font-weight:900"><span style="font-size:10px;line-height:1.2">${title}</span><span style="font-size:13px;line-height:1.1">${total}</span></div>`;
+  const head=(title,total,on)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 7px;background:${on?STEEL:'#E8EBEE'};border-bottom:1px solid #9FB6CC;color:#000000;font-weight:900"><span style="font-size:10px;line-height:1.2">${title}</span><span style="font-size:13px;line-height:1.1">${total}</span></div>`;
   const card=(body,bd,flex)=>`<div class="keep-blk" style="${F}${flex};display:flex;flex-direction:column;box-sizing:border-box;border:1.5px solid ${bd};border-radius:8px;overflow:hidden;background:#fff;color:${INK};break-inside:avoid">${body}</div>`;
   const doorCard=c.hasDoors?card(head('الأبواب',sum4('qty'),1)+`<div style="flex:1;padding:0 5px 3px">
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;${F}background:#fff"><colgroup><col style="width:${liveCols.length?'30%':'44%'}"><col style="width:${liveCols.length?'11%':'20%'}">${liveCols.map(()=>`<col style="width:${(59/liveCols.length).toFixed(2)}%">`).join('')}</colgroup>
     <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th>${liveCols.map(kv=>`<th style="${TH}">${kv[1]}</th>`).join('')}</tr></thead>
     <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${shortLbl(r.label)}</td><td style="${T};font-size:9px">${nn(r.qty)}</td>${liveCols.map(kv=>`<td style="${T}">${nn(r[kv[0]])}</td>`).join('')}</tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:9.5px">${sum4('qty')}</td>${liveCols.map(kv=>`<td style="${T};${tt}">${nn(sum4(kv[0]))}</td>`).join('')}</tr></tbody></table>
-    <div style="font-size:8px;color:#3E4C5C;margin-top:2px;line-height:1.3;${F}">${note}</div></div>`,'#1F5C99','flex:0 0 44%'):'';
+    <div style="font-size:8px;color:#333333;margin-top:2px;line-height:1.3;${F}">${note}</div></div>`,'#8FAFCB','flex:0 0 44%'):'';
   const accDefs=[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]];
   const accCard=(a,flex)=>{const t=a[0],tot=a[1],list=a[2],z=!(Number(tot)>0);
-    const body=head(t,z?'—':tot,!z)+(z?`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#9AA7B5;padding:8px">لا يوجد</div>`:`<div style="flex:1">${(list||[]).map(([k,v])=>line(k,v)).join('')}</div>`);
-    return card(body,z?'#C9D2DC':'#9AA7B5',flex);};
+    const body=head(t,z?'—':tot,!z)+(z?`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#666666;padding:8px">لا يوجد</div>`:`<div style="flex:1">${(list||[]).map(([k,v])=>line(k,v)).join('')}</div>`);
+    return card(body,z?'#D0D6DC':'#9FB6CC',flex);};
   // v528: مربع «ملخص الأعداد» مابياخدش عرض الصفحة أبدًا — دايمًا جنبه كروت الحلق والبرور
   // (بتظهر حتى لو فاضية بـ«لا يوجد»)، وباقي الفئات تظهر بس لما يبقى فيها عدد.
   const smallDefs=accDefs.filter((a,i)=>i<2||Number(a[1])>0||showEmpty);
@@ -12333,7 +12333,7 @@ function docCountsHTML387_(o,eco,showEmpty){
   const colPct=(100-44)/perRow;
   const boxPct=Math.max(1,Math.min(100,Math.round((c.hasDoors?44:0)+colPct*usedCols)));
   const grid=(doorCardW||leftCol)?`<div style="display:flex;gap:6px;align-items:flex-start">${doorCardW}${leftCol}</div>`:'';
-  return `<div data-order-counts="1" style="width:${boxPct}%;max-width:100%;box-sizing:border-box;margin-top:6px;background:#fff;border:1px solid #B9D4EA;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#FFFFFF;text-align:center;margin:0 0 5px;line-height:1.3;background:${NAVY};border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#C9DCEF">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${grid}</div>`;
+  return `<div data-order-counts="1" style="width:${boxPct}%;max-width:100%;box-sizing:border-box;margin-top:6px;background:#fff;border:1px solid #8FAFCB;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#000000;text-align:center;margin:0 0 5px;line-height:1.3;background:${NAVY};border:1px solid #9FB6CC;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#333333">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${grid}</div>`;
 }
 /* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
    وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
