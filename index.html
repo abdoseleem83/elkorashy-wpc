@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v531';
+const APP_BUILD = 'v532';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12322,18 +12322,16 @@ function docCountsHTML387_(o,eco,showEmpty){
     return card(body,z?'#D0D6DC':'#9FB6CC',flex);};
   // v528: مربع «ملخص الأعداد» مابياخدش عرض الصفحة أبدًا — دايمًا جنبه كروت الحلق والبرور
   // (بتظهر حتى لو فاضية بـ«لا يوجد»)، وباقي الفئات تظهر بس لما يبقى فيها عدد.
-  const smallDefs=accDefs.filter((a,i)=>i<2||Number(a[1])>0||showEmpty);
+  // v532: الفئة اللي مفيهاش أرقام بتختفي خالص — مفيش كروت «لا يوجد»
+  const smallDefs=accDefs.filter(a=>Number(a[1])>0||showEmpty);
   // v530: بندين أو تلاتة → كل كارت تلت العرض، أربعة وأكثر → اتنين في الصف
   const perRow=smallDefs.length>=4?2:3;
   const slotW=`calc(${(100/perRow).toFixed(4)}% - ${perRow===2?'2.5':'3.4'}px)`;
   const leftCol=smallDefs.length?`<div style="flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px">${smallDefs.map(a=>accCard(a,`flex:0 0 ${slotW}`)).join('')}</div>`:'';
-  const doorCardW=leftCol?doorCard:'';
-  // v530: عرض المربع على قد اللي فيه بالظبط — مايتمددش لعرض الصفحة لما الكروت تبقى أقل من صف كامل
-  const usedCols=Math.min(smallDefs.length,perRow);
-  const colPct=(100-44)/perRow;
-  const boxPct=Math.max(1,Math.min(100,Math.round((c.hasDoors?44:0)+colPct*usedCols)));
+  // v532: المربع بياخد عرض الصفحة كامل، وكارت الأبواب بيتمدد لوحده لو مفيش كروت جنبه
+  const doorCardW=leftCol?doorCard:doorCard.replace('flex:0 0 44%','flex:0 0 100%');
   const grid=(doorCardW||leftCol)?`<div style="display:flex;gap:6px;align-items:flex-start">${doorCardW}${leftCol}</div>`:'';
-  return `<div data-order-counts="1" style="width:${boxPct}%;max-width:100%;box-sizing:border-box;margin-top:6px;background:#fff;border:1px solid #8FAFCB;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#000000;text-align:center;margin:0 0 5px;line-height:1.3;background:${NAVY};border:1px solid #9FB6CC;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#333333">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${grid}</div>`;
+  return `<div data-order-counts="1" style="width:100%;box-sizing:border-box;margin-top:6px;background:#fff;border:1px solid #8FAFCB;border-radius:10px;padding:7px 9px 8px"><div style="font-size:11.5px;font-weight:900;color:#000000;text-align:center;margin:0 0 5px;line-height:1.3;background:${NAVY};border:1px solid #9FB6CC;border-radius:5px;padding:4px 8px">ملخص الأعداد<span style="font-weight:700;color:#333333">؛ المقاسات والأعداد بالجدول هي المعتمدة.</span></div>${grid}</div>`;
 }
 /* v512: الرسمة البيضاء بتاعة الكتالوج في الـPDF — الرسمة لوحدها على ورقة بيضا
    وتحت منها كود الرسمة، عشان اللي بيقرا الورقة يعرف الرسمة المطلوبة بالظبط. */
