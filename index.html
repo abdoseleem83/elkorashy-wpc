@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v533';
+const APP_BUILD = 'v534';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12563,7 +12563,6 @@ function docHTMLraw352_(o,mode,priced,eco){
   const showFrameHCol = (o.items||[]).some(it=>it.kind==='door' && it.frame && it.frameHeight);
   return `
   <div style="position:relative;font-family:Arial,'Helvetica Neue',sans-serif;direction:rtl;background:#fff;padding:14px 32px 4px;color:#14243A;${isQuote?'':'display:flex;flex-direction:column;min-height:1100px;'}">
-    ${!eco?`<div style="position:absolute;inset:0;background:url('${ASSETS.logo}') no-repeat center center;background-size:62% auto;opacity:.07;"></div>`:''}
     <div style="position:relative;${isQuote?'':'display:flex;flex-direction:column;flex:1;'}">
       ${docPageIdentityHTML_(o,mode)}
 
@@ -12625,6 +12624,9 @@ function docHTMLraw352_(o,mode,priced,eco){
         <tbody style="background:#fff">${docRows(o,priced,showFrameHCol,eco)}</tbody>
       </table>
       </div>
+
+      <!-- v534: اللوجو بقى بلوك في الورقة بعد جدول الأبواب، وملخص الأعداد بييجي تحته دايمًا -->
+      ${!eco?`<div data-sheet-logo="1" style="margin-top:12px;display:flex;justify-content:center"><img src="${ASSETS.logo}" style="width:62%;max-width:100%;height:auto;display:block;opacity:.07"></div>`:''}
 
       ${isQuote?'':drawingBoxHTML_(o,eco)}
       <div style="${isQuote?'margin-top:auto':'margin-top:14px'}">${orderDesignsHTML_(o,eco)}${docTotalsHTML(o,eco)}${!(o.items||[]).some(it=>["door","frame","bror","mabra","panel"].includes(it.kind))?docDrawingNotes_(o,eco):""}
