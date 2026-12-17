@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v534';
+const APP_BUILD = 'v539';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -5290,7 +5290,7 @@ function viewCart(){
     const cut = isCutLine_(it);
     if(cut&&state.cart.some(x=>x.kind==='door'&&!isCutLine_(x)))return '';
     if(cut) spec += '<br><span style="color:var(--warn-ink)">بيتحسب تلقائي مع الباب — بيتشال لما الباب يتشال</span>';
-    return `<div class="line">${th}<div class="info2"><b>${esc(flowDisplayTitle_(it.title))}</b>
+    return `<div class="line">${th}<div class="info2"><b>${esc(flowDisplayTitle_(it.title))}</b>${it.kind==='door'&&doorLeafOnly_(it)?leafBadge_(it):''}
       <div class="spec">${spec}</div>${priced?`<div class="pr">${money(linePrice(it))} ج</div>`:''}</div>
       ${cut?'':`<div class="lineacts">
         <button class="edit" data-act="edit-line" data-i="${i}" title="تعديل" aria-label="تعديل">${ico("edit")}</button>
@@ -11968,8 +11968,24 @@ function doorLeafOnly_(it){
   const noBror=!b || b==='بدون' || Number(b)===0;
   return noFrame && noBror;
 }
-function leafBadge_(){
-  return ' <span data-leaf-only="1" style="display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:900;white-space:nowrap;vertical-align:middle;margin-inline-start:6px;background:#E8F1FB;color:#0A1F44;border:1px solid #1F78D1">ضلفة فقط</span>';
+// v536: طلب المستخدم (2026-12-17) — الشارة بتتكتب بعرض الضلفة: «ضلفة فقط 80» /
+// «ضلفة فقط 90»، ولو العرض مش من 70/80/90/100 تتكتب «ضلفة فقط متر».
+// وبتظهر في شاشة الطلب بس (مراجعة الطلب + مراجعة الباب)، مش في ورقة التصنيع.
+// عرض بس: مفيش أي حساب أو سعر أو عدّ أو حفظ بيتغيّر.
+function leafWidth_(it){
+  if(!it) return 0;
+  const wh=doorWH_(it.sizeEn||it.size||it.sizeTxt, it.doorHeight);
+  if(wh&&Number(wh.w)>0) return Number(wh.w);
+  const m=/(\d+(?:\.\d+)?)/.exec(String(it.sizeEn||it.size||it.sizeTxt||''));
+  return m?Number(m[1]):0;
+}
+function leafBadgeLabel_(w){
+  const n=Number(w)||0;
+  return [70,80,90,100].includes(n) ? ('ضلفة فقط '+n) : 'ضلفة فقط متر';
+}
+function leafBadge_(it){
+  const txt = leafBadgeLabel_(typeof it==='number' ? it : leafWidth_(it));
+  return ' <span data-leaf-only="1" style="display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:900;white-space:nowrap;vertical-align:middle;margin-inline-start:6px;background:#E8F1FB;color:#0A1F44;border:1px solid #1F78D1">'+txt+'</span>';
 }
 function docRowHTML_(it, idx, priced, showFrameHCol, oddFrameW, titleTxt){
   let widthTxt='—', heightTxt='—', frameW='—', frameH='—', brorTxt='—', qty=it.qty, unit;
@@ -11982,7 +11998,8 @@ function docRowHTML_(it, idx, priced, showFrameHCol, oddFrameW, titleTxt){
   const markH = it.kind==='door' && Number(_whM.h)>0 && Number(_whM.h)!==DOOR_STD_HEIGHT;
   const markCell = v => `<span data-size-mark="1" style="display:inline-block;min-width:30px;padding:1px 9px;border:2px solid #B8790A;border-radius:999px;background:#FFF7E6;color:#0A1F44;font-weight:900;font-size:16px;line-height:1.3">${esc(v)}</span>`;
   // v463: «ضلفة فقط» = الحلق والبرور الاتنين فاضيين — نفس شرط رسمة الموديل القديمة
-  // (!g.frame && !g.dbror). الخانتين بيتعرضوا «—» مع الشارة عشان الجدول ما يناقضهاش أبدًا.
+  // (!g.frame && !g.dbror). الخانتين بيتعرضوا «—» عشان الجدول ما يناقضهاش أبدًا.
+  // v536: الشارة نفسها اتشالت من ورقة التصنيع — بقت في شاشة الطلب بس.
   const leafOnly = doorLeafOnly_(it);
   if(it.kind==='door'){
     const wh = doorWH_(it.sizeEn, it.doorHeight);
@@ -12027,7 +12044,7 @@ function docRowHTML_(it, idx, priced, showFrameHCol, oddFrameW, titleTxt){
     : val(frameW);
   return `<tr${isCut?' style="background:#FFF8E8"':''}>
     <td style="${T};font-size:12px;color:#444">${idx}</td>
-    <td style="${T};text-align:right;padding-inline:8px;overflow-wrap:anywhere"><b style="font-size:14px">${docInlineDims_(flowDisplayTitle_(shownTitle)).replace(/(طباعة|حفر)/g,'<span style="color:#B3261E">$1</span>')}</b>${leafOnly?leafBadge_():''}${isCustomDoor?customBadge_(it):''}${restNote?`<br><span style="font-size:12.5px;font-weight:700;color:#B3261E">${esc(restNote)}</span>`:''}</td>
+    <td style="${T};text-align:right;padding-inline:8px;overflow-wrap:anywhere"><b style="font-size:14px">${docInlineDims_(flowDisplayTitle_(shownTitle)).replace(/(طباعة|حفر)/g,'<span style="color:#B3261E">$1</span>')}</b>${isCustomDoor?customBadge_(it):''}${restNote?`<br><span style="font-size:12.5px;font-weight:700;color:#B3261E">${esc(restNote)}</span>`:''}</td>
     <td style="${T};white-space:nowrap"><b style="font-size:16px;color:#000">${qty}</b> <span style="font-size:11px;color:#333">${esc(unit)}</span></td>
     <td style="${T};${SEP}">${markW?markCell(widthTxt):val(widthTxt)}</td>
     <td style="${T}">${markH?markCell(heightTxt):val(heightTxt)}</td>
@@ -12225,20 +12242,22 @@ function docCounts387_(o){
   const std=[70,80,90,100], by={}, other={}, cats={};let special=0,hafr=0,print=0,total=0;
   doors.forEach(it=>{
     const n=q(it);total+=n;
+    // v537: الضلفة فقط (من غير حلق ومن غير برور) بتفضل في صف مقاسها وبعددها، بس مش بتتوزّع
+    // على ستاندر/خاص — ليها عمود «ضلفة» في جدول الملخص. عرض بس: مفيش أي حساب أو سعر بيتغيّر.
+    const isLeaf=doorLeafOnly_(it);
     if(it.hafr||/\(حفر\)|\(Carved\)/i.test((it.title||'')+(it.titleEn||'')))hafr+=n;
     if(it.print||PRINT_MARK_RE_.test((it.title||'')+(it.titleEn||'')))print+=n;
     const isH=!!(it.hafr||/\(حفر\)|\(Carved\)/i.test((it.title||'')+(it.titleEn||''))),isP=!!(it.print||PRINT_MARK_RE_.test((it.title||'')+(it.titleEn||'')));
     const isPCat=isP&&approvedPrintMode_(it)!=='custom'; // v418: طباعة من الكتالوج مقابل طباعة خاصة
     const cat=isH&&isP?'both':isH?'h':isP?'p':'s';
-    // v463: عدد «ضلفة فقط» في كل مقاس — تحت نفس البند، مش بند لوحده (مش بيتجمع مع الفئات)
-    const isLeaf=doorLeafOnly_(it);
-    const add=(key)=>{const d=cats[key]||(cats[key]={s:0,p:0,h:0,both:0});d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}if(isLeaf)d.lf=(d.lf||0)+n;};
+    const add=(key)=>{if(isLeaf)return;const d=cats[key]||(cats[key]={s:0,p:0,h:0,both:0});d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}};
     const w=widthOf(it);
     if(doorNeedsCut_(it)){
       const home=w>0?std.find(x=>w<=x):0;
-      if(home){by[home]=(by[home]||0)+n;const d=cats[String(home)]||(cats[String(home)]={s:0,p:0,h:0,both:0,sp:0});d.sp=(d.sp||0)+n;if(isLeaf)d.lf=(d.lf||0)+n;
-        // v514: البند المقصوص بيتحسب كمان في نوعه (طباعة/حفر/ضلفة) عشان صفوف الملخص تجمع على إجمالي الصندوق
-        d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}
+      if(home){by[home]=(by[home]||0)+n;
+        if(!isLeaf){const d=cats[String(home)]||(cats[String(home)]={s:0,p:0,h:0,both:0,sp:0});d.sp=(d.sp||0)+n;
+        // v514: البند المقصوص بيتحسب كمان في نوعه (طباعة/حفر) عشان صفوف الملخص تجمع على إجمالي الصندوق
+        d[cat]+=n;if(cat==='p'){if(isPCat)d.pc=(d.pc||0)+n;else d.px=(d.px||0)+n;}}
         return;}
       special+=n;add('special');return;}
     if(std.includes(w))by[w]=(by[w]||0)+n;else other[w||'؟']=(other[w||'؟']||0)+n;
@@ -12274,14 +12293,18 @@ function docCats4_(o){
     if(cut){ const home=w>0?STDW.find(x=>w<=x):0; if(home){key='s'+home;custom=true;} else {key='special';custom=true;} }
     else if(STDW.includes(w)){ key='s'+w; custom=false; }
     else { key=w>100?'special':'o'+w; custom=w>100; }
-    const b=get(key); b.qty+=n; const p=isP(it);
+    const b=get(key);
+    // v538: الضلفة فقط بتتحسب في عمود «ضلفة» بس — مش في العدد ولا في ستاندر ولا خاص
+    // v539: والضلفة بمقاس غير قياسي ليها عمود «ضلفة خاصة» لوحده (وتفضل في صف المقاس الأكبر)
+    if(doorLeafOnly_(it)){ if(custom) b.lfc=(b.lfc||0)+n; else b.lf=(b.lf||0)+n; return; }
+    b.qty+=n; const p=isP(it);
     if(custom){ if(p) b.cp+=n; else b.cc+=n; } else { if(p) b.sp+=n; else b.sc+=n; }
   });
   const rank=k=>k==='special'?3:(k.charAt(0)==='o'?2:1);
   const num=k=>Number(String(k).replace(/[^0-9.]/g,''))||0;
   return Object.keys(B).sort((a,b)=>(rank(a)-rank(b))||(num(a)-num(b))).map(k=>{
     const b=B[k];
-    return {label:(k==='special'?'مقاس خاص (أعلى من 100 أو غير قياسي)':'مقاس '+k.slice(1)+' سم'),qty:b.qty,sc:b.sc,sp:b.sp,cc:b.cc,cp:b.cp};
+    return {label:(k==='special'?'مقاس خاص (أعلى من 100 أو غير قياسي)':'مقاس '+k.slice(1)+' سم'),qty:b.qty,sc:b.sc,sp:b.sp,cc:b.cc,cp:b.cp,lf:b.lf||0,lfc:b.lfc||0};
   });
 }
 function docCountsHTML387_(o,eco,showEmpty){
@@ -12299,19 +12322,27 @@ function docCountsHTML387_(o,eco,showEmpty){
   const shortLbl=k=>String(k).replace(/\s*\(.*\)\s*$/,'');
   const pxTot=Object.keys(c.cats).reduce((s2,k)=>s2+(c.cats[k].px||0),0);
   // v529: أعمدة الملخص بتتحرك على الموجود — العمود الفاضي مايظهرش خالص بدل «—»
-  const CATCOLS=[['sc','ستاندر سادة'],['sp','ستاندر طباعة'],['cc','خاص سادة'],['cp','خاص طباعة']];
+  // v537: عمود «ضلفة» في نفس الجدول — بيظهر بس لما فيه ضلفة في الأوردر
+  // v539: وعمود «ضلفة خاصة» جنبه للضلفة بمقاس غير قياسي
+  const CATCOLS=[['sc','ستاندر سادة'],['sp','ستاندر طباعة'],['cc','خاص سادة'],['cp','خاص طباعة'],['lf','ضلفة'],['lfc','ضلفة خاصة']];
   const liveCols=CATCOLS.filter(kv=>sum4(kv[0])>0);
   const hasStd=liveCols.some(kv=>kv[0].charAt(0)==='s'), hasSpec=liveCols.some(kv=>kv[0].charAt(0)==='c');
-  const hasPlain=liveCols.some(kv=>kv[0]==='sc'||kv[0]==='cc'), hasPrint=liveCols.some(kv=>kv[0]==='sp'||kv[0]==='cp');
+  const hasPlain=liveCols.some(kv=>kv[0]==='sc'||kv[0]==='cc'), hasPrint=liveCols.some(kv=>kv[0]==='sp'||kv[0]==='cp'), hasLeaf=liveCols.some(kv=>kv[0]==='lf'||kv[0]==='lfc'), hasLeafC=liveCols.some(kv=>kv[0]==='lfc');
   const noteParts=[];
   if(hasStd) noteParts.push('ستاندر = مقاس قياسي (70 / 80 / 90 / 100) بارتفاع 215 من غير قص');
   if(hasSpec) noteParts.push('خاص = مقاس أعلى من 100 أو غير قياسي أو محتاج قص');
   if(hasPlain) noteParts.push('سادة = من غير طباعة');
   if(hasPrint) noteParts.push('طباعة = كتالوج أو تصميم خاص مطبوع');
+  if(hasLeaf) noteParts.push('ضلفة = من غير حلق ومن غير برور، وبتتعد لوحدها مش على الأبواب'+(hasLeafC?' (ضلفة خاصة = ضلفة بمقاس غير قياسي)':''));
+  // v538: المقاس الخاص بينزل في صف المقاس الأكبر — يتقال حتى لو عمود «خاص» مش ظاهر
+  if(((o&&o.items)||[]).some(it=>it.kind==='door'&&doorNeedsCut_(it))) noteParts.push('مقاس خاص بينزل في صف المقاس الأكبر');
   const note=noteParts.join(' · ')+(pxTot?' · منهم '+pxTot+' طباعته تصميم خاص':'');
-  const head=(title,total,on)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 7px;background:${on?STEEL:'#E8EBEE'};border-bottom:1px solid #9FB6CC;color:#000000;font-weight:900"><span style="font-size:10px;line-height:1.2">${title}</span><span style="font-size:13px;line-height:1.1">${total}</span></div>`;
+  const head=(title,total,on,extra)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 7px;background:${on?STEEL:'#E8EBEE'};border-bottom:1px solid #9FB6CC;color:#000000;font-weight:900"><span style="font-size:10px;line-height:1.2">${title}</span><span style="font-size:13px;line-height:1.1">${total}${extra||''}</span></div>`;
   const card=(body,bd,flex)=>`<div class="keep-blk" style="${F}${flex};display:flex;flex-direction:column;box-sizing:border-box;border:1.5px solid ${bd};border-radius:8px;overflow:hidden;background:#fff;color:${INK};break-inside:avoid">${body}</div>`;
-  const doorCard=c.hasDoors?card(head('الأبواب',sum4('qty'),1)+`<div style="flex:1;padding:0 5px 3px">
+  // v538: رقم الهيدر = الأبواب بس، وجنبه رقم صغير للضلفة عشان ما يتخلطوش
+  const leafSum=sum4('lf')+sum4('lfc');
+  const leafChip=leafSum?`<span style="font-size:9.5px;font-weight:900;color:#0A1F44;background:#fff;border:1px solid #9FB6CC;border-radius:4px;padding:1px 5px;margin-inline-start:6px;white-space:nowrap">ضلفة ${leafSum}</span>`:'';
+  const doorCard=c.hasDoors?card(head('الأبواب',sum4('qty'),1,leafChip)+`<div style="flex:1;padding:0 5px 3px">
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;${F}background:#fff"><colgroup><col style="width:${liveCols.length?'30%':'44%'}"><col style="width:${liveCols.length?'11%':'20%'}">${liveCols.map(()=>`<col style="width:${(59/liveCols.length).toFixed(2)}%">`).join('')}</colgroup>
     <thead><tr><th style="${TH};text-align:right">المقاس</th><th style="${TH}">العدد</th>${liveCols.map(kv=>`<th style="${TH}">${kv[1]}</th>`).join('')}</tr></thead>
     <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${shortLbl(r.label)}</td><td style="${T};font-size:9px">${nn(r.qty)}</td>${liveCols.map(kv=>`<td style="${T}">${nn(r[kv[0]])}</td>`).join('')}</tr>`).join('')}<tr><td style="${T};${tt};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${tt};font-size:9.5px">${sum4('qty')}</td>${liveCols.map(kv=>`<td style="${T};${tt}">${nn(sum4(kv[0]))}</td>`).join('')}</tr></tbody></table>
@@ -12445,7 +12476,7 @@ function docTotalsHTML(o,eco){
       ${pictures?'<div>'+pictures+'</div>':''}
       
       <div dir="ltr" style="font-size:${big?'11px':'9.5px'};font-weight:800;margin:2px 0">${esc(g.code||'بدون كود')}${g.approved?' · '+esc(g.approved.code)+' / R'+esc(g.approved.rev):''}</div>${g.approved&&g.approved.sampleColor!==g.code?'<div data-approved-source-color style="font-size:11px;line-height:1.6;font-weight:800;padding:5px;margin:4px 0;border:1px solid #D9A441;background:#FFF1D6;border-radius:5px">'+esc(approvedPrintReferenceNote_(g.code,g.approved.sampleColor))+'</div>':''}
-      <div data-door-components="1" style="font-size:${big?'10.5px':'8.5px'};line-height:${big?'1.55':'1.4'};font-weight:800;margin:${big?'3px 0':'2px 0'};min-height:${big?'33px':'0'}">${g.frame?`<div style="color:#493E31">حلق ${g.frame} سم${g.frameHeight?' · ارتفاع '+g.frameHeight+' سم':''}</div>`:''}${g.dbror?`<div style="color:#493E31">برور ${ltrDims_(g.dbror)}</div>`:''}${!g.frame&&!g.dbror?'<div>ضلفة فقط</div>':''}</div>
+      <div data-door-components="1" style="font-size:${big?'10.5px':'8.5px'};line-height:${big?'1.55':'1.4'};font-weight:800;margin:${big?'3px 0':'2px 0'};min-height:${big?'33px':'0'}">${g.frame?`<div style="color:#493E31">حلق ${g.frame} سم${g.frameHeight?' · ارتفاع '+g.frameHeight+' سم':''}</div>`:''}${g.dbror?`<div style="color:#493E31">برور ${ltrDims_(g.dbror)}</div>`:''}</div>
       <div data-door-quantity="1" style="display:inline-block;background:#fff;border:1px solid ${bd};border-radius:8px;padding:1px ${big?'10px':'3px'};margin-top:2px;font-size:${big?'16px':'10px'};font-weight:900;line-height:1.35">${g.qty} <span style="font-size:${big?'11px':'8.5px'};font-weight:800">باب</span></div>
       ${twoDesigns?'':''}
     </div>`;
@@ -12626,6 +12657,10 @@ function docHTMLraw352_(o,mode,priced,eco){
       </div>
 
       <!-- v534: اللوجو بقى بلوك في الورقة بعد جدول الأبواب، وملخص الأعداد بييجي تحته دايمًا -->
+      <!-- v536: «ضلفة فقط» بقى بالمقاس وفي شاشة الطلب بس، واتشال من ورقة التصنيع -->
+      <!-- v537: عمود «ضلفة» خامس في جدول ملخص الأعداد — الضلفة فقط بتتحسب فيه بس -->
+      <!-- v538: العدد والهيدر والإجمالي للأبواب بس، والضلفة في عمودها ورقم صغير جنب الهيدر -->
+      <!-- v539: عمود «ضلفة خاصة» جنب «ضلفة» — الضلفة بمقاس غير قياسي ليها عمودها -->
       ${!eco?`<div data-sheet-logo="1" style="margin-top:12px;display:flex;justify-content:center"><img src="${ASSETS.logo}" style="width:62%;max-width:100%;height:auto;display:block;opacity:.07"></div>`:''}
 
       ${isQuote?'':drawingBoxHTML_(o,eco)}
@@ -13024,7 +13059,10 @@ function flowPhoto_(){const f=doorFlow_,v=f.variants[0]||{},src=flowThumb_();if(
  if(v&&Number(v.frame)>0&&!noRings)leaf=`<i style="display:inline-block;padding:6px 6px 0;border:1px solid #746B5F;border-bottom:0;${doorRingStyle_(f.code,src)}line-height:0">${leaf}</i>`;
  if(v&&v.dbror&&!noRings)leaf=`<i style="display:inline-block;padding:5px 5px 0;border:1px solid #746B5F;border-bottom:0;${doorRingStyle_(f.code,src)}line-height:0">${leaf}</i>`;
  return `<div class="flow-photo">${v.w?`<b>${esc(v.w)} سم</b>`:''}<div class="flow-photo-row">${leaf}${v.h?`<span>${esc(v.h)}</span>`:''}</div><small>معاينة المقاس الأول، كل المقاسات في الملخص</small></div>`;}
-function flowSummary_(){const f=doorFlow_;return f.variants.map((v,i)=>`<div class="flow-summary"><b>المقاس ${i+1} · ${esc(v.w)} × ${esc(v.h)} سم · ${esc(v.qty)} باب</b><div>حلق ${v.frame?esc(v.frame)+' سم'+(v.frameHeight?' · ارتفاع '+esc(v.frameHeight)+' سم':' · استاندر'):'بدون'} · برور <bdi>${esc(v.dbror||'بدون')}</bdi></div></div>`).join('');}
+function flowSummary_(){const f=doorFlow_;return f.variants.map((v,i)=>{
+ // v536: «ضلفة فقط» بالمقاس وقت الطلب — نفس شرط الباب اللي من غير حلق ومن غير برور
+ const leafOnly=!(Number(v.frame)>0)&&!String(v.dbror||'').trim();
+ return `<div class="flow-summary"><b>المقاس ${i+1} · ${esc(v.w)} × ${esc(v.h)} سم · ${esc(v.qty)} باب</b><div>حلق ${v.frame?esc(v.frame)+' سم'+(v.frameHeight?' · ارتفاع '+esc(v.frameHeight)+' سم':' · استاندر'):'بدون'} · برور <bdi>${esc(v.dbror||'بدون')}</bdi>${leafOnly?' · '+esc(leafBadgeLabel_(v.w)):''}</div></div>`;}).join('');}
 function fOwnerChoice278_(){return doorFlow_.ownerChoice278||(doorFlow_.ownerConfirmedV276?state.custMode:'');}
 function flowOwnerHTML_(){return `<div class="note">الحساب: <bdi>${esc(state.profile.phone)}</bdi></div>${accNameHTML372_()}<h3>الأوردر لحساب مين؟</h3>${flowChoices_('owner',[['self','لحسابي'],['other','عميل آخر']],fOwnerChoice278_())}${fOwnerChoice278_()==='other'?`<label class="fld"><span>اسم العميل *</span><input type="text" data-act="cust-name" value="${esc(state.customer.name)}"></label><label class="fld"><span>رقم العميل · اختياري</span><input type="tel" data-act="cust-phone" value="${esc(state.customer.phone)}"></label><label class="fld"><span>عنوان العميل · اختياري</span><input type="text" data-act="cust-region" value="${esc(state.customer.region||'')}"></label>` :fOwnerChoice278_()==='self'?'<p>بنفس بيانات حسابك، من غير كتابتها تاني.</p>':'<p>اختار صاحب الطلب عشان تبدأ.</p>'}${state.cart.length?'<p>السلة الحالية محفوظة. الاختيار ينطبق على الطلب الحالي بدون تغيير أي بند.</p>':''}${fOwnerChoice278_()==='other'?flowButton_('owner-next','التالي — اختيار الأصناف'):''}`;}
 function flowRegistrationHTML_(){return `<h2>بيانات الحساب</h2><label class="fld"><span>الاسم *</span><input type="text" data-act="prof" data-k="name" value="${esc(state.profile.name)}"></label><label class="fld"><span>رقم الموبايل *</span><input type="tel" data-act="prof" data-k="phone" value="${esc(state.profile.phone)}"></label><label class="fld"><span>المنطقة · اختياري</span><input type="text" data-act="prof" data-k="region" value="${esc(state.profile.region)}"></label><p>بتتحفظ على الجهاز، مش هنطلبها مع كل أوردر.</p>${flowButton_('register','احفظ الحساب واختار الأصناف')}`;}
