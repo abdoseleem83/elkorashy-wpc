@@ -2674,6 +2674,29 @@ async function logoBase64_(){
   return _logoB64Cache;
 }
 
+/* v548: لوجو الورقة بيتأكد إنه بيتحمّل قبل رسم صورة الطلب/الـPDF. لو فشل بنجرّب مرة
+   تانية بطلب جديد، ولو فشل برضه الورقة بتطلع من غيره (اسم الشركة نص مكان اللوجو) بدل
+   ما تجهيز الصورة يفشل كله برسالة "The source image cannot be decoded". */
+let _sheetLogoOff_=false;
+function _probeImg_(src){
+  return new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>res(im.naturalWidth>0);
+    im.onerror=()=>res(false);
+    im.src=src;
+  });
+}
+async function ensureSheetLogo_(){
+  _sheetLogoOff_=false;
+  const base=ASSETS.logo;
+  if(!base){_sheetLogoOff_=true;return false;}
+  if(await _probeImg_(base))return true;
+  if(await _probeImg_(base+(base.indexOf('?')>=0?'&':'?')+'r='+Date.now()))return true;
+  _sheetLogoOff_=true;
+  return false;
+}
+function sheetLogoOn_(){return !_sheetLogoOff_;}
+
 // بنحمّل صور الأبواب واللوجو بدري في الخلفية عشان تبقى جاهزة في كاش المتصفح
 // وقت ما المستخدم يفتح لوحة اختيار الباب أو يعمل تصدير PDF/صورة (بدل ما تتأخر في اللحظة دي).
 function preloadDoorImages_(){
@@ -2753,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v547';
+const APP_BUILD = 'v548';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12635,7 +12658,7 @@ function docHTMLraw352_(o,mode,priced,eco){
         <div style="text-align:center;font-size:18px;font-weight:900;color:#0A1F44;line-height:1.15;margin-bottom:4px">${title}</div>
         <div style="display:flex;align-items:center;gap:12px">
         <div style="text-align:center;flex:0 0 auto">
-          <div style="border:1px solid #14243A;background:#fff;line-height:0"><img src="${ASSETS.logo}" style="height:42px;width:auto;display:block"></div>
+          ${sheetLogoOn_()?`<div style="border:1px solid #14243A;background:#fff;line-height:0"><img src="${ASSETS.logo}" style="height:42px;width:auto;display:block"></div>`:`<div style="border:1px solid #14243A;background:#fff;height:42px;display:flex;align-items:center;justify-content:center;padding:0 10px;box-sizing:border-box;font-size:12.5px;font-weight:900;color:#0A1F44;line-height:1.15;text-align:center">ELKORASHI DOORS</div>`}
           <div style="font-size:11px;color:#444;margin-top:2px;font-weight:700;white-space:nowrap">${esc(COMPANY_AR)} · ${esc(WAREHOUSE)}</div>
         </div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center">
@@ -12683,7 +12706,7 @@ function docHTMLraw352_(o,mode,priced,eco){
       <!-- v539: عمود «ضلفة خاصة» جنب «ضلفة» — الضلفة بمقاس غير قياسي ليها عمودها -->
       <!-- v540: شارة «ضلفة فقط 80» رجعت على صف الصنف في الورقة جنب «مقاس خاص» -->
       <!-- v542: ملخص الأعداد رجع لحجم v540 بالظبط، والنص بقى أسود وأتقل وزنًا بس -->
-      ${!eco?`<div data-sheet-logo="1" style="margin-top:12px;display:flex;justify-content:center"><img src="${ASSETS.logo}" style="width:62%;max-width:100%;height:auto;display:block;opacity:.07"></div>`:''}
+      ${(!eco&&sheetLogoOn_())?`<div data-sheet-logo="1" style="margin-top:12px;display:flex;justify-content:center"><img src="${ASSETS.logo}" style="width:62%;max-width:100%;height:auto;display:block;opacity:.07"></div>`:''}
 
       ${isQuote?'':drawingBoxHTML_(o,eco)}
       <div style="${isQuote?'margin-top:auto':'margin-top:14px'}">${orderDesignsHTML_(o,eco)}${docTotalsHTML(o,eco)}${!(o.items||[]).some(it=>["door","frame","bror","mabra","panel"].includes(it.kind))?docDrawingNotes_(o,eco):""}
@@ -12774,6 +12797,7 @@ async function makeDoc(o,mode,priced,eco){
   try{
     if(!await needLibs_('html2canvas','jspdf'))return;
     busy(true,'2 / 4 · تجهيز صور ومرفقات الطلب…');
+    await ensureSheetLogo_();
     await waitExportResource_(preparePrintDocument_(o,eco?{skipArt:true}:undefined),90000,'انتهت مهلة تجهيز المرفقات؛ الطلب والصور الأصلية محفوظين');
     busy(true,'3 / 4 · رسم صفحات الطلب…');await yield_(0);
     let docHtmlFinal_=docHTML(o,mode,priced,eco);
@@ -13602,6 +13626,7 @@ async function shareOrderImage(o){
  if(!o.displayNo&&APPS_SCRIPT_URL){busy(true,'جارٍ تأكيد رقم الطلب…');try{await Promise.race([verifyOrderArrived_(o,3),new Promise(r=>setTimeout(r,15000))]);}catch(e){}finally{busy(false);}}
  busy(true,'جارٍ تجهيز صورة الطلب…');
  try{
+  await ensureSheetLogo_();
   await preparePrintDocument_(o);
   // v415: نفس ضغط الصفحة اللي بيستخدمه ملف الـ PDF، عشان صورة الطلب المشتركة تطلع بنفس عدد صفحاته
   let _shareHtml415=docHTML(o,'order');
