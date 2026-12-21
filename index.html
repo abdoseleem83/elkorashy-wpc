@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v559';
+const APP_BUILD = 'v560';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -6207,17 +6207,27 @@ function collectVersions_(rows, merge){
 function versionsOf_(o, serverOnly){
   const no=String((o&&o.displayNo)||'').trim();
   const out=(no&&_verMap_[no]? _verMap_[no].slice() : []);
-  /* v559: في شاشة المصنع النسخ تيجي من بيانات المصنع بس (السيرفر)، مش من
-     لوكال ستوريدج ولا من طلبات الموزّع المحفوظة على نفس الجهاز. */
-  if(serverOnly){ out.sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0)); return out; }
   const _push=x=>{
     if(!x) return;
     if(String(x.displayNo||'').trim()!==no) return;
     if(out.some(v=>String(v.id)===String(x.id))) return;
     out.push(x);
   };
-  (state.orders||[]).forEach(_push);
-  try{ const _vs=load('wpc_order_versions',{}); Object.keys(_vs).forEach(k=>_push(_vs[k])); }catch(e){}
+  /* v560: الزرار كان بيظهر أول لحظة ويختفي. السبب إن العدد كان بيتحسب من خريطة
+     النسخ، والخريطة بتتبني من آخر قايمة وصلت للشاشة — فأي تحديث/فحص خلفي بيرجّع
+     صفوف من غير النسخة القديمة (أو قبل ما توصل) كان بيصفّر العدد ويخفي الزرار.
+     دلوقتي الطلب المعدّل نفسه (عنده replacesId أو editCount>0) بيكفي: بنضيف
+     النسخة السابقة من الـ id بتاعها حتى لو مش في القايمة، فالزرار بيفضل ثابت
+     ومش بيعتمد على الخريطة. */
+  if(o && o.replacesId && !out.some(v=>String(v.id)===String(o.replacesId))){
+    out.push({id:o.replacesId, displayNo:no, editCount:(Number(o.editCount)||1)-1, date:'', synthetic:true});
+  }
+  /* v559: في شاشة المصنع النسخ تيجي من بيانات المصنع بس (السيرفر)، مش من
+     لوكال ستوريدج ولا من طلبات الموزّع المحفوظة على نفس الجهاز. */
+  if(!serverOnly){
+    (state.orders||[]).forEach(_push);
+    try{ const _vs=load('wpc_order_versions',{}); Object.keys(_vs).forEach(k=>_push(_vs[k])); }catch(e){}
+  }
   out.sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0));
   return out;
 }
@@ -6239,14 +6249,15 @@ function openVersionsDialog_(id,isAdm){
     if(hit) no=String(hit);
   }
   /* v559: من شاشة المصنع النسخ من بيانات المصنع نفسها بس. */
-  const vers=isAdm?versionsOf_({displayNo:no},true):versionsOf_({displayNo:no});
+  const _verBase=(base && String(base.displayNo||'').trim()===no) ? base : {displayNo:no, replacesId:(base&&base.replacesId)||''};
+  const vers=isAdm?versionsOf_(_verBase,true):versionsOf_(_verBase);
   _verDlgRows_={}; vers.forEach(v=>{_verDlgRows_[String(v.id)]=v;});
   const curId=vers.length?String(vers[vers.length-1].id):String(id);
   const rowsHtml=vers.map(v=>{
     const isCur=String(v.id)===curId;
     let local=(state.orders||[]).some(x=>String(x.id)===String(v.id));
     if(!local){try{const _vs=load('wpc_order_versions',{});local=!!_vs[String(v.id)];}catch(e){}}
-    const dt=v.date||(v.ts?dateStr(v.ts):'');
+    const dt=v.synthetic?'النسخة السابقة':(v.date||(v.ts?dateStr(v.ts):''));
     return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid rgba(140,160,190,.3)">'
       + '<b style="font-size:14px;min-width:64px">'+esc(verLabel_(no,v.editCount))+'</b>'
       + '<span style="font-size:12px;color:#6B7A8C;flex:1 1 auto">'+esc(dt)+'</span>'
