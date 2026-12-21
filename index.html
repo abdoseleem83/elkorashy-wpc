@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v554';
+const APP_BUILD = 'v555';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -5447,6 +5447,7 @@ function viewOrders(){
         <button class="btn ghost sm" data-act="ord-pdf-eco" data-id="${esc(o.id)}" title="نسخة موفّرة للحبر: الجدول كامل وملخص نصي لكل مقاس، بلا صور">${ico("doc")} PDF للطباعة</button>
         <button class="btn ghost sm" data-act="ord-xls"   data-id="${esc(o.id)}">${ico("sheet")} إكسيل</button>
         <button class="btn ghost sm" data-act="resend"    data-id="${esc(o.id)}">${ico("send")} مشاركة صورة</button>
+        ${versionsOf_(o).length>1?`<button class="btn ghost sm" data-act="ord-versions" data-id="${esc(o.id)}">${ico("doc")} الإصدارات (${versionsOf_(o).length})</button>`:''}
         ${delBtn}
       </div>
     </div>`;
@@ -6185,6 +6186,62 @@ async function loadTrack(){
 // بنفتكر اللي اتحذف من هنا لمدة ٥ دقايق، وبنشيله من أي قايمة جاية من السيرفر.
 const _deletedIds = new Map();          // معرّف الطلب → وقت الحذف
 const DELETED_TTL_MS = 5 * 60 * 1000;
+/* v555: خريطة الإصدارات — رقم الطلب -> كل إصداراته زي ما جت من السيرفر قبل أي فلترة.
+   العرض بس: مسارات الحساب (مخزون/مطلوب/تقارير) لسه بتستخدم excludeSuperseded_ زي ما هي. */
+const _verMap_={};
+function collectVersions_(rows){
+  Object.keys(_verMap_).forEach(k=>{delete _verMap_[k];});
+  (rows||[]).forEach(r=>{
+    if(!r) return;
+    const no=String(r.displayNo||'').trim();
+    if(!no) return;
+    (_verMap_[no]=_verMap_[no]||[]).push(r);
+  });
+  Object.keys(_verMap_).forEach(k=>{_verMap_[k].sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0));});
+}
+function versionsOf_(o){
+  const no=String((o&&o.displayNo)||'').trim();
+  const out=(no&&_verMap_[no]? _verMap_[no].slice() : []);
+  (state.orders||[]).forEach(x=>{
+    if(String(x.displayNo||'').trim()!==no) return;
+    if(out.some(v=>String(v.id)===String(x.id))) return;
+    out.push(x);
+  });
+  out.sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0));
+  return out;
+}
+function verLabel_(no,editCount){const n=Number(editCount)||0;return String(no||'')+(n>0?('/'+n):'');}
+function closeVersions_(){const d=document.getElementById('verDlg555');if(d)d.remove();}
+function openVersionsDialog_(id){
+  closeVersions_();
+  let base=(state.orders||[]).find(x=>String(x.id)===String(id));
+  if(!base) base=(state.track.rows||[]).find(x=>String(x.id)===String(id));
+  const no=String((base&&base.displayNo)||'').trim();
+  const vers=versionsOf_({displayNo:no});
+  const curId=vers.length?String(vers[vers.length-1].id):String(id);
+  const rowsHtml=vers.map(v=>{
+    const isCur=String(v.id)===curId;
+    const local=(state.orders||[]).some(x=>String(x.id)===String(v.id));
+    const dt=v.date||(v.ts?dateStr(v.ts):'');
+    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid rgba(140,160,190,.3)">'
+      + '<b style="font-size:14px;min-width:64px">'+esc(verLabel_(no,v.editCount))+'</b>'
+      + '<span style="font-size:12px;color:#6B7A8C;flex:1 1 auto">'+esc(dt)+'</span>'
+      + (isCur?'<span style="font-size:11px;font-weight:800;color:#1b5e20;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:999px;padding:2px 8px">الحالي</span>':'')
+      + (!isCur&&local?'<button class="btn ghost sm" data-act="resend" data-id="'+esc(v.id)+'">صورة</button><button class="btn ghost sm" data-act="ord-pdf" data-id="'+esc(v.id)+'">PDF</button>':'')
+      + (!isCur&&!local?'<span style="font-size:11.5px;color:#6B7A8C">تفاصيله مش محفوظة على الجهاز ده</span>':'')
+      + '</div>';
+  }).join('');
+  const d=document.createElement('div');
+  d.id='verDlg555';
+  d.style.cssText='position:fixed;inset:0;background:rgba(6,14,28,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;color:#0A1F44;border-radius:14px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#EAF2FA;border-bottom:1.5px solid #0A1F44">'
+    +'<b style="font-size:15px">إصدارات الطلب '+esc(no)+'</b>'
+    +'<button type="button" class="btn ghost sm" data-act="ver-close">إغلاق</button></div>'
+    +rowsHtml+'</div>';
+  d.addEventListener('click',ev=>{if(ev.target===d) return closeVersions_();const b=ev.target.closest&&ev.target.closest('[data-act]');if(b&&b.getAttribute('data-act')!=='ver-close') closeVersions_();});
+  document.body.appendChild(d);
+}
 function excludeSuperseded_(rows){ // v325: replaced orders stay in the Sheet as history only; never counted again
   const list=rows||[];const repl=new Set(list.map(r=>r&&r.replacesId?String(r.replacesId):'').filter(Boolean));
   return list.filter(o=>o && !o.superseded && !repl.has(String(o.id)));
@@ -6256,7 +6313,7 @@ async function adminLoad(){
   try{
     const d = await jsonp(APPS_SCRIPT_URL + '?action=list' + admParams_());
     if(!d || !d.ok) throw new Error((d && d.error) || 'رد غير متوقع');
-    state.admin.rows = dropDeleted_(d.orders);
+    collectVersions_(d.orders); state.admin.rows = dropDeleted_(d.orders);
     state.admin.open = true;
     state.admin.staleAt = null;         // البيانات بقت من السيرفر مباشرة
     saveAdminCache_(state.admin.rows);
@@ -9082,6 +9139,7 @@ async function adminPoll(){
   try{
     const d = await jsonp(APPS_SCRIPT_URL + '?action=list' + admParams_());
     if(!d || !d.ok) return;
+    collectVersions_(d.orders);
     const rows = dropDeleted_(d.orders);
     const seen = loadAdminSeen_();
     // ⚠️ أول تشغيلة على جهاز جديد: مفيش أي طلب متسجّل كـ«مشوف»، فكل الطلبات
@@ -9959,6 +10017,8 @@ document.addEventListener('click',e=>{
     case 'ord-xls':   withOrder(el,o=>exportExcel([mergeProducedFromTrack_(o)],'طلب_'+orderNoText_(o).replace('/','-'))); break;
     case 'all-xls':   exportExcel(state.orders.map(mergeProducedFromTrack_),'كل_الطلبات'); break;
     case 'resend':    withOrder(el,o=>shareOrderImage(mergeProducedFromTrack_(o))); break;
+    case 'ord-versions': openVersionsDialog_(el.dataset.id); break;
+    case 'ver-close': closeVersions_(); break;
     case 'ord-again':  withOrder(el,o=>{
       if(o.restored){ toast('الطلب ده اتسترجع من جهاز تاني — التكرار من الجهاز اللي اتبعت منه'); return; }
       if(state.editingId){ toast('إنت في وضع تعديل طلب — خلّصه أو الغيه الأول'); return; }
