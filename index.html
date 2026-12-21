@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v545';
+const APP_BUILD = 'v547';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -5290,7 +5290,7 @@ function viewCart(){
     const cut = isCutLine_(it);
     if(cut&&state.cart.some(x=>x.kind==='door'&&!isCutLine_(x)))return '';
     if(cut) spec += '<br><span style="color:var(--warn-ink)">بيتحسب تلقائي مع الباب — بيتشال لما الباب يتشال</span>';
-    return `<div class="line">${th}<div class="info2"><b>${codeHL_(esc(flowDisplayTitle_(it.title)))}</b>${it.kind==='door'&&doorLeafOnly_(it)?leafBadge_(it):''}
+    return `<div class="line">${th}<div class="info2"><b>${codeHL_(esc(flowDisplayTitle_(it.title)),1)}</b>${it.kind==='door'&&doorLeafOnly_(it)?leafBadge_(it):''}
       <div class="spec">${spec}</div>${priced?`<div class="pr">${money(linePrice(it))} ج</div>`:''}</div>
       ${cut?'':`<div class="lineacts">
         <button class="edit" data-act="edit-line" data-i="${i}" title="تعديل" aria-label="تعديل">${ico("edit")}</button>
@@ -9196,7 +9196,7 @@ function prodTableHTML_(oid, its, a, qtyMode){
     const produced = Math.max(0, Math.min(qty, Number(it.produced)||0));
     const pending = qty - produced;
     const full = qty>0 && produced>=qty;
-    const title = esc(arabicItemTitle_(it)) + (it.type==='Door'&&it.code?' ('+codeHL_(esc(it.code))+')':'');
+    const title = esc(arabicItemTitle_(it)) + (it.type==='Door'&&it.code?' ('+codeHL_(esc(it.code),1)+')':'');
 
     if(qtyMode){
       const qKey = oid+':'+idx;
@@ -12857,7 +12857,7 @@ async function exportExcel(orders,fname){
     if(colourCol>0) wb.getWorksheet('Order_Items').eachRow((row,rn)=>{
       if(rn===1) return;
       const c = row.getCell(colourCol);
-      if(c && c.value) c.font = { bold:true, color:{argb:'FF2E7FD4'} };
+      if(c && c.value) c.font = { bold:true, color:{argb:'FF'+codeInk_(c.value).ink.replace('#','')} };
     });
 
     const buf = await wb.xlsx.writeBuffer();
@@ -13389,13 +13389,82 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('input',ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-input]');if(x){const k=x.dataset.flowInput;if(x.dataset.flowIndex!=null)doorFlow_.variants[Number(x.dataset.flowIndex)][k]=x.value;else doorFlow_[k]=x.value;flowPersist_();}queueMicrotask(flowProductPersist_);});
 document.addEventListener('change',async ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-file]');if(!x||!x.files[0])return;window._flowFileBusy281=true;try{const file=x.files[0];busy(true,'جارٍ حفظ الصورة على الجهاز…');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة حتى5 ميجا');const data=await printDataUrl_(file),thumb=await printPreview_(data),rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};await printPut_(rec);doorFlow_.art=rec.ref;_printThumbs.set(rec.ref,thumb);_printOriginalThumbs.set(rec.ref,thumb);if(!flowPersist_())throw new Error('الصورة محفوظة لكن تعذّر حفظ المسودة، لا تغلق الصفحة');render();}catch(err){toast(err.message,6500);}finally{window._flowFileBusy281=false;busy(false);}});
-/* v545: كود الصنف (A01 / A04 / A013) بلون واحد مميز ووزن أتقل — يتلقط بالعين في ورقة التصنيع
-   والمراجعة وشاشة المصنع. أزرق #2E7FD4: بيبان على الورقة البيضاء وفي الدارك مود (تباين ≈ 4.1 في
-   الحالتين)، ومش لون تحذير (الأحمر/البرتقالي) ولا لون مقاس (الأزرق الباهت/الأخضر/الذهبي/التركواز). */
+/* v546: لون كود الصنف = لون الباب الحقيقي من عيّنته في الكتالوج — نفس اللون اللي التطبيق بيبني
+   عليه كروت الألوان وأزرار الأكواد (REAL_FINISH361_، متوسط العيّنة avg). الدرجة بس هي اللي
+   بتتعدّل (تغميق على الورق الأبيض / تفتيح في الدارك مود) لحد ما تبقى مقروءة؛ اللون الحقيقي نفسه
+   ما بيتغيّرش في أي مكان تاني. A06 أبيض كريمي مالوش لون يبان، فبياخد رمادي غامق. */
 const CODE_HL_RE_=/(^|[\s—–\-·:،()\[\]])(A0?\d{1,3})(?![0-9A-Za-z])/g;
-function codeHL_(s){
+const CODE_INK_DARK_SURFACE_='#121F36';   // لون كارت الدارك اللي الكود بيتكتب عليه
+const CODE_INK_FALLBACK_='#2E7FD4';       // كود مش موجود في الكتالوج
+const CODE_INK_A06_='#4A4A4A';            // أبيض كريمي — رمادي غامق
+const CODE_INK_A06_DARK_='#C9C2B4';
+const _codeInkCache_=new Map();
+function _codeRgb_(hex){const n=parseInt(String(hex).replace('#',''),16)||0;return [n>>16&255,n>>8&255,n&255];}
+function _codeHex_(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('').toUpperCase();}
+function _codeLin_(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}
+function _codeLum_(hex){const c=_codeRgb_(hex);return 0.2126*_codeLin_(c[0])+0.7152*_codeLin_(c[1])+0.0722*_codeLin_(c[2]);}
+function _codeContrast_(a,b){const x=_codeLum_(a),y=_codeLum_(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+function _codeHsl_(hex){
+  const c=_codeRgb_(hex).map(v=>v/255),mx=Math.max.apply(null,c),mn=Math.min.apply(null,c);
+  const l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+  if(d){s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    h=mx===c[0]?((c[1]-c[2])/d+(c[1]<c[2]?6:0)):mx===c[1]?((c[2]-c[0])/d+2):((c[0]-c[1])/d+4);h*=60;}
+  return [h,s,l];
+}
+function _codeFromHsl_(h,s,l){
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  const seg=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h/60)%6];
+  return _codeHex_((seg[0]+m)*255,(seg[1]+m)*255,(seg[2]+m)*255);
+}
+// نفس درجة اللون (hue/saturation) وبس اللمعان بيتحرك لحد ما التباين يوصل للهدف
+// v547: تشبّع أعلى لكل كود (نفس درجة اللون) عشان الأكواد تفرق عن بعض، والدرجة اللي بتتظبط
+// للتباين بقت مربوطة بلمعان الباب نفسه: الباب الغامق ياخد درجة أغمق، والفاتح درجة أفتح.
+function _codeSat_(s){return Math.min(0.95,Math.max(0.6,s*2.6));}
+let _codeLumRangeVal_=null;
+function _codeLumRange_(){
+  if(_codeLumRangeVal_) return _codeLumRangeVal_;
+  const ls=Object.keys(REAL_FINISH361_).map(c=>_codeHsl_(REAL_FINISH361_[c].avg)[2]);
+  _codeLumRangeVal_={min:Math.min.apply(null,ls),max:Math.max.apply(null,ls)};
+  return _codeLumRangeVal_;
+}
+function _codeFit_(hex,bg,target,dir){
+  const hsl=_codeHsl_(hex),h=hsl[0],s=_codeSat_(hsl[1]);let l=hsl[2];
+  for(let i=0;i<80;i++){
+    const c=_codeFromHsl_(h,s,l);
+    if(_codeContrast_(c,bg)>=target) return c;
+    const nx=l+(dir>0?0.02:-0.02);
+    if(nx<=0||nx>=1) break;
+    l=nx;
+  }
+  return dir>0?'#EAF2FF':'#1A1A1A';
+}
+function codeInk_(code){
+  const key=doorCode_(code||'')||String(code||'').trim().toUpperCase();
+  const hit=_codeInkCache_.get(key);
+  if(hit) return hit;
+  const src=REAL_FINISH361_[key];
+  let ink=CODE_INK_FALLBACK_,inkDark=CODE_INK_FALLBACK_;
+  if(key==='A06'){ink=CODE_INK_A06_;inkDark=CODE_INK_A06_DARK_;}
+  else if(src&&src.avg){
+    const l=_codeHsl_(src.avg)[2],r=_codeLumRange_();
+    const t=r.max>r.min?(l-r.min)/(r.max-r.min):1;
+    const target=4.7+(1-t)*2.7;                                // غامق الباب → تباين أعلى (درجة أغمق)
+    ink=_codeFit_(src.avg,'#FFFFFF',target,-1);
+    inkDark=_codeFit_(src.avg,CODE_INK_DARK_SURFACE_,4.2,1);   // الدارك مود: نفتّح لو اللون غامق
+  }
+  const out={ink:ink,inkDark:inkDark};
+  _codeInkCache_.set(key,out);
+  return out;
+}
+function codeHL_(s,dark){
   const t=String(s==null?'':s);
-  return t?t.replace(CODE_HL_RE_,(m,pre,c)=>pre+'<span style="color:#2E7FD4;font-weight:900">'+c+'</span>'):t;
+  if(!t) return t;
+  return t.replace(CODE_HL_RE_,(m,pre,c)=>{
+    const k=codeInk_(c);
+    return pre+(dark
+      ? '<span class="cdhl-d" style="color:'+k.ink+';font-weight:900;--ckd:'+k.inkDark+'">'+c+'</span>'
+      : '<span style="color:'+k.ink+';font-weight:900">'+c+'</span>');
+  });
 }
 function flowDisplayTitle_(s){return String(s||'').replace(/\s*\[DW1\/(PLAIN|CUSTOM|EK\d+)\]/g,(_,k)=>k==='PLAIN'?'':' · '+(k==='CUSTOM'?'رسمة خاصة':k));}
 function flowDrawingCard_(g,eco){
@@ -14863,6 +14932,8 @@ html:root[data-theme] .szrow357 .chip,html:root[data-theme] .flow-chips .chip{fo
 
 /* v511: صورة الباب في «المراجعة» كاملة زي شاشة «اختر الرسمة» — contain مش cover، من غير قص ولا تكبير */
 html:root[data-theme] .flow-photo.v511 img{object-fit:contain!important;height:auto!important;max-height:min(46vh,380px)!important;width:auto!important;max-width:100%!important;border-radius:10px!important;background:#F4F6FA!important}
+/* v546: الكود في شاشات التطبيق بس بيتحوّل للدرجة الفاتحة في الدارك مود (الورقة البيضاء ما بتتأثرش) */
+html[data-theme="dark"] .cdhl-d{color:var(--ckd)!important}
 </style>
 </body>
 </html>
