@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v548';
+const APP_BUILD = 'v549';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12742,6 +12742,8 @@ let _pdfDocBusy_=false;
 function scaleDocPx_(html,f){
   const urls=[];
   html=html.replace(/url\((?:[^()]*)\)/g,m=>{urls.push(m);return '\u0003'+(urls.length-1)+'\u0004';});
+  /* v549: صور data: (صور الأبواب والرسومات) كانت بتتكسر لأن قاعدة px بتلمس البايز64 */
+  html=html.replace(/data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi,m=>{urls.push(m);return '\u0003'+(urls.length-1)+'\u0004';});
   html=html.replace(/-webkit-text-stroke:\s*([\d.]+)px/g,(m,v)=>'-webkit-text-stroke:'+v+'\u0001');
   html=html.replace(/font-size:\s*([\d.]+)px/g,(m,v)=>{const o=+v,fl=o>=10?10:9,ff=Math.min(1,Math.pow(f,.5));return 'font-size:'+Math.min(o,Math.max(fl,+(o*ff).toFixed(2)))+'\u0002';});
   html=html.replace(/([\d.]+)px/g,(m,v)=>{const n=+v*f;return (n<1?1:+n.toFixed(2))+'px';});
