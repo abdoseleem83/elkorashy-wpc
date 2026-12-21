@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v549';
+const APP_BUILD = 'v550';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -12404,6 +12404,8 @@ function doorsCountTxt_(n){
   if(q>=3&&q<=10) return q+' أبواب';
   return q+' باب';
 }
+/* v550: صندوق الرسومات بقى كارت أفقي (الرسمة على جنب والأعداد جنبها) عشان الطلب العادي يدخل صفحة A4 واحدة */
+const ORDER_DESIGN_FRAME_H_=124, ORDER_DESIGN_FRAME_W_=96, ORDER_DESIGN_CARD_W_=250;
 function orderDesignsHTML_(o,eco){
   const items=(o.items||[]).filter(it=>it.kind==='door');
   if(!items.length) return '';
@@ -12440,20 +12442,20 @@ function orderDesignsHTML_(o,eco){
       _lines='<div dir="ltr" style="font-size:14px;font-weight:900;letter-spacing:1.5px;margin-top:4px;color:#B3261E">'+esc(d.code)+'</div>'
         +_doors.map(r=>'<div dir="ltr" style="font-size:12.5px;font-weight:900;margin-top:1px;color:#0A1F44">'+esc(r.code||'—')+' · '+doorsCountTxt_(r.qty)+'</div>').join('');
     }
-    return '<div data-order-design="'+esc(d.code)+'" class="keep-blk" style="flex:1 1 200px;max-width:370px;box-sizing:border-box;border:1.5px solid #9AA7B5;border-radius:10px;background:#fff;padding:5px 5px 4px;text-align:center;break-inside:avoid">'
-      + '<div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;height:230px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">'
+    return '<div data-order-design="'+esc(d.code)+'" class="keep-blk" style="flex:1 1 240px;max-width:'+ORDER_DESIGN_CARD_W_+'px;box-sizing:border-box;border:1.5px solid #9AA7B5;border-radius:10px;background:#fff;padding:5px;display:flex;align-items:center;gap:8px;break-inside:avoid">'
+      + '<div style="background:#fff;border:1px solid #C9D2DC;border-radius:6px;padding:2px;height:'+ORDER_DESIGN_FRAME_H_+'px;flex:0 0 '+ORDER_DESIGN_FRAME_W_+'px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">'
       + '<img src="'+esc(d.src)+'" alt="رسمة '+esc(d.code)+'" style="display:block;max-width:100%;max-height:100%;width:auto;height:auto">'
       + '</div>'
-      + _lines
+      + '<div style="flex:1 1 auto;text-align:center">'+_lines+'</div>'
 
       + '</div>';
   }).join('');
   if(!cards) return '';
-  return '<div data-order-designs="1" class="keep-blk" style="margin-top:8px;border:1.6px solid #0A1F44;border-radius:10px;overflow:hidden;break-inside:avoid">'
+  return '<div data-order-designs="1" class="keep-blk" style="margin-top:6px;border:1.6px solid #0A1F44;border-radius:10px;overflow:hidden;break-inside:avoid">'
     + '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 10px;background:#EAF2FA;border-bottom:1.6px solid #0A1F44">'
     + '<div style="font-size:13px;font-weight:900;color:#0A1F44">رسومات الأوردر المطلوبة</div>'
     + '<div style="font-size:10.5px;font-weight:800;color:#3E4C5C">'+list.filter(d=>d.src).length+' رسمة</div></div>'
-    + '<div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px">'+cards+'</div></div>';
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px;padding:5px 8px;justify-content:center">'+cards+'</div></div>';
 }
 function catalogDrawingBlock_(code,h){
   if(!code) return '';
