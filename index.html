@@ -2753,7 +2753,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v544';
+const APP_BUILD = 'v545';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -5290,7 +5290,7 @@ function viewCart(){
     const cut = isCutLine_(it);
     if(cut&&state.cart.some(x=>x.kind==='door'&&!isCutLine_(x)))return '';
     if(cut) spec += '<br><span style="color:var(--warn-ink)">بيتحسب تلقائي مع الباب — بيتشال لما الباب يتشال</span>';
-    return `<div class="line">${th}<div class="info2"><b>${esc(flowDisplayTitle_(it.title))}</b>${it.kind==='door'&&doorLeafOnly_(it)?leafBadge_(it):''}
+    return `<div class="line">${th}<div class="info2"><b>${codeHL_(esc(flowDisplayTitle_(it.title)))}</b>${it.kind==='door'&&doorLeafOnly_(it)?leafBadge_(it):''}
       <div class="spec">${spec}</div>${priced?`<div class="pr">${money(linePrice(it))} ج</div>`:''}</div>
       ${cut?'':`<div class="lineacts">
         <button class="edit" data-act="edit-line" data-i="${i}" title="تعديل" aria-label="تعديل">${ico("edit")}</button>
@@ -9196,7 +9196,7 @@ function prodTableHTML_(oid, its, a, qtyMode){
     const produced = Math.max(0, Math.min(qty, Number(it.produced)||0));
     const pending = qty - produced;
     const full = qty>0 && produced>=qty;
-    const title = esc(arabicItemTitle_(it)) + (it.type==='Door'&&it.code?' ('+esc(it.code)+')':'');
+    const title = esc(arabicItemTitle_(it)) + (it.type==='Door'&&it.code?' ('+codeHL_(esc(it.code))+')':'');
 
     if(qtyMode){
       const qKey = oid+':'+idx;
@@ -12045,7 +12045,7 @@ function docRowHTML_(it, idx, priced, showFrameHCol, oddFrameW, titleTxt){
     : val(frameW);
   return `<tr${isCut?' style="background:#FFF8E8"':''}>
     <td style="${T};font-size:12px;color:#444">${idx}</td>
-    <td style="${T};text-align:right;padding-inline:8px;overflow-wrap:anywhere"><b style="font-size:14px">${docInlineDims_(flowDisplayTitle_(shownTitle)).replace(/(طباعة|حفر)/g,'<span style="color:#B3261E">$1</span>')}</b>${leafOnly?leafBadge_(it):''}${isCustomDoor?customBadge_(it):''}${restNote?`<br><span style="font-size:12.5px;font-weight:700;color:#B3261E">${esc(restNote)}</span>`:''}</td>
+    <td style="${T};text-align:right;padding-inline:8px;overflow-wrap:anywhere"><b style="font-size:14px">${codeHL_(docInlineDims_(flowDisplayTitle_(shownTitle)).replace(/(طباعة|حفر)/g,'<span style="color:#B3261E">$1</span>'))}</b>${leafOnly?leafBadge_(it):''}${isCustomDoor?customBadge_(it):''}${restNote?`<br><span style="font-size:12.5px;font-weight:700;color:#B3261E">${esc(restNote)}</span>`:''}</td>
     <td style="${T};white-space:nowrap"><b style="font-size:15px;color:#000">${qty}</b> <span style="font-size:10.5px;color:#333">${esc(unit)}</span></td>
     <td style="${T};${SEP}">${markW?markCell(widthTxt):val(widthTxt)}</td>
     <td style="${T}">${markH?markCell(heightTxt):val(heightTxt)}</td>
@@ -12313,7 +12313,7 @@ function docCountsHTML387_(o,eco,showEmpty){
   const F="font-family:Arial,'Helvetica Neue',sans-serif;";
   /* v530: ألوان الورقة (كحلي/أزرق صلب) بدل الطوبي، ومربع أصغر، وكروت بعرض تلت أو نص */
   const INK='#000000', RULE='#C9D2DC', STEEL='#D6E4F0', NAVY='#E3EDF7', SOFT='#F2F5F8', MUTED='#333333';
-  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px;padding:3px 5px;border-top:1px solid ${RULE};font-size:9.5px;line-height:1.25;font-weight:900;color:${INK};${z?'background:#F3F6FA;':''}"><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${l}</span><b style="flex:0 0 auto;font-size:11px;font-weight:900;color:${INK}">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:8.5px;font-weight:800;color:#7A2E22;line-height:1.25">${sub}</div>`:''}</div>`;};
+  const line=(l,v,sub)=>{const z=!(Number(v)>0);return `<div data-zero="${z?1:0}" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px;padding:3px 5px;border-top:1px solid ${RULE};font-size:9.5px;line-height:1.25;font-weight:900;color:${INK};${z?'background:#F3F6FA;':''}"><span style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${codeHL_(l)}</span><b style="flex:0 0 auto;font-size:11px;font-weight:900;color:${INK}">${z?'—':v}</b>${sub?`<div data-sub="${esc(sub)}" style="flex:0 0 100%;text-align:left;font-size:8.5px;font-weight:800;color:#7A2E22;line-height:1.25">${sub}</div>`:''}</div>`;};
   const rows4=docCats4_(o);
   const T=`padding:2.5px 1px;font-size:8.5px;line-height:1.15;border-bottom:1px solid ${RULE};text-align:center;font-weight:900;color:${INK}`;
   const TH=`padding:2.5px 1px;font-size:8.5px;font-weight:900;background:${STEEL};border-bottom:1.5px solid #8FAFCB;text-align:center;color:#000000`;
@@ -12852,6 +12852,13 @@ async function exportExcel(orders,fname){
     };
     fill(wb.addWorksheet('Orders'), sumHead, sum);
     fill(wb.addWorksheet('Order_Items'), detHead, det);
+    // v545: عمود «Colour» في كشف المصنع بلون الكود نفسه — يتلقط بالعين زي ورقة التصنيع
+    const colourCol = detHead.indexOf('Colour')+1;
+    if(colourCol>0) wb.getWorksheet('Order_Items').eachRow((row,rn)=>{
+      if(rn===1) return;
+      const c = row.getCell(colourCol);
+      if(c && c.value) c.font = { bold:true, color:{argb:'FF2E7FD4'} };
+    });
 
     const buf = await wb.xlsx.writeBuffer();
     await shareOrDownload_(
@@ -13382,6 +13389,14 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('input',ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-input]');if(x){const k=x.dataset.flowInput;if(x.dataset.flowIndex!=null)doorFlow_.variants[Number(x.dataset.flowIndex)][k]=x.value;else doorFlow_[k]=x.value;flowPersist_();}queueMicrotask(flowProductPersist_);});
 document.addEventListener('change',async ev=>{const x=ev.target.closest&&ev.target.closest('[data-flow-file]');if(!x||!x.files[0])return;window._flowFileBusy281=true;try{const file=x.files[0];busy(true,'جارٍ حفظ الصورة على الجهاز…');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!file.size||file.size>5*1024*1024)throw new Error('اختار صورة حتى5 ميجا');const data=await printDataUrl_(file),thumb=await printPreview_(data),rec={ref:'pa_'+printRandom_(16),key:printRandom_(32),data,thumb,orders:[],created:Date.now()};await printPut_(rec);doorFlow_.art=rec.ref;_printThumbs.set(rec.ref,thumb);_printOriginalThumbs.set(rec.ref,thumb);if(!flowPersist_())throw new Error('الصورة محفوظة لكن تعذّر حفظ المسودة، لا تغلق الصفحة');render();}catch(err){toast(err.message,6500);}finally{window._flowFileBusy281=false;busy(false);}});
+/* v545: كود الصنف (A01 / A04 / A013) بلون واحد مميز ووزن أتقل — يتلقط بالعين في ورقة التصنيع
+   والمراجعة وشاشة المصنع. أزرق #2E7FD4: بيبان على الورقة البيضاء وفي الدارك مود (تباين ≈ 4.1 في
+   الحالتين)، ومش لون تحذير (الأحمر/البرتقالي) ولا لون مقاس (الأزرق الباهت/الأخضر/الذهبي/التركواز). */
+const CODE_HL_RE_=/(^|[\s—–\-·:،()\[\]])(A0?\d{1,3})(?![0-9A-Za-z])/g;
+function codeHL_(s){
+  const t=String(s==null?'':s);
+  return t?t.replace(CODE_HL_RE_,(m,pre,c)=>pre+'<span style="color:#2E7FD4;font-weight:900">'+c+'</span>'):t;
+}
 function flowDisplayTitle_(s){return String(s||'').replace(/\s*\[DW1\/(PLAIN|CUSTOM|EK\d+)\]/g,(_,k)=>k==='PLAIN'?'':' · '+(k==='CUSTOM'?'رسمة خاصة':k));}
 function flowDrawingCard_(g,eco){
  const m=g.flow,src=m.source==='catalog'?(designSrc_(g.code,m.pattern,designPreviewColor_(m))||FLOW_PLAIN_[g.code]):m.source==='plain'?FLOW_PLAIN_[g.code]:_printOriginalThumbs.get(g.art||g.engraving),method=m.source==='plain'?'':g.isE?'حفر':'طباعة';
@@ -13392,7 +13407,7 @@ function flowDrawingCard_(g,eco){
  if(!icon&&assembly&&g.frame&&!DOOR_REALFULL_[doorCode_(g.code)])assembly=`<div data-door-frame="${g.frame}" data-finish-code="${esc(g.code)}" style="display:inline-block;padding:2px 2px 0;border:1px solid ${icon?iconBd:'#746B5F'};border-bottom:0;${doorRingStyle_(g.code,(DOORS.find(x=>x.code===doorCode_(g.code))||{}).img||src)}line-height:0">${assembly}</div>`;
  if(!icon&&assembly&&g.dbror&&!DOOR_REALFULL_[doorCode_(g.code)])assembly=`<div data-door-bror="${esc(g.dbror)}" data-finish-code="${esc(g.code)}" style="display:inline-block;padding:2px 2px 0;border:1px solid ${icon?iconBd:'#746B5F'};border-bottom:0;${doorRingStyle_(g.code,(DOORS.find(x=>x.code===doorCode_(g.code))||{}).img||src)}line-height:0">${assembly}</div>`;
  const components=(g.frame||g.dbror)?`<div data-door-components="1" style="font-size:8.5px;line-height:1.4;font-weight:800;margin-top:2px">${g.frame?`<div>حلق ${esc(g.frame)} سم${g.frameHeight?' · ارتفاع '+esc(g.frameHeight)+' سم':''}</div>`:''}${g.dbror?`<div>برور ${ltrDims_(g.dbror)}</div>`:''}</div>`:'';
- return `<div data-door-drawing="1" data-door-flow="1" class="keep-blk" style="min-width:0;box-sizing:border-box;padding:4px 1px;text-align:center;${eco?'background:#fff;border:1.5px solid #93A3B3':'background:#F2F7FC;border:1.5px solid #A9C3DA'};border-radius:10px;color:#000;break-inside:avoid">${eco||!g.wh?`<div data-dim-w style="display:inline-block;border:1.5px solid #178a4a;color:#178a4a;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;line-height:1.3">${g.wh?esc(g.wh.w):esc(g.base)}</div>`:''}${eco?'':`<div style="display:flex;align-items:flex-end;justify-content:center;gap:1px;margin:3px 0"><div style="text-align:center">${g.wh?`<div data-dim-w style="display:inline-block;margin-bottom:3px;border:1.5px solid #178a4a;color:#178a4a;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;line-height:1.3">${esc(g.wh.w)}</div>`:''}<div>${assembly}</div></div>${g.wh?`<div data-dim-h style="position:relative;width:20px;height:72px"><span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-90deg);border:1.5px solid #2a5a8c;color:#2a5a8c;border-radius:9px;padding:0 6px;font-size:10px;font-weight:800;white-space:nowrap;line-height:1.4">${esc(g.wh.h)}</span></div>`:''}</div>`}<div style="font-size:9.5px;font-weight:800;line-height:1.3">${m.pattern?esc(m.pattern)+' • ':''}${esc(g.code)}</div>${m.source==='custom'?(src?'<div style="font-size:10px">مرجع خاص، مش تركيبًا على الباب</div>':'<div style="font-size:10px;font-weight:800;color:#B3261E">رسمة خاصة</div>'):''}${components}<div style="display:inline-block;padding:2px 2px;margin-top:3px;${eco?'background:#fff;border:1px solid #C9D2DC':'background:#EAF2FA'};font-size:9px;font-weight:800;line-height:1.3">${method?method+' · ':''}${g.qty} باب</div></div>`;
+ return `<div data-door-drawing="1" data-door-flow="1" class="keep-blk" style="min-width:0;box-sizing:border-box;padding:4px 1px;text-align:center;${eco?'background:#fff;border:1.5px solid #93A3B3':'background:#F2F7FC;border:1.5px solid #A9C3DA'};border-radius:10px;color:#000;break-inside:avoid">${eco||!g.wh?`<div data-dim-w style="display:inline-block;border:1.5px solid #178a4a;color:#178a4a;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;line-height:1.3">${g.wh?esc(g.wh.w):esc(g.base)}</div>`:''}${eco?'':`<div style="display:flex;align-items:flex-end;justify-content:center;gap:1px;margin:3px 0"><div style="text-align:center">${g.wh?`<div data-dim-w style="display:inline-block;margin-bottom:3px;border:1.5px solid #178a4a;color:#178a4a;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:800;line-height:1.3">${esc(g.wh.w)}</div>`:''}<div>${assembly}</div></div>${g.wh?`<div data-dim-h style="position:relative;width:20px;height:72px"><span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-90deg);border:1.5px solid #2a5a8c;color:#2a5a8c;border-radius:9px;padding:0 6px;font-size:10px;font-weight:800;white-space:nowrap;line-height:1.4">${esc(g.wh.h)}</span></div>`:''}</div>`}<div style="font-size:9.5px;font-weight:800;line-height:1.3">${m.pattern?esc(m.pattern)+' • ':''}${codeHL_(esc(g.code))}</div>${m.source==='custom'?(src?'<div style="font-size:10px">مرجع خاص، مش تركيبًا على الباب</div>':'<div style="font-size:10px;font-weight:800;color:#B3261E">رسمة خاصة</div>'):''}${components}<div style="display:inline-block;padding:2px 2px;margin-top:3px;${eco?'background:#fff;border:1px solid #C9D2DC':'background:#EAF2FA'};font-size:9px;font-weight:800;line-height:1.3">${method?method+' · ':''}${g.qty} باب</div></div>`;
 }
 
 const flowNativeFocusKey_=focusKey_;
