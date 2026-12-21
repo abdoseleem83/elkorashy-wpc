@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v555';
+const APP_BUILD = 'v557';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -6144,6 +6144,7 @@ async function loadTrack(){
       + '&phone=' + encodeURIComponent(phone));
     if(!d || !d.ok) throw new Error((d && d.error) || 'رد غير متوقع');
     state.track.rows = d.orders || [];
+    collectVersions_(d.orders || []);   /* v556: خريطة الإصدارات لشاشة الموزّع كمان */
     state.track.t0_326 = t0_326;
     state.track.at = Date.now();
     state.track.phoneUsed = phoneKey_();
@@ -6202,17 +6203,20 @@ function collectVersions_(rows){
 function versionsOf_(o){
   const no=String((o&&o.displayNo)||'').trim();
   const out=(no&&_verMap_[no]? _verMap_[no].slice() : []);
-  (state.orders||[]).forEach(x=>{
+  const _push=x=>{
+    if(!x) return;
     if(String(x.displayNo||'').trim()!==no) return;
     if(out.some(v=>String(v.id)===String(x.id))) return;
     out.push(x);
-  });
+  };
+  (state.orders||[]).forEach(_push);
+  try{ const _vs=load('wpc_order_versions',{}); Object.keys(_vs).forEach(k=>_push(_vs[k])); }catch(e){}
   out.sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0));
   return out;
 }
 function verLabel_(no,editCount){const n=Number(editCount)||0;return String(no||'')+(n>0?('/'+n):'');}
 function closeVersions_(){const d=document.getElementById('verDlg555');if(d)d.remove();}
-function openVersionsDialog_(id){
+function openVersionsDialog_(id,isAdm){
   closeVersions_();
   let base=(state.orders||[]).find(x=>String(x.id)===String(id));
   if(!base) base=(state.track.rows||[]).find(x=>String(x.id)===String(id));
@@ -6221,14 +6225,15 @@ function openVersionsDialog_(id){
   const curId=vers.length?String(vers[vers.length-1].id):String(id);
   const rowsHtml=vers.map(v=>{
     const isCur=String(v.id)===curId;
-    const local=(state.orders||[]).some(x=>String(x.id)===String(v.id));
+    let local=(state.orders||[]).some(x=>String(x.id)===String(v.id));
+    if(!local){try{const _vs=load('wpc_order_versions',{});local=!!_vs[String(v.id)];}catch(e){}}
     const dt=v.date||(v.ts?dateStr(v.ts):'');
     return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid rgba(140,160,190,.3)">'
       + '<b style="font-size:14px;min-width:64px">'+esc(verLabel_(no,v.editCount))+'</b>'
       + '<span style="font-size:12px;color:#6B7A8C;flex:1 1 auto">'+esc(dt)+'</span>'
       + (isCur?'<span style="font-size:11px;font-weight:800;color:#1b5e20;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:999px;padding:2px 8px">الحالي</span>':'')
-      + (!isCur&&local?'<button class="btn ghost sm" data-act="resend" data-id="'+esc(v.id)+'">صورة</button><button class="btn ghost sm" data-act="ord-pdf" data-id="'+esc(v.id)+'">PDF</button>':'')
-      + (!isCur&&!local?'<span style="font-size:11.5px;color:#6B7A8C">تفاصيله مش محفوظة على الجهاز ده</span>':'')
+      + (!isCur&&isAdm?'<button class="btn ghost sm" data-act="adm-preview" data-id="'+esc(v.id)+'">معاينة</button>':(!isCur&&local?'<button class="btn ghost sm" data-act="resend" data-id="'+esc(v.id)+'">صورة</button><button class="btn ghost sm" data-act="ord-pdf" data-id="'+esc(v.id)+'">PDF</button>':''))
+      + (!isCur&&!isAdm&&!local?'<span style="font-size:11.5px;color:#6B7A8C">تفاصيله مش محفوظة على الجهاز ده</span>':'')
       + '</div>';
   }).join('');
   const d=document.createElement('div');
@@ -9424,6 +9429,7 @@ function groupOrderRowHTML_(o, a, isArch){
     <span class="grp-stw">${isArch?(o.deletedAt?`<span style="font-size:11px;font-weight:800;color:var(--danger-ink);background:rgba(240,115,106,.16);border:1px solid rgba(240,115,106,.5);border-radius:20px;padding:1px 8px;display:inline-flex;align-items:center;gap:4px;flex:none">${ico("trash")}محذوف</span>`:`<span style="font-size:11px;font-weight:800;color:var(--ink);background:rgba(140,160,190,.25);border:1px solid rgba(140,160,190,.55);border-radius:20px;padding:1px 8px;display:inline-flex;align-items:center;gap:4px;flex:none">${ico("archive")}مؤرشف</span>`):''}${statusPill(o.status)}</span>
     <button class="btn sm grp-b grp-prev" data-act="adm-preview" data-id="${esc(o.id)}" ${busy?'disabled':''}
       title="معاينة الطلب ${esc(noTxt)}" aria-label="معاينة الطلب ${esc(noTxt)}">${ico("search")}${busy?'…':'معاينة'}</button>
+    ${versionsOf_(o).length>1?`<button class="btn sm grp-b" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(noTxt)}">${ico("doc")}${versionsOf_(o).length}</button>`:''}
   </div>
   ${o.ordNote?`<div class="grp-note">${ico("warn")}<span><b>ملاحظات:</b> ${esc(o.ordNote)}</span></div>`:''}
   ${a.busy===o.id?`<div class="grp-note">${ico("clock")}<span><b>جارٍ الحفظ…</b></span></div>`:''}
@@ -9787,6 +9793,7 @@ function viewAdmin(){
     // يصدّر PDF لكل طلبات العميل مع بعض بس، مش طلب واحد.
     const actionBtns = `<button class="btn ${itemsOpen?'brand':'act-edit'} sm" data-act="adm-toggle-items" data-id="${esc(o.id)}">${ico("box")}${itemsOpen?'إخفاء':'الأصناف'}</button>
          <button class="btn act-tool sm" data-act="adm-preview" data-id="${esc(o.id)}" ${prevBusy?'disabled':''} title="معاينة الطلب ${esc(orderNoText_(o))}" aria-label="معاينة الطلب ${esc(orderNoText_(o))}">${ico("search")}${prevBusy?'…':'معاينة'}</button>
+         ${versionsOf_(o).length>1?`<button class="btn act-tool sm" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(orderNoText_(o))}">${ico("doc")}إصدارات (${versionsOf_(o).length})</button>`:''}
          <button class="btn act-report sm" data-act="adm-pdf" data-id="${esc(o.id)}" title="PDF كامل بالصور — الطلب ${esc(orderNoText_(o))}" aria-label="PDF بالصور للطلب ${esc(orderNoText_(o))}">${ico("doc")}PDF بالصور</button>
          <button class="btn act-report sm" data-act="adm-pdf-eco" data-id="${esc(o.id)}" title="نسخة اقتصادية بلا صور للطلب ${esc(orderNoText_(o))} — الجدول كامل + ملخص نصي لكل مقاس" aria-label="PDF بدون صور للطلب ${esc(orderNoText_(o))}">${ico("doc")}PDF بدون صور</button>
          <button class="btn ${qtyMode?'brand':'act-edit'} sm" data-act="adm-toggle-qtymode" data-id="${esc(o.id)}">${ico("edit")}تعديل</button>
@@ -10017,7 +10024,7 @@ document.addEventListener('click',e=>{
     case 'ord-xls':   withOrder(el,o=>exportExcel([mergeProducedFromTrack_(o)],'طلب_'+orderNoText_(o).replace('/','-'))); break;
     case 'all-xls':   exportExcel(state.orders.map(mergeProducedFromTrack_),'كل_الطلبات'); break;
     case 'resend':    withOrder(el,o=>shareOrderImage(mergeProducedFromTrack_(o))); break;
-    case 'ord-versions': openVersionsDialog_(el.dataset.id); break;
+    case 'ord-versions': openVersionsDialog_(el.dataset.id, el.getAttribute('data-adm')==='1'); break;
     case 'ver-close': closeVersions_(); break;
     case 'ord-again':  withOrder(el,o=>{
       if(o.restored){ toast('الطلب ده اتسترجع من جهاز تاني — التكرار من الجهاز اللي اتبعت منه'); return; }
@@ -11881,6 +11888,7 @@ async function submitOrder(){
     transferPendingCancel_(prevId, o.id);
     // التعديل بيلغي الطلب القديم بدل ما يحدّثه في مكانه — وبيعمل طلب جديد مستقل بالأصناف المعدّلة
     markDeleted_(prevId);                       // اتلغى بالتعديل — الدمج مايرجّعهوش
+    try{ const _vs=load('wpc_order_versions',{}); const _old=state.orders.find(x=>String(x.id)===String(prevId)); if(_old){_vs[String(prevId)]={..._old,_isVersion:1};save('wpc_order_versions',_vs);} }catch(e){}
     state.orders = state.orders.filter(x=>String(x.id)!==String(prevId));
     // ⚠️ ونشيله من نسخة قايمة السيرفر المحفوظة على الجهاز كمان. من غير كده كان
     // بيفضل فيها لحد التحديث الجاي من السيرفر — وأي بحث بالحالة أو قفل التعديل
