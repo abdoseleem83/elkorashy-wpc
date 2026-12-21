@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v557';
+const APP_BUILD = 'v558';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -6216,11 +6216,19 @@ function versionsOf_(o){
 }
 function verLabel_(no,editCount){const n=Number(editCount)||0;return String(no||'')+(n>0?('/'+n):'');}
 function closeVersions_(){const d=document.getElementById('verDlg555');if(d)d.remove();}
+const VER_BTN='flex:0 0 auto;width:auto;padding:5px 12px;border:1.5px solid #9AA7B5;border-radius:8px;background:#fff;color:#0A1F44;font-weight:800;font-size:12px;line-height:1.4;cursor:pointer';
 function openVersionsDialog_(id,isAdm){
   closeVersions_();
+  /* v558: الطلب ممكن يتفتح من شاشة المصنع (مش في state.orders ولا track) — بندوّر في كل المصادر
+     وكمان في خريطة الإصدارات نفسها، عشان الحوار ما يطلعش فاضي. */
   let base=(state.orders||[]).find(x=>String(x.id)===String(id));
   if(!base) base=(state.track.rows||[]).find(x=>String(x.id)===String(id));
-  const no=String((base&&base.displayNo)||'').trim();
+  if(!base) base=((state.admin&&state.admin.rows)||[]).find(x=>String(x.id)===String(id));
+  let no=String((base&&base.displayNo)||'').trim();
+  if(!no){
+    const hit=Object.keys(_verMap_).find(k=>(_verMap_[k]||[]).some(v=>String(v.id)===String(id)));
+    if(hit) no=String(hit);
+  }
   const vers=versionsOf_({displayNo:no});
   const curId=vers.length?String(vers[vers.length-1].id):String(id);
   const rowsHtml=vers.map(v=>{
@@ -6232,18 +6240,21 @@ function openVersionsDialog_(id,isAdm){
       + '<b style="font-size:14px;min-width:64px">'+esc(verLabel_(no,v.editCount))+'</b>'
       + '<span style="font-size:12px;color:#6B7A8C;flex:1 1 auto">'+esc(dt)+'</span>'
       + (isCur?'<span style="font-size:11px;font-weight:800;color:#1b5e20;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:999px;padding:2px 8px">الحالي</span>':'')
-      + (!isCur&&isAdm?'<button class="btn ghost sm" data-act="adm-preview" data-id="'+esc(v.id)+'">معاينة</button>':(!isCur&&local?'<button class="btn ghost sm" data-act="resend" data-id="'+esc(v.id)+'">صورة</button><button class="btn ghost sm" data-act="ord-pdf" data-id="'+esc(v.id)+'">PDF</button>':''))
+      + (!isCur&&isAdm?'<button type="button" data-act="adm-preview" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">معاينة</button>':(!isCur&&local?'<button type="button" data-act="resend" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">صورة</button><button type="button" data-act="ord-pdf" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">PDF</button>':''))
       + (!isCur&&!isAdm&&!local?'<span style="font-size:11.5px;color:#6B7A8C">تفاصيله مش محفوظة على الجهاز ده</span>':'')
       + '</div>';
   }).join('');
+  const emptyTxt='<div style="padding:16px 14px;font-size:13px;color:#5A6673;line-height:1.7">مفيش إصدارات قديمة للطلب ده — ده أول إصدار ولسه ما اتعدّلش.</div>';
+  const oneNote=(vers.length===1)?'<div style="padding:4px 14px 12px;font-size:12.5px;color:#5A6673">مفيش نسخ قديمة للطلب ده — ده الإصدار الوحيد.</div>':'';
   const d=document.createElement('div');
   d.id='verDlg555';
+  d.dir='rtl';
   d.style.cssText='position:fixed;inset:0;background:rgba(6,14,28,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;color:#0A1F44;border-radius:14px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
-    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#EAF2FA;border-bottom:1.5px solid #0A1F44">'
-    +'<b style="font-size:15px">إصدارات الطلب '+esc(no)+'</b>'
-    +'<button type="button" class="btn ghost sm" data-act="ver-close">إغلاق</button></div>'
-    +rowsHtml+'</div>';
+  d.innerHTML='<div dir="rtl" style="background:#fff;color:#0A1F44;border-radius:14px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#EAF2FA;border-bottom:1.5px solid #0A1F44;flex-wrap:nowrap">'
+    +'<b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">إصدارات الطلب '+esc(no||'')+'</b>'
+    +'<button type="button" data-act="ver-close" style="flex:0 0 auto;width:auto;padding:5px 12px;border:1.5px solid #9AA7B5;border-radius:8px;background:#fff;color:#0A1F44;font-weight:800;font-size:12px;line-height:1.4;cursor:pointer">إغلاق</button></div>'
+    +(rowsHtml?(rowsHtml+oneNote):emptyTxt)+'</div>';
   d.addEventListener('click',ev=>{if(ev.target===d) return closeVersions_();const b=ev.target.closest&&ev.target.closest('[data-act]');if(b&&b.getAttribute('data-act')!=='ver-close') closeVersions_();});
   document.body.appendChild(d);
 }
