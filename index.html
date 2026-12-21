@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v558';
+const APP_BUILD = 'v559';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -5447,7 +5447,7 @@ function viewOrders(){
         <button class="btn ghost sm" data-act="ord-pdf-eco" data-id="${esc(o.id)}" title="نسخة موفّرة للحبر: الجدول كامل وملخص نصي لكل مقاس، بلا صور">${ico("doc")} PDF للطباعة</button>
         <button class="btn ghost sm" data-act="ord-xls"   data-id="${esc(o.id)}">${ico("sheet")} إكسيل</button>
         <button class="btn ghost sm" data-act="resend"    data-id="${esc(o.id)}">${ico("send")} مشاركة صورة</button>
-        ${versionsOf_(o).length>1?`<button class="btn ghost sm" data-act="ord-versions" data-id="${esc(o.id)}">${ico("doc")} الإصدارات (${versionsOf_(o).length})</button>`:''}
+        ${versionsOf_(o).length?`<button class="btn ghost sm" data-act="ord-versions" data-id="${esc(o.id)}">${ico("doc")} الإصدارات (${versionsOf_(o).length})</button>`:''}
         ${delBtn}
       </div>
     </div>`;
@@ -6190,19 +6190,26 @@ const DELETED_TTL_MS = 5 * 60 * 1000;
 /* v555: خريطة الإصدارات — رقم الطلب -> كل إصداراته زي ما جت من السيرفر قبل أي فلترة.
    العرض بس: مسارات الحساب (مخزون/مطلوب/تقارير) لسه بتستخدم excludeSuperseded_ زي ما هي. */
 const _verMap_={};
-function collectVersions_(rows){
-  Object.keys(_verMap_).forEach(k=>{delete _verMap_[k];});
+function collectVersions_(rows, merge){
+  /* v559: merge=true بضيف على الخريطة من غير ما يمسحها — الأرشيف بيتحمّل بعد
+     الطلبات النشطة، وكان بيمسح خريطتها فزرار «إصدارات» يختفي من طلبات شغّالة. */
+  if(!merge) Object.keys(_verMap_).forEach(k=>{delete _verMap_[k];});
   (rows||[]).forEach(r=>{
     if(!r) return;
     const no=String(r.displayNo||'').trim();
     if(!no) return;
-    (_verMap_[no]=_verMap_[no]||[]).push(r);
+    const bucket=(_verMap_[no]=_verMap_[no]||[]);
+    if(bucket.some(v=>String(v.id)===String(r.id))) return;
+    bucket.push(r);
   });
   Object.keys(_verMap_).forEach(k=>{_verMap_[k].sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0));});
 }
-function versionsOf_(o){
+function versionsOf_(o, serverOnly){
   const no=String((o&&o.displayNo)||'').trim();
   const out=(no&&_verMap_[no]? _verMap_[no].slice() : []);
+  /* v559: في شاشة المصنع النسخ تيجي من بيانات المصنع بس (السيرفر)، مش من
+     لوكال ستوريدج ولا من طلبات الموزّع المحفوظة على نفس الجهاز. */
+  if(serverOnly){ out.sort((a,b)=>(Number(a.editCount)||0)-(Number(b.editCount)||0)); return out; }
   const _push=x=>{
     if(!x) return;
     if(String(x.displayNo||'').trim()!==no) return;
@@ -6216,6 +6223,7 @@ function versionsOf_(o){
 }
 function verLabel_(no,editCount){const n=Number(editCount)||0;return String(no||'')+(n>0?('/'+n):'');}
 function closeVersions_(){const d=document.getElementById('verDlg555');if(d)d.remove();}
+let _verDlgRows_={};   /* v559: صفوف النسخ المعروضة في الحوار — المعاينة/PDF بتاخد الصف نفسه مش id في الشاشة */
 const VER_BTN='flex:0 0 auto;width:auto;padding:5px 12px;border:1.5px solid #9AA7B5;border-radius:8px;background:#fff;color:#0A1F44;font-weight:800;font-size:12px;line-height:1.4;cursor:pointer';
 function openVersionsDialog_(id,isAdm){
   closeVersions_();
@@ -6224,12 +6232,15 @@ function openVersionsDialog_(id,isAdm){
   let base=(state.orders||[]).find(x=>String(x.id)===String(id));
   if(!base) base=(state.track.rows||[]).find(x=>String(x.id)===String(id));
   if(!base) base=((state.admin&&state.admin.rows)||[]).find(x=>String(x.id)===String(id));
+  if(!base) base=((state.admin&&state.admin.archRows)||[]).find(x=>String(x.id)===String(id));   // v559: الطلب في الأرشيف
   let no=String((base&&base.displayNo)||'').trim();
   if(!no){
     const hit=Object.keys(_verMap_).find(k=>(_verMap_[k]||[]).some(v=>String(v.id)===String(id)));
     if(hit) no=String(hit);
   }
-  const vers=versionsOf_({displayNo:no});
+  /* v559: من شاشة المصنع النسخ من بيانات المصنع نفسها بس. */
+  const vers=isAdm?versionsOf_({displayNo:no},true):versionsOf_({displayNo:no});
+  _verDlgRows_={}; vers.forEach(v=>{_verDlgRows_[String(v.id)]=v;});
   const curId=vers.length?String(vers[vers.length-1].id):String(id);
   const rowsHtml=vers.map(v=>{
     const isCur=String(v.id)===curId;
@@ -6240,7 +6251,9 @@ function openVersionsDialog_(id,isAdm){
       + '<b style="font-size:14px;min-width:64px">'+esc(verLabel_(no,v.editCount))+'</b>'
       + '<span style="font-size:12px;color:#6B7A8C;flex:1 1 auto">'+esc(dt)+'</span>'
       + (isCur?'<span style="font-size:11px;font-weight:800;color:#1b5e20;background:#E8F5E9;border:1px solid #A5D6A7;border-radius:999px;padding:2px 8px">الحالي</span>':'')
-      + (!isCur&&isAdm?'<button type="button" data-act="adm-preview" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">معاينة</button>':(!isCur&&local?'<button type="button" data-act="resend" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">صورة</button><button type="button" data-act="ord-pdf" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">PDF</button>':''))
+      /* v559: في المصنع كل نسخة (القديمة والحالية) ليها معاينة وPDF — قبل كده
+         زرار المعاينة كان بينده على id مش موجود في قايمة الطلبات فيرجع من غير ما يعمل حاجة. */
+      + (isAdm?'<button type="button" data-act="ver-preview" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">معاينة</button><button type="button" data-act="ver-pdf" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">PDF</button>':(!isCur&&local?'<button type="button" data-act="resend" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">صورة</button><button type="button" data-act="ord-pdf" data-id="'+esc(v.id)+'" style="'+VER_BTN+'">PDF</button>':''))
       + (!isCur&&!isAdm&&!local?'<span style="font-size:11.5px;color:#6B7A8C">تفاصيله مش محفوظة على الجهاز ده</span>':'')
       + '</div>';
   }).join('');
@@ -6390,6 +6403,7 @@ async function loadArchive(force){
   try{
     const d = await jsonp(APPS_SCRIPT_URL + '?action=list' + admParams_() + '&archived=1');
     if(!d || !d.ok) throw new Error((d && d.error) || 'رد غير متوقع');
+    collectVersions_(d.orders, true);   // v559: نسخ الطلبات المؤرشفة كمان — عشان زرار «إصدارات» يشتغل جوّه الأرشيف
     a.archRows = dropDeleted_(d.orders).slice().sort((x,y)=>String(y.updated||y.date||'').localeCompare(String(x.updated||x.date||'')));   // الأحدث أرشفةً الأول
   }catch(err){
     toast('تعذّر تحميل الأرشيف: ' + (err.message || err));
@@ -8501,8 +8515,14 @@ async function previewCustomerOrder_(name, isArch){
   }catch(err){toast('تعذّر فتح المعاينة: '+(err.message||err),8000);}
   finally{a.groupPreviewBusy=null;render();busy(false);}
 }
-async function previewOneOrder_(id){
+function previewOneOrder_(id){
   const o=adminOrderById_(id);if(!o)return;
+  previewOrderObj_(o);
+}
+/* v559: نفس المعاينة لكن بصف الطلب نفسه — النسخة القديمة مش موجودة في
+   قايمة الطلبات (السيرفر بيشيلها بـ excludeSuperseded_) فكان لازم نمرّرها. */
+async function previewOrderObj_(o){
+  if(!o)return;
   const a=state.admin;
   if(a.orderPreviewBusy || a.groupPreviewBusy){toast('جارٍ تجهيز المعاينة، استنى النتيجة');return;}
   a.orderPreviewBusy=o.id;render();busy(true,'جارٍ تجهيز معاينة الطلب '+orderNoText_(o)+'…');
@@ -9440,7 +9460,7 @@ function groupOrderRowHTML_(o, a, isArch){
     <span class="grp-stw">${isArch?(o.deletedAt?`<span style="font-size:11px;font-weight:800;color:var(--danger-ink);background:rgba(240,115,106,.16);border:1px solid rgba(240,115,106,.5);border-radius:20px;padding:1px 8px;display:inline-flex;align-items:center;gap:4px;flex:none">${ico("trash")}محذوف</span>`:`<span style="font-size:11px;font-weight:800;color:var(--ink);background:rgba(140,160,190,.25);border:1px solid rgba(140,160,190,.55);border-radius:20px;padding:1px 8px;display:inline-flex;align-items:center;gap:4px;flex:none">${ico("archive")}مؤرشف</span>`):''}${statusPill(o.status)}</span>
     <button class="btn sm grp-b grp-prev" data-act="adm-preview" data-id="${esc(o.id)}" ${busy?'disabled':''}
       title="معاينة الطلب ${esc(noTxt)}" aria-label="معاينة الطلب ${esc(noTxt)}">${ico("search")}${busy?'…':'معاينة'}</button>
-    ${versionsOf_(o).length>1?`<button class="btn sm grp-b" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(noTxt)}">${ico("doc")}${versionsOf_(o).length}</button>`:''}
+    ${versionsOf_(o).length?`<button class="btn sm grp-b" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(noTxt)}">${ico("doc")}${versionsOf_(o).length}</button>`:''}
   </div>
   ${o.ordNote?`<div class="grp-note">${ico("warn")}<span><b>ملاحظات:</b> ${esc(o.ordNote)}</span></div>`:''}
   ${a.busy===o.id?`<div class="grp-note">${ico("clock")}<span><b>جارٍ الحفظ…</b></span></div>`:''}
@@ -9804,7 +9824,7 @@ function viewAdmin(){
     // يصدّر PDF لكل طلبات العميل مع بعض بس، مش طلب واحد.
     const actionBtns = `<button class="btn ${itemsOpen?'brand':'act-edit'} sm" data-act="adm-toggle-items" data-id="${esc(o.id)}">${ico("box")}${itemsOpen?'إخفاء':'الأصناف'}</button>
          <button class="btn act-tool sm" data-act="adm-preview" data-id="${esc(o.id)}" ${prevBusy?'disabled':''} title="معاينة الطلب ${esc(orderNoText_(o))}" aria-label="معاينة الطلب ${esc(orderNoText_(o))}">${ico("search")}${prevBusy?'…':'معاينة'}</button>
-         ${versionsOf_(o).length>1?`<button class="btn act-tool sm" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(orderNoText_(o))}">${ico("doc")}إصدارات (${versionsOf_(o).length})</button>`:''}
+         ${versionsOf_(o).length?`<button class="btn act-tool sm" data-act="ord-versions" data-adm="1" data-id="${esc(o.id)}" title="إصدارات الطلب ${esc(orderNoText_(o))}">${ico("doc")}إصدارات (${versionsOf_(o).length})</button>`:''}
          <button class="btn act-report sm" data-act="adm-pdf" data-id="${esc(o.id)}" title="PDF كامل بالصور — الطلب ${esc(orderNoText_(o))}" aria-label="PDF بالصور للطلب ${esc(orderNoText_(o))}">${ico("doc")}PDF بالصور</button>
          <button class="btn act-report sm" data-act="adm-pdf-eco" data-id="${esc(o.id)}" title="نسخة اقتصادية بلا صور للطلب ${esc(orderNoText_(o))} — الجدول كامل + ملخص نصي لكل مقاس" aria-label="PDF بدون صور للطلب ${esc(orderNoText_(o))}">${ico("doc")}PDF بدون صور</button>
          <button class="btn ${qtyMode?'brand':'act-edit'} sm" data-act="adm-toggle-qtymode" data-id="${esc(o.id)}">${ico("edit")}تعديل</button>
@@ -10037,6 +10057,8 @@ document.addEventListener('click',e=>{
     case 'resend':    withOrder(el,o=>shareOrderImage(mergeProducedFromTrack_(o))); break;
     case 'ord-versions': openVersionsDialog_(el.dataset.id, el.getAttribute('data-adm')==='1'); break;
     case 'ver-close': closeVersions_(); break;
+    case 'ver-preview': { const v=_verDlgRows_[String(el.dataset.id)]; if(v) previewOrderObj_(v); break; }
+    case 'ver-pdf': { const v=_verDlgRows_[String(el.dataset.id)]; if(v) exportAdminOrderPdf(v); break; }
     case 'ord-again':  withOrder(el,o=>{
       if(o.restored){ toast('الطلب ده اتسترجع من جهاز تاني — التكرار من الجهاز اللي اتبعت منه'); return; }
       if(state.editingId){ toast('إنت في وضع تعديل طلب — خلّصه أو الغيه الأول'); return; }
