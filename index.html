@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v571';
+const APP_BUILD = 'v572';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3150,6 +3150,8 @@ const METER_TYPE_TO_KIND_ = { Strip:'strip', Veneer:'veneer' };
    + العرض + الارتفاع. الاستاندر: العرض = مقاس الباب (70/80/90/100) والارتفاع 215. أو مقاس خاص بالسم.
    ⚠️ السعر صفر لحد ما نحدد طريقة التسعير — مش بنخمّن سعر. */
 const MABRA_WALLS = [10,15,20];
+/* v572: الاكستنشن — وصلة بين الحلق والبار. سمك الكلين زي سمك الحيطة في المعبرة: 10/15/20 أو مقاس آخر. */
+const EXT_THICKS = [10,15,20];
 let MABRA_PRICE = 0;
 
 /* تفريز الكالون */
@@ -3246,7 +3248,7 @@ const ACC_EN_TO_ID_ = {}; ACCESSORIES.forEach(a=>{ ACC_EN_TO_ID_[a.en] = a.id; }
 // المستوى فوقه.
 function tierPrice(basePrice, kind, tierKey, key, opts){
   if(!tierKey || tierKey==='dist') return Number(basePrice)||0;
-  if(kind==='mabra') return Number(basePrice)||0;   // لسه من غير تسعير — مايتزادش عليها زيادة المستوى
+  if(kind==='mabra'||kind==='ext') return Number(basePrice)||0;   // لسه من غير تسعير — مايتزادش عليها زيادة المستوى
   const group = kind==='door'?'sizes':kind==='frame'?'frames':kind==='bror'?'brors':kind==='panel'?'panel':(kind==='strip'||kind==='veneer')?kind:'acc';
   const ov = TIER_OVERRIDES[tierKey];
   // «خدمة قص» سعرها واحد في كل المستويات إلا لو المصنع حفظ للمستوى ده قيمة
@@ -3277,6 +3279,7 @@ function tierKeyFor_(it, kind){
   if(kind==='door' || kind==='frame'){ const m=/^(\d+)/.exec(String(it.size||'')); return m?Number(m[1]):null; }
   if(kind==='bror') return it.size||null;
   if(kind==='panel') return 'prodium';
+  if(kind==='ext') return 'ext';
   if(kind==='strip' || kind==='veneer') return 'm';
   // بنود الخدمة (قص/تدعيم) بتاخد سعرها من مفتاحها في كل مستوى
   if(kind==='acc'){
@@ -3413,6 +3416,7 @@ const state = {
   sp:{code:'', qty:''}, // شريط — بالمتر، الكمية بتقبل كسور
   vn:{code:'', qty:''}, // قشرة — بالمتر، الكمية بتقبل كسور
   mb:{wall:10, wallCustom:false, wallTxt:'', code:'', doorW:'', custom:false, w:'', h:'', qty:''}, // معبرة — wall = سمك الحيطة (wallCustom/wallTxt = مقاس آخر مكتوب بالإيد)، doorW = عرض الباب الاستاندر، custom = مقاس خاص (w/h بالسم)
+  ex:{w:'', len:'', thick:10, thickCustom:false, thickTxt:'', code:'', qty:''}, // اكستنشن — وصلة بين الحلق والبار: العرض/الطول/سمك الكلين بالسم + كود/لون الباب
   pd:{code:'', qty:''}, // ألواح بروديوم — code = كود/لون الباب (إجباري زي البرور)، qty = عدد الألواح
   acc:{},
   touched:false,             // اتضغط إرسال؟ عشان نوضّح الحقول الناقصة
@@ -4693,7 +4697,7 @@ function viewHome(){
       <button class="hm4-cart" data-act="home-go" data-to="cart" aria-label="السلة">${ico('cart')}${cartN?`<span>${cartN}</span>`:''}</button></div>
     <h1 class="v5h-h1">اختار بابك<br>وإحنا نصنّعه</h1>
     ${hero}
-    <div class="v5-grid">${t('acc','tools','إكسسوارات')}${t('frame','frame','حلق فقط')}${t('bror','bror','برور فقط')}${t('mabra','mabra','معبرة')}${t('prodium','panel','ألواح بروديوم')}${t('strip','strip','شريط')}${t('veneer','veneer','قشرة')}<button class="v5-tile" data-pcat="open"><span class="v5-tile-ic">${ico('doc')}</span><b>تصميمات الطباعة</b></button></div>
+    <div class="v5-grid">${t('acc','tools','إكسسوارات')}${t('frame','frame','حلق فقط')}${t('bror','bror','برور فقط')}${t('mabra','mabra','معبرة')}${t('ext','mabra','اكستنشن')}${t('prodium','panel','ألواح بروديوم')}${t('strip','strip','شريط')}${t('veneer','veneer','قشرة')}<button class="v5-tile" data-pcat="open"><span class="v5-tile-ic">${ico('doc')}</span><b>تصميمات الطباعة</b></button></div>
     ${verBar()}
   </div>`;
 }
@@ -5111,6 +5115,35 @@ function viewNew(){ensureMeter357_();
 <button class="btn brand" style="margin-top:9px;width:100%;font-size:16px;padding:13px" data-act="add-mb">التالي</button>
   </section>`;
 
+  // v572: اكستنشن — وصلة بتتحط بين الحلق والبار لما الحلق مش مغطي على الحيطة.
+  // صنف مستقل بكود ومقاسات (عرض/طول/سمك كلين)، بيطلع في ورقة التصنيع وفي ملخص
+  // الأعداد في بوكس بتاعه، ومابيتجمعش على عدد الأبواب.
+  const exSt = state.ex;
+  const exThickChips = EXT_THICKS.map(c=>`
+    <button class="chip ${!exSt.thickCustom&&exSt.thick===c?'on':''}" data-act="ex-thick" data-w="${c}">${c} سم</button>`).join('')
+    + `<button class="chip ${exSt.thickCustom?'on':''}" data-act="ex-thick-custom">مقاس آخر</button>`;
+  const secExt = `
+  <section class="card">
+    <div class="step"><span class="n">${ico("mabra","lg")}</span><h2>اكستنشن</h2><span class="hint">وصلة بين الحلق والبار</span></div>
+    <div class="sol-h" style="margin-bottom:6px">الكود (لون الباب) <b class="req">*</b></div>
+    ${colorPick357_('ex',exSt.code,'ex-code')}
+    <div class="rodrow" style="margin-top:12px">
+      <label class="fld"><span>العرض (سم) <b class="req">*</b></span>
+        <input type="text" inputmode="decimal" value="${esc(exSt.w)}" placeholder="مثال 10" data-act="ex-w"></label>
+      <label class="fld"><span>الطول (سم) <b class="req">*</b></span>
+        <input type="text" inputmode="decimal" value="${esc(exSt.len)}" placeholder="مثال 215" data-act="ex-len"></label>
+    </div>
+    <div class="sol-h" style="margin:12px 0 6px">سمك الكلين</div>
+    <div class="chips">${exThickChips}</div>
+    ${exSt.thickCustom?`
+    <label class="fld" style="margin-top:9px"><span>سمك الكلين (سم) <b class="req">*</b></span>
+      <input type="text" inputmode="decimal" value="${esc(exSt.thickTxt)}" placeholder="مثال 12" data-act="ex-thick-txt"></label>`:''}
+    <label class="fld" style="margin-top:12px"><span>العدد</span>
+      <span class="flow-qty282 qty285" dir="ltr"><button type="button" data-q285="1" aria-label="زيادة الكمية">+</button><input type="text" inputmode="numeric" value="${esc(exSt.qty)}" placeholder="مثال 2" data-act="ex-qty"><button type="button" data-q285="-1" aria-label="تقليل الكمية">−</button></span></label>
+    <div data-sumlabel="add-ex" style="margin:9px 2px 0;font-size:13px;font-weight:700;color:#5A6B7C;text-align:center">${exBtnLabel_()}</div>
+<button class="btn brand" style="margin-top:9px;width:100%;font-size:16px;padding:13px" data-act="add-ex">التالي</button>
+  </section>`;
+
 
 
   const SEC_DEFS_ = [
@@ -5119,6 +5152,7 @@ function viewNew(){ensureMeter357_();
     ['bror','bror','برور فقط','برور بالعود',secBror],
     ['acc','parts','الإكسسوارات','مقابض · كوالين · مفصلات',secAcc],
     ['mabra','mabra','معبرة','بدل الحلق (ديكور)',secMabra],
+    ['ext','mabra','اكستنشن','وصلة الحلق بالبار',secExt],
     ['prodium','panel','ألواح بروديوم','ألواح للديكور',secProdium],
     ['strip','strip','شريط','شرائط حافة',secStrip],
     ['veneer','veneer','قشرة','قشرة للأبواب',secVeneer]
@@ -5290,7 +5324,7 @@ function viewCart(){
   const priced=pricesVisible();
 
   const lineArr344=state.cart.map((it,i)=>{
-    const kindIcon = it.kind==='frame'?'ruler':it.kind==='bror'?'bror':it.kind==='panel'?'panel':it.kind==='mabra'?'mabra':METER_KINDS_[it.kind]?METER_KINDS_[it.kind].icon:'parts';
+    const kindIcon = it.kind==='frame'?'ruler':it.kind==='bror'?'bror':it.kind==='panel'?'panel':it.kind==='mabra'?'mabra':it.kind==='ext'?'mabra':METER_KINDS_[it.kind]?METER_KINDS_[it.kind].icon:'parts';
     const th = it.kind==='door' ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ic',innerHTML:ico('door','lg')}))">`
              : `<div class="ic">${ico(kindIcon,'lg')}</div>`;
     let spec;
@@ -5306,6 +5340,8 @@ function viewCart(){
                        : (it.qty+' عود'+(it.rodCm?' × '+(+(it.rodCm/100).toFixed(3))+' م'+(it.kind==='frame'?(it.rodCm<150?' · <b>عارضة</b>':' · <b>قائم</b>'):''):'')+(priced?' — '+money(it.price)+' ج/عود':''));
     } else if(it.kind==='mabra'){
       spec = it.qty+' معبرة — '+esc(it.spec||'')+(priced&&it.price>0?' — '+money(it.price)+' ج/معبرة':'');
+    } else if(it.kind==='ext'){
+      spec = it.qty+' اكستنشن — '+esc(it.spec||'')+(priced&&it.price>0?' — '+money(it.price)+' ج/اكستنشن':'');
     } else if(METER_KINDS_[it.kind]){
       spec = it.qty+(it.kind==='veneer'?' م (عرض 1.26 م)':' متر')+(priced?' — '+money(it.price)+' ج/متر':'');
     } else spec=(priced?money(it.price)+' ج × ':'× ')+it.qty;
@@ -6835,6 +6871,7 @@ function arabicItemTitle_(it){
     return t;
   }
   if(it.type==='Panel') return 'لوح بروديوم'+(it.code?' — '+it.code:'');
+  if(it.type==='Extension') return 'اكستنشن'+(it.size?' '+arabicSizeText_(it.size):'')+(it.code?' — '+it.code:'');
   if(it.type==='Mabra') return 'معبرة'+(it.size?' '+arabicSizeText_(it.size):'')+(it.code?' — '+it.code:'');
   if(METER_TYPE_TO_KIND_[it.type]) return METER_KINDS_[METER_TYPE_TO_KIND_[it.type]].ar+(it.code?' — '+it.code:'');
   return ACC_EN_TO_AR_[it.title] || it.title || '';
@@ -6880,7 +6917,7 @@ function adminDocItem_(it, tierKey){
   // المقاس بيتخزّن إنجليزي في الشيت ('10 cm')؛ بنعرّبه لكل الأنواع مش الأبواب بس
   const sz = it.type==='Door' ? doorSizeText_(arabicSizeText_(it.size), it.doorHeight)
                               : arabicSizeText_(it.size||'');
-  const kind = it.type==='Door'?'door':(it.type==='Frame'?'frame':(it.type==='Bror'?'bror':(it.type==='Panel'?'panel':(it.type==='Mabra'?'mabra':(METER_TYPE_TO_KIND_[it.type]||'acc')))));
+  const kind = it.type==='Door'?'door':(it.type==='Frame'?'frame':(it.type==='Bror'?'bror':(it.type==='Panel'?'panel':(it.type==='Mabra'?'mabra':(it.type==='Extension'?'ext':(METER_TYPE_TO_KIND_[it.type]||'acc'))))));
   // الحفر بيتعرف من عموده، ولو الطلب قديم مافيهوش العمود بنقراه من الاسم
   const حفرـالصنف = kind==='door' &&
     (!!String(it.milling||'').trim() || /\(حفر\)|\(Carved\)/i.test(String(it.title||'')));
@@ -8796,7 +8833,7 @@ async function exportPendingDoorsExcel_(){
 // تصدير إكسيل — تقرير الطلبات (شاشة المصنع) — منظّم بالعربي، مجمّع لكل عميل
 // بنفس روح تصميم تقرير الأبواب المعلّقة/الـ PDF الشامل (لوجو + ألوان + عناوين عربي)
 // ============================================================
-const ITEM_TYPE_AR_ = { 'Door':'باب', 'Frame':'حلق', 'Bror':'برور', 'Mabra':'معبرة', 'Panel':'لوح بروديوم', 'Strip':'شريط', 'Veneer':'قشرة' };
+const ITEM_TYPE_AR_ = { 'Door':'باب', 'Frame':'حلق', 'Bror':'برور', 'Mabra':'معبرة', 'Extension':'اكستنشن', 'Panel':'لوح بروديوم', 'Strip':'شريط', 'Veneer':'قشرة' };
 function itemTypeAr_(t){ return ITEM_TYPE_AR_[t] || 'إكسسوار'; }
 function itemUnitAr_(u){
   const s = String(u||'').trim();
@@ -10050,6 +10087,10 @@ document.addEventListener('click',e=>{
     case 'mb-doorw': state.mb.doorW=el.dataset.w; state.mb.custom=false; render(); break;
     case 'mb-custom': state.mb.custom=!state.mb.custom; if(state.mb.custom) state.mb.doorW=''; render(); break;
     case 'add-mb': addMabra(); break;
+    case 'ex-code': state.ex.code=el.dataset.code; render(); break;
+    case 'ex-thick': state.ex.thick=Number(el.dataset.w); state.ex.thickCustom=false; render(); break;
+    case 'ex-thick-custom': state.ex.thickCustom=!state.ex.thickCustom; if(state.ex.thickCustom) state.ex.thickTxt=''; else state.ex.thick=EXT_THICKS.includes(state.ex.thick)?state.ex.thick:10; render(); break;
+    case 'add-ex': addExt(); break;
     case 'pd-code': state.pd.code=el.dataset.code; render(); break;
     case 'sp-code': state.sp.code=el.dataset.code; render(); break;
     case 'vn-code': state.vn.code=el.dataset.code; render(); break;
@@ -10365,6 +10406,7 @@ function cartItemKey_(it){
              : it.kind==='bror'  ? 'Bror'
              : it.kind==='panel' ? 'Panel'
              : it.kind==='mabra' ? 'Mabra'
+             : it.kind==='ext' ? 'Extension'
              : METER_KINDS_[it.kind] ? METER_KINDS_[it.kind].type : 'Accessory';
   const size = it.kind==='door' ? (it.sizeEn||it.sizeTxt||'') : (it.spec||'');
   return producedKey_(type, it.code, size, it.doorHeight);
@@ -10459,6 +10501,10 @@ document.addEventListener('input',e=>{
   if(a==='mb-qty'){ state.mb.qty=el.value; refreshMabraBtn_(); return; }
   if(a==='mb-wall-txt'){ state.mb.wallTxt=el.value; refreshMabraBtn_(); return; }
   if(a==='mb-w'){ state.mb.w=el.value; refreshMabraBtn_(); return; }
+  if(a==='ex-qty'){ state.ex.qty=el.value; refreshExtBtn_(); return; }
+  if(a==='ex-w'){ state.ex.w=el.value; refreshExtBtn_(); return; }
+  if(a==='ex-len'){ state.ex.len=el.value; refreshExtBtn_(); return; }
+  if(a==='ex-thick-txt'){ state.ex.thickTxt=el.value; refreshExtBtn_(); return; }
   if(a==='mb-h'){ state.mb.h=el.value; refreshMabraBtn_(); return; }
   if(a==='pd-qty'){ state.pd.qty=el.value; refreshPanelBtn(); return; }
   if(a==='sp-qty'){ state.sp.qty=el.value; refreshMeterBtn_('strip'); return; }
@@ -10847,6 +10893,59 @@ function addMabra(){
   render();
 }
 
+// v572: الاكستنشن — العرض والطول وسمك الكلين بالسم. السمك 10/15/20 أو مقاس آخر
+// مكتوب بالإيد (نفس فكرة سمك الحيطة في المعبرة).
+function exThick_(){
+  const m = state.ex;
+  if(m.thickCustom){ const n = Number(decIn_(m.thickTxt)); return n>0 ? Math.round(n*100)/100 : 0; }
+  return Number(m.thick)||0;
+}
+function exDims_(){ return { w:Number(decIn_(state.ex.w))||0, len:Number(decIn_(state.ex.len))||0 }; }
+function exQty_(){ return wholeQuantity_(state.ex.qty); }
+// الترتيب في الوصف: سمك الكلين — الطول×العرض (زي المعبرة: سمك الحيطة — الارتفاع×العرض)
+function exSpec_(thick, w, len){ return mbNum_(thick)+' سم — '+mbNum_(len)+'×'+mbNum_(w); }
+function parseExtSpec_(spec){
+  const m = /^(\d+(?:\.\d+)?)\s*سم\s*—\s*(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)/.exec(String(spec||'').trim());
+  return m ? { thick:Number(m[1]), len:Number(m[2]), w:Number(m[3]) } : null;
+}
+function exBtnLabel_(){
+  const st=state.ex, d=exDims_(), q=exQty_();
+  if(!st.code) return 'اختر الكود الأول (لون الباب)';
+  if(!(d.w>0)) return 'اكتب العرض';
+  if(!(d.len>0)) return 'اكتب الطول';
+  if(!(exThick_()>0)) return 'اكتب سمك الكلين';
+  if(!(q>0)) return 'اكتب العدد';
+  return `أضف ${q} اكستنشن — ${mbNum_(exThick_())} سم — ${mbNum_(d.len)}×${mbNum_(d.w)} — ${st.code}`;
+}
+function refreshExtBtn_(){
+  const s=document.querySelector('[data-sumlabel="add-ex"]'); if(!s) return;
+  s.textContent=exBtnLabel_();
+}
+function addExt(){
+  const st = state.ex, d = exDims_(), thick = exThick_(), qty = exQty_();
+  if(!st.code){ toast('اختر الكود (لون الباب) الأول'); return; }
+  if(!(d.w>0)){ toast('اكتب عرض الاكستنشن'); return; }
+  if(!(d.len>0)){ toast('اكتب طول الاكستنشن'); return; }
+  if(!(thick>0)){ toast('اكتب سمك الكلين'); return; }
+  if(qty<=0){ toast('اكتب عدد الاكستنشن'); return; }
+  const spec = exSpec_(thick, d.w, d.len);
+  const key = 'ext|'+st.code+'|'+spec;
+  const ex = state.cart.find(it=>it.kind==='ext' && it.key===key);
+  if(ex){ ex.qty += qty; }
+  else{
+    state.cart.push({
+      kind:'ext', key, qty, code:st.code, price:0, unit:'اكستنشن', spec,
+      title: 'اكستنشن '+mbNum_(thick)+' سم — '+st.code,
+      titleEn: 'Extension '+mbNum_(thick)+' cm - '+mbNum_(d.len)+'x'+mbNum_(d.w)+' - '+st.code
+    });
+  }
+  saveCart_();
+  clearPulledLine_();
+  toast('اتضاف '+qty+' اكستنشن');
+  state.ex = {w:'', len:'', thick:st.thick, thickCustom:st.thickCustom, thickTxt:st.thickTxt, code:'', qty:''};
+  render();
+}
+
 function addPanel(){
   const st = state.pd;
   if(!st.code){toast('اختر اللون (كود الباب) الأول — الحلق/البرور بيتصنّع بلون');return;}
@@ -10941,6 +11040,8 @@ function resetPickerFor_(kind){
     state.br = {size:'6×9', code:'', rods:'', len:BROR_ROD_M_DEFAULT, unit:'m'};
   } else if(kind==='mabra'){
     state.mb = {wall:10, wallCustom:false, wallTxt:'', code:'', doorW:'', custom:false, w:'', h:'', qty:''};
+  } else if(kind==='ext'){
+    state.ex = {w:'', len:'', thick:10, thickCustom:false, thickTxt:'', code:'', qty:''};
   } else if(kind==='panel'){
     state.pd = {code:'', qty:''};
   } else if(kind==='strip' || kind==='veneer'){
@@ -11083,6 +11184,13 @@ function editCartLine(i){
     state.mb = {wall: MABRA_WALLS.includes(sp.wall)?sp.wall:10, wallCustom: !!sp.wall && !MABRA_WALLS.includes(sp.wall), wallTxt: (sp.wall && !MABRA_WALLS.includes(sp.wall)) ? String(sp.wall) : '', code:it.code||'', doorW: std?String(sp.w):'',
                 custom: !std, w: std?'':String(sp.w||''), h: std?'':String(sp.h||''), qty: it.qty||1};
     state.newSection='mabra'; save(LS_SECTION,state.newSection);
+  } else if(it.kind==='ext'){
+    const sp = parseExtSpec_(it.spec) || {};
+    state.ex = {w: sp.w?String(sp.w):'', len: sp.len?String(sp.len):'',
+                thick: EXT_THICKS.includes(sp.thick)?sp.thick:10, thickCustom: !!sp.thick && !EXT_THICKS.includes(sp.thick),
+                thickTxt: (sp.thick && !EXT_THICKS.includes(sp.thick)) ? String(sp.thick) : '',
+                code:it.code||'', qty:it.qty||1};
+    state.newSection='ext'; save(LS_SECTION,state.newSection);
   } else if(it.kind==='panel'){
     state.pd = {code:it.code||'', qty:it.qty||1};
     state.newSection='prodium'; save(LS_SECTION,state.newSection);
@@ -12152,6 +12260,11 @@ function docRowHTML_(it, idx, priced, showFrameHCol, oddFrameW, titleTxt){
     // سطر الحلق بيكتب عرض الحلق، وسطر البرور بيكتب مقاسه، في نفس خانات الجدول
     if(it.kind==='frame'){ frameW = docFrameCm_(it) || '—'; }
     else { brorTxt = docBrorSize_(it) || '—'; }
+  } else if(it.kind==='ext'){
+    // الاكستنشن: العرض والطول بيتسحبوا من المواصفات ('20 سم — 215×10')، والسمك مكتوب في اسم الصنف
+    const sp = parseExtSpec_(it.spec);
+    if(sp){ widthTxt = sp.w; heightTxt = sp.len; }
+    unit = 'اكستنشن';
   } else if(it.kind==='mabra'){
     // المعبرة: العرض والارتفاع بيتسحبوا من المواصفات ('15 سم — 131×220') ويتحطوا في خانتيهم
     const sp = parseMabraSpec_(it.spec);
@@ -12402,7 +12515,7 @@ function docCounts387_(o){
     if(std.includes(w))by[w]=(by[w]||0)+n;else other[w||'؟']=(other[w||'؟']||0)+n;
     add(std.includes(w)?String(w):'o'+(w||'؟'));
   });
-  const sa=items.filter(it=>it.kind==='frame'),sb=items.filter(it=>it.kind==='bror'),sp=items.filter(it=>it.kind==='panel'),sm=items.filter(it=>it.kind==='mabra');
+  const sa=items.filter(it=>it.kind==='frame'),sb=items.filter(it=>it.kind==='bror'),sp=items.filter(it=>it.kind==='panel'),sm=items.filter(it=>it.kind==='mabra'),sx=items.filter(it=>it.kind==='ext');
   const frameRods=sa.reduce((s,it)=>s+q(it)*((it.isSet||String(it.unit||'')==='set')?RODS_PER_SET:1),0);
   const rodLen=it=>{const r=Number(it.rodCm)>0?Number(it.rodCm):Number((String(it.unit||'').match(/^rod\s+(\d+(?:\.\d+)?)/)||[])[1])||0;return r;};
   const grp=(arr,keyf,valf)=>{const m=new Map();arr.forEach(it=>{const k=keyf(it);m.set(k,(m.get(k)||0)+valf(it));});return [...m.entries()];};
@@ -12412,9 +12525,11 @@ function docCounts387_(o){
   const frameList=grp(sa,it=>((it.isSet||String(it.unit||'')==='set')?-1:rodLen(it))+'|'+brorCode_(it),it=>(it.isSet||String(it.unit||'')==='set')?q(it)*RODS_PER_SET:q(it)).map(([k,v])=>{const i=k.indexOf('|');return [+k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>(b[0]-a[0])||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([len,code,v])=>[(code?code+' · ':'')+(len===-1?'طقم حلق (أعواد)':lenLbl(len)),v]);
   const mabraList=grp(sm,it=>brorCode_(it)+'|'+(String(it.spec||'').trim()),q).map(([k,v])=>{const i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([code,spec,v])=>{const m=/^(\d+(?:\.\d+)?)\s*سم\s*—\s*(\d+(?:\.\d+)?×\d+(?:\.\d+)?)/.exec(spec);const lbl=m?'\u2066'+(code?code+' · ':'')+m[2]+'\u2069 · '+m[1]+' سم':(code?'\u2066'+code+'\u2069 · ':'')+(spec||'معبرة');return [lbl,v];});
   const panelList=grp(sp,it=>(doorCode_(it.code||'')||String(it.code||'')||((/A0?\d+/i.exec(it.title||'')||[''])[0])||'—'),q).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true}));
-  const accItems=items.filter(it=>!['door','frame','bror','panel','mabra'].includes(it.kind)&&!isCutLine_(it)&&!woodServiceLine_(it)&&q(it)>0);
+  // v572: الاكستنشن ليه بوكس لوحده في الملخص — ماينفعش ينزل في الإكسسوار
+  const extList=grp(sx,it=>brorCode_(it)+'|'+(String(it.spec||'').trim()),q).map(([k,v])=>{const i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1),v];}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'en',{numeric:true})||String(a[1]).localeCompare(String(b[1]),'en',{numeric:true})).map(([code,spec,v])=>{const sp=parseExtSpec_(spec);const lbl=sp?(code?'\u2066'+code+'\u2069 · ':'')+mbNum_(sp.len)+'×'+mbNum_(sp.w)+' · '+mbNum_(sp.thick)+'\u00A0سم':(code?'\u2066'+code+'\u2069 · ':'')+(spec||'اكستنشن');return [lbl,v];});
+  const accItems=items.filter(it=>!['door','frame','bror','panel','mabra','ext'].includes(it.kind)&&!isCutLine_(it)&&!woodServiceLine_(it)&&q(it)>0);
   const accList=grp(accItems,it=>String(flowDisplayTitle_(it.title||it.titleEn||it.id||'')||it.title||'صنف').trim(),q);
-  return {cats,total,by,other,special,hafr,print,accList,brorList,frameList,mabraList,panelList,frameRods,brorRods:sb.reduce((s,it)=>s+q(it),0),panels:sp.reduce((s,it)=>s+q(it),0),mabra:sm.reduce((s,it)=>s+q(it),0),hasDoors:doors.length>0};
+  return {cats,total,by,other,special,hafr,print,accList,brorList,frameList,mabraList,panelList,frameRods,brorRods:sb.reduce((s,it)=>s+q(it),0),panels:sp.reduce((s,it)=>s+q(it),0),mabra:sm.reduce((s,it)=>s+q(it),0),extList,extCount:sx.reduce((s,it)=>s+q(it),0),hasDoors:doors.length>0};
 }
 /* v517: تصنيف أبواب الأوردر لأربع فئات لكل مقاس — ستاندر/خاص × سادة/طباعة.
    ستاندر = مقاس قياسي بارتفاع 215 من غير قص، خاص = مقاس خاص أو محتاج قص.
@@ -12492,7 +12607,7 @@ function docCountsHTML387_(o,eco,showEmpty){
     <thead><tr><th style="${thS()};text-align:right">المقاس</th><th style="${thS()}">العدد</th>${liveCols.map(kv=>`<th style="${thS()}">${kv[1]}</th>`).join('')}</tr></thead>
     <tbody>${rows4.map(r=>`<tr><td style="${T};text-align:right;font-weight:900">${shortLbl(r.label)}</td><td style="${T};font-size:9px">${nn(r.qty)}</td>${liveCols.map(kv=>`<td style="${T}">${nn(r[kv[0]])}</td>`).join('')}</tr>`).join('')}<tr><td style="${T};${ttS()};text-align:right;font-weight:900">الإجمالي</td><td style="${T};${ttS()};font-size:9.5px">${sum4('qty')}</td>${liveCols.map(kv=>`<td style="${T};${ttS()}">${nn(sum4(kv[0]))}</td>`).join('')}</tr></tbody></table>
     <div style="font-size:9.5px;color:#000000;font-weight:800;margin-top:3px;line-height:1.35;${F}">${note}</div></div>`,CUR.b,'flex:0 0 44%'):'';
-  const accDefs=[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]];
+  const accDefs=[['أعواد الحلق المنفصل',c.frameRods,c.frameList],['أعواد البرور المنفصل',c.brorRods,c.brorList],['ألواح بروديوم',c.panels,c.panelList],['معبرة',c.mabra,c.mabraList],['اكستنشن',c.extCount,c.extList],['الإكسسوار',(c.accList||[]).reduce((t,x)=>t+x[1],0),c.accList]];
   /* v564: بلوك الإكسسوارات بقى جدول بعمودين — «الصنف» و«العدد» بعمود رقم ثابت،
      فالأرقام بتتسطر تحت بعض بدل ما كانت بتنزل سطر لوحدها في عمود ضيق.
      كارت الإكسسوار بياخد باقي عرض المربع جنب كارت الأبواب، والمربع بقى بعرض الورقة
@@ -12519,11 +12634,12 @@ function docCountsHTML387_(o,eco,showEmpty){
   const sideAcc=(accEntry&&(accEntry[2]||[]).length>=4)?accEntry:null;
   // فئة واحدة زيادة (حلق / برور) بتقف في نفس الصف جنبهم بدل صف تحتها،
   // عشان المربع كله يبقى صف واحد قصير. اتنين وأكتر بينزلوا صف تحت.
-  const inlineRest=(sideAcc&&restAcc.length===1)?restAcc:[];
+  // v572: لحد كارتين زيادة (حلق + اكستنشن) بيتكدسوا في عمود واحد جنب الأبواب والإكسسوار،
+  // فالمربع مايطولش صف كامل لما نضيف صنف جديد — والورقة تفضل صفحة واحدة.
+  const inlineRest=(sideAcc&&restAcc.length&&restAcc.length<=2)?restAcc:[];
   const bottomCards=(sideAcc?restAcc.filter(a=>inlineRest.indexOf(a)<0):(accEntry?[accEntry]:[]).concat(restAcc));
-  const inlineW=inlineRest.length?'flex:0 0 25%':'';
   const accCol=sideAcc?`<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:5px">${accCard(sideAcc,'flex:0 0 auto',PAL.green)}</div>`:'';
-  const inlineCards=inlineRest.map((a,i)=>accCard(a,inlineW,RESTPAL[i%RESTPAL.length])).join('');
+  const inlineCards=inlineRest.length?`<div style="flex:0 0 25%;min-width:0;display:flex;flex-direction:column;gap:5px">${inlineRest.map((a,i)=>accCard(a,'flex:0 0 auto',RESTPAL[i%RESTPAL.length])).join('')}</div>`:'';
   const doorCardW=c.hasDoors?doorCard.replace('flex:0 0 44%',(accCol||inlineCards)?(inlineRest.length?'flex:0 0 40%':'flex:0 0 46%'):'flex:0 0 100%'):'';
   const topRow=(doorCardW||accCol||inlineCards)?`<div style="display:flex;gap:6px;align-items:flex-start">${doorCardW}${accCol}${inlineCards}</div>`:'';
   const perRow=bottomCards.length<=2?Math.max(1,bottomCards.length):(bottomCards.length===4?2:3);
@@ -12606,7 +12722,7 @@ function catalogDrawingBlock_(code,h){
 }
 function docTotalsHTML(o,eco){
   const items=o.items||[], doorItems=items.filter(it=>it.kind==='door');
-  const standalone=items.filter(it=>it.kind==='frame'||it.kind==='bror'||it.kind==='mabra'||it.kind==='panel');
+  const standalone=items.filter(it=>it.kind==='frame'||it.kind==='bror'||it.kind==='mabra'||it.kind==='panel'||it.kind==='ext');
   if(!doorItems.length&&!standalone.length) return '';
   const groups={};
   doorItems.forEach(it=>{
@@ -12982,9 +13098,9 @@ async function exportExcel(orders,fname){
         const pp=itemProdPending_(it);
         const row=[
           o.id, xlDate_(o.ts), o.name||'', String(o.phone||''), o.region||'', o.status||'',
-          isDoor?'Door':(it.kind==='frame'?'Frame':it.kind==='bror'?'Bror':it.kind==='panel'?'Panel':it.kind==='mabra'?'Mabra':METER_KINDS_[it.kind]?METER_KINDS_[it.kind].type:'Accessory'),
+          isDoor?'Door':(it.kind==='frame'?'Frame':it.kind==='bror'?'Bror':it.kind==='panel'?'Panel':it.kind==='mabra'?'Mabra':it.kind==='ext'?'Extension':METER_KINDS_[it.kind]?METER_KINDS_[it.kind].type:'Accessory'),
           it.titleEn||it.title||'', it.code||'',
-          isDoor?(it.sizeEn||it.sizeTxt||''):(isRod?(it.spec||''):((it.kind==='panel'||it.kind==='mabra'||METER_KINDS_[it.kind])?(it.spec||''):'')),
+          isDoor?(it.sizeEn||it.sizeTxt||''):(isRod?(it.spec||''):((it.kind==='panel'||it.kind==='mabra'||it.kind==='ext'||METER_KINDS_[it.kind])?(it.spec||''):'')),
           isDoor?(it.doorHeight||''):'',
           isDoor?(it.frame||''):'',
           isDoor?(it.frameHeight||''):'',
@@ -13224,7 +13340,7 @@ function flowMeta_(it){
 }
 function flowHasLegacy_(){return !!(state.pick.code&&(Object.keys(state.pick.sizes||{}).length||state.pick.customOn||state.pick.note));}
 function flowPersist_(){const ok=save(FLOW_KEY_,doorFlow_);if(!ok)toast('تعذّر حفظ آخر التغييرات. البيانات القديمة محفوظة؛ ما تقفلش الصفحة وفضّي مساحة',7000);return ok;}
-function flowProductPersist_(){const p={};for(const k of ['fr','br','sp','vn','mb','pd','acc'])p[k]=state[k];const ok=save(FLOW_PRODUCTS_KEY_,p);if(!ok)toast('تعذّر حفظ آخر التغييرات. البيانات القديمة محفوظة؛ ما تقفلش الصفحة وفضّي مساحة',7000);return ok;}
+function flowProductPersist_(){const p={};for(const k of ['fr','br','sp','vn','mb','ex','pd','acc'])p[k]=state[k];const ok=save(FLOW_PRODUCTS_KEY_,p);if(!ok)toast('تعذّر حفظ آخر التغييرات. البيانات القديمة محفوظة؛ ما تقفلش الصفحة وفضّي مساحة',7000);return ok;}
 function flowGo_(stage){doorFlow_.stage=stage;flowPersist_();render();window.scrollTo({top:0});}
 function flowNum_(label,key,value,i){const input=`<input type="number" step="any" min="0" inputmode="decimal" data-flow-input="${key}" ${i==null?'':`data-flow-index="${i}"`} value="${esc(value)}">`;return `<label class="fld"><span>${label}</span>${key==='qty'?`<span class="flow-qty282" dir="ltr"><button type="button" data-flow-step282="1" data-flow-index="${i}" aria-label="زيادة الكمية">+</button>${input}<button type="button" data-flow-step282="-1" data-flow-index="${i}" aria-label="تقليل الكمية">−</button></span>`:input}</label>`;}
 function flowChoices_(key,values,selected,i){return `<div class="flow-chips">${values.map(([value,label])=>`<button type="button" class="chip ${String(value)===String(selected)?'on':''}" data-flow-choice="${key}" data-value="${esc(value)}" ${i==null?'':`data-flow-index="${i}"`}>${String(label).replace(/(\d+\s*×\s*\d+)/g,'<bdi dir="ltr">$1</bdi>')}</button>`).join('')}</div>`;}
@@ -13433,7 +13549,7 @@ function flowView_(){
  if(_pulledLine||f.stage==='legacy'||(flowHasLegacy_()&&f.legacyChoice!==false&&state.newSection==='doors')){state.newStep='items';return `<div class="note">مسودة سابقة محفوظة، كمّلها بنفس اختياراتها أو ارجع للأصناف. البيانات القديمة لا تتحول تلقائيًا للطريقة الجديدة.</div>${flowButton_('categories','عرض الأصناف',true)}${flowLegacyView_()}`;}
  if(state.newSection&&state.newSection!=='doors'&&f.stage==='categories'){state.newStep='items';return `${flowButton_('categories-clear','رجوع للأصناف',true)}${flowLegacyView_()}`;}
  let body='';
- if(f.stage==='categories')body=`<div class="v5-prog"><i style="width:33.3%"></i></div><div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
+ if(f.stage==='categories')body=`<div class="v5-prog"><i style="width:33.3%"></i></div><div class="flow-categories">${[['doors','الأبواب'],['frame','حلق فقط'],['bror','برور فقط'],['acc','الإكسسوارات'],['mabra','معبرة'],['ext','اكستنشن'],['prodium','ألواح بروديوم'],['strip','شريط'],['veneer','قشرة']].map(([k,v])=>`<button type="button" class="card" data-flow-category="${k}">${ico(k==='doors'?'door':k==='acc'?'parts':k==='prodium'?'panel':k)}<b>${v}</b></button>`).join('')}</div>`;
  else if(f.stage==='owner')body=flowOwnerHTML_();
  else if(f.stage==='doors')body=`<div class="v5-prog"><i style="width:66.6%"></i></div>${stepHead_('٢','اختار اللون')}<div class="flow-doors">${DOORS.map(d=>{const S=doorCatImg_(d.code)||doorFullImg_(d.code)||(window.__CARD_&&window.__CARD_[d.code])||FLOW_PLAIN_[d.code],im=`<img class="fdimg" src="${S}" alt="الباب ${d.code}">`,inner=DOOR_REALFULL_[doorCode_(d.code)]?im:`<i class="doorcard-frame289 bror289" style="${doorRingStyle_(d.code,S)}"><i class="doorcard-frame289 frame289" style="${doorRingStyle_(d.code,S)}">${im}</i></i>`;return `<button type="button" class="card" data-flow-code="${d.code}">${inner}<bdi>${d.code}</bdi>${d.name?`<small>${esc(d.name)}</small>`:''}</button>`}).join('')}</div>${flowButton_('categories','رجوع للأصناف',true)}`;
  else if(f.stage==='config345')body=flowConfig345_(f);
@@ -13535,7 +13651,7 @@ function fresh357_(){
     if(state.editingId||state.editingMeta||(typeof _pulledLine!=='undefined'&&_pulledLine))return;
     const f=doorFlow_;
     resetPickerFor_('door');
-    ['frame','bror','mabra','panel','strip','veneer','acc'].forEach(resetPickerFor_);
+    ['frame','bror','mabra','ext','panel','strip','veneer','acc'].forEach(resetPickerFor_);
     doorFlow_=Object.assign(flowBlank_(),{ownerChosen:!!f.ownerChosen,ownerConfirmedV276:f.ownerConfirmedV276,ownerChoice278:f.ownerChoice278,stage:state.newSection==='doors'?'doors':'categories'});
     save('wpc_pick_draft_v265',state.pick);flowPersist_();flowProductPersist_();
   }catch(e){}
@@ -13668,14 +13784,14 @@ function flowDrawingCard_(g,eco){
 const flowNativeFocusKey_=focusKey_;
 focusKey_=function(el){if(el&&el.dataset&&el.dataset.flowInput)return '#view [data-flow-input="'+el.dataset.flowInput+'"]'+(el.dataset.flowIndex!=null?'[data-flow-index="'+el.dataset.flowIndex+'"]':'');return flowNativeFocusKey_(el);};
 
-const _flowProductDraft_=load(FLOW_PRODUCTS_KEY_,{});for(const k of ['fr','br','sp','vn','mb','pd','acc'])if(_flowProductDraft_[k]&&typeof _flowProductDraft_[k]==='object')state[k]=_flowProductDraft_[k];
+const _flowProductDraft_=load(FLOW_PRODUCTS_KEY_,{});for(const k of ['fr','br','sp','vn','mb','ex','pd','acc'])if(_flowProductDraft_[k]&&typeof _flowProductDraft_[k]==='object')state[k]=_flowProductDraft_[k];
 
 /* Additive safety for native cart mutations. Native calculations and record shapes stay unchanged. */
 const FLOW_PENDING_EDIT_='wpc_native_pending_edit_v1';
 let flowCartSaveSerial_=0,flowCartSaveOk_=true,flowNativeBusy_=false;
 const flowNativeSaveCart_=saveCart_;
 saveCart_=function(){const ok=flowNativeSaveCart_();flowCartSaveSerial_++;flowCartSaveOk_=ok;return ok;};
-function flowCartSnapshot_(){const out={};for(const k of ['cart','pick','fr','br','mb','pd','sp','vn','acc'])out[k]=JSON.parse(JSON.stringify(state[k]));return {fields:out,pulled:_pulledLine?JSON.parse(JSON.stringify(_pulledLine)):null};}
+function flowCartSnapshot_(){const out={};for(const k of ['cart','pick','fr','br','mb','ex','pd','sp','vn','acc'])out[k]=JSON.parse(JSON.stringify(state[k]));return {fields:out,pulled:_pulledLine?JSON.parse(JSON.stringify(_pulledLine)):null};}
 function flowCartRollback_(snapshot){for(const [k,v]of Object.entries(snapshot.fields))state[k]=v;_pulledLine=snapshot.pulled;renderNow();}
 function flowNativeTransaction_(fn){return function(...args){
  if(flowNativeBusy_||_flowBusy_){toast('استنى حفظ التعديل الحالي');return false;}
@@ -13686,9 +13802,9 @@ function flowNativeTransaction_(fn){return function(...args){
 };}
 const flowNativeRestorePulled_=restorePulledLine_;
 restorePulledLine_=flowNativeTransaction_(flowNativeRestorePulled_);
-for(const name of ['addDoor','addRod','addMabra','addPanel','addMeter_','addAccessories']){
- const original=({addDoor,addRod,addMabra,addPanel,addMeter_,addAccessories})[name],guarded=flowNativeTransaction_(original);
- if(name==='addDoor')addDoor=guarded;else if(name==='addRod')addRod=guarded;else if(name==='addMabra')addMabra=guarded;else if(name==='addPanel')addPanel=guarded;else if(name==='addMeter_')addMeter_=guarded;else addAccessories=guarded;
+for(const name of ['addDoor','addRod','addMabra','addExt','addPanel','addMeter_','addAccessories']){
+ const original=({addDoor,addRod,addMabra,addExt,addPanel,addMeter_,addAccessories})[name],guarded=flowNativeTransaction_(original);
+ if(name==='addDoor')addDoor=guarded;else if(name==='addRod')addRod=guarded;else if(name==='addMabra')addMabra=guarded;else if(name==='addExt')addExt=guarded;else if(name==='addPanel')addPanel=guarded;else if(name==='addMeter_')addMeter_=guarded;else addAccessories=guarded;
 }
 const flowNativeEditCart_=editCartLine;
 editCartLine=function(index){
@@ -14002,6 +14118,8 @@ function dirtyBlocksReload281_(){
    if(sp&&(sp.code||sp.qty))return 'strip';
    if(vn&&(vn.code||vn.qty))return 'veneer';
    if(mb&&(mb.code||mb.doorW||mb.qty||mb.wallCustom||mb.wallTxt||mb.custom))return 'mabra';
+   const ex=state.ex;
+   if(ex&&(ex.code||ex.qty||ex.w||ex.len||ex.thickCustom||ex.thickTxt))return 'ext';
    if(pd&&(pd.code||pd.qty))return 'prodium';
    if(state.acc&&Object.keys(state.acc).length)return 'acc';
  }catch(e){}
@@ -14311,7 +14429,7 @@ restorePrintThumbnails_();
 </script>
 <script>
 
-const FLOW_CATEGORIES276_=[['doors','door','الأبواب'],['frame','frame','حلق فقط'],['bror','bror','برور فقط'],['acc','parts','إكسسوارات'],['mabra','mabra','معبرة'],['prodium','panel','بروديوم'],['strip','strip','شريط'],['veneer','veneer','قشرة']];
+const FLOW_CATEGORIES276_=[['doors','door','الأبواب'],['frame','frame','حلق فقط'],['bror','bror','برور فقط'],['acc','parts','إكسسوارات'],['mabra','mabra','معبرة'],['ext','mabra','اكستنشن'],['prodium','panel','بروديوم'],['strip','strip','شريط'],['veneer','veneer','قشرة']];
 function flowCategoryNav276_(){if(doorFlow_&&doorFlow_.stage==='config345')return '';return `<nav class="flow-category-nav276" aria-label="أصناف الطلب">${FLOW_CATEGORIES276_.map(([k,ic,label])=>`<button type="button" class="${state.newSection===k?'on':''}" data-flow-category="${k}">${ico(ic)}<span>${label}</span></button>`).join('')}</nav>`;}
 function flowSelectCategory276_(k){if(!freshItem296_())return;if(_pulledLine){restorePulledLine_(true);if(_pulledLine){toast("تعذّر استرجاع البند؛ كمل التعديل قبل تغيير الصنف",6500);return;}}const f=doorFlow_;f.choosingAnother279=false;if(!f.ownerConfirmedV276)f.afterOwner281=k;if(state.newSection==='doors'&&!['categories','owner'].includes(f.stage))f.doorResume276=f.stage;state.newSection=k;save(LS_SECTION,k);if(k==='doors'){f.legacyChoice=false;f.stage='doors';}else f.stage='categories';flowPersist_();render();window.scrollTo({top:0});}
 const flowViewBefore276_=viewNew;
@@ -14561,7 +14679,7 @@ function cutHistoryChoice294_(ov){return new Promise(resolve=>{
 </script>
 <script>
 /* v296: fresh item boundaries do not reuse prior selections. Cart and order identity stay intact. */
-const FRESH_PICKERS296_={fr:{cm:10, code:'', doorW:'', kind:'full', qty:'', brSize:'', brQty:'', brLen:'', nonStd:false, jamb:2, header:1, jambCm:220, headerCm:110, extra:[], rods:'', rodsCm:'', note:'', unit:'cm'},br:{size:'6×9', code:'', rods:'', len:BROR_ROD_M_DEFAULT, unit:'m'},sp:{code:'', qty:''},vn:{code:'', qty:''},mb:{wall:10, wallCustom:false, wallTxt:'', code:'', doorW:'', custom:false, w:'', h:'', qty:''},pd:{code:'', qty:''},acc:{}};
+const FRESH_PICKERS296_={fr:{cm:10, code:'', doorW:'', kind:'full', qty:'', brSize:'', brQty:'', brLen:'', nonStd:false, jamb:2, header:1, jambCm:220, headerCm:110, extra:[], rods:'', rodsCm:'', note:'', unit:'cm'},br:{size:'6×9', code:'', rods:'', len:BROR_ROD_M_DEFAULT, unit:'m'},sp:{code:'', qty:''},vn:{code:'', qty:''},ex:{w:'', len:'', thick:10, thickCustom:false, thickTxt:'', code:'', qty:''},mb:{wall:10, wallCustom:false, wallTxt:'', code:'', doorW:'', custom:false, w:'', h:'', qty:''},pd:{code:'', qty:''},acc:{}};
 const FRESH_BACKUP296_='wpc_picker_recovery_v296';
 function freshItem296_(){
  if(flowNativeBusy_||_flowBusy_){toast('استنى حفظ التعديل الحالي');return false;}
@@ -14909,7 +15027,7 @@ html[data-theme="light"] .ordFilter input[type=search]{background:#fff!important
 </style>
 <script id="v449">
 (function(){
- var NAMES={frame:'حلق فقط',bror:'برور فقط',acc:'إكسسوارات',mabra:'معبرة',prodium:'بروديوم',strip:'شريط',veneer:'قشرة'};
+ var NAMES={frame:'حلق فقط',bror:'برور فقط',acc:'إكسسوارات',mabra:'معبرة',ext:'اكستنشن',prodium:'بروديوم',strip:'شريط',veneer:'قشرة'};
  var prev=viewNew;
  viewNew=function(){
   var html=prev.apply(this,arguments);
