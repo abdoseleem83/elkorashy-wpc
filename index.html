@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v573';
+const APP_BUILD = 'v574';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -3724,11 +3724,56 @@ function changeApprovedPrintMode_(w,mode){
   e.printMode=mode;saveApprovedPick_();render();
 }
 function closeApprovedPrintPicker_(){const el=document.getElementById('approvedPrintPicker');if(el)el.remove();}
+/* v574: كل النوافذ اللي كانت معمولة بإيد بقت تفتح في عنصر <dialog> الأصلي بتاع المتصفح.
+   الشكل ما اتغيرش: نفس الـCSS ونفس الخلفية، بس بقت في الطبقة الأصلية (top layer)، وبتقفل
+   بـ Escape وزر الرجوع في الأندرويد من غير ما نلمس أي بيانات أو أوردرات. */
+let _ovOpenCount=0,_ovPushed=false,_ovBackGuard=0;
+function ovCloser_(ov){
+  if(!ov||!ov.isConnected)return;
+  const b=ov.querySelector('[data-approved-close],#closeDoorPreview,#closeQuoteTier,#closeInstallHelp,#newOrdersClose,#ordNoteDone,#sdBack,[data-pcat="close"],.rpv-x,[data-close294]');
+  if(b){b.click();return;}
+  ov.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+}
+function ovCloseTop_(){
+  const ds=[...document.querySelectorAll('dialog.ovhost')].filter(d=>d.open);
+  if(!ds.length)return;
+  ovCloser_(ds[ds.length-1].firstElementChild);
+}
+window.addEventListener('popstate',()=>{
+  if(_ovBackGuard>0){_ovBackGuard--;return;}
+  _ovPushed=false;   /* المستخدم داس رجوع: مدخل التاريخ بتاعنا اتصرف خلاص — مش هندوس رجوع تاني */
+  ovCloseTop_();
+});
+function ovMount_(ov){
+  try{
+    const d=document.createElement('dialog');
+    d.className='ovhost';
+    d.appendChild(ov);
+    document.body.appendChild(d);
+    d.addEventListener('cancel',ev=>{ev.preventDefault();ovCloser_(ov);});
+    d.addEventListener('click',ev=>{if(ev.target===d)ovCloser_(ov);});
+    if(d.showModal)d.showModal();else d.setAttribute('open','');
+    /* التركيز يروح على النافذة نفسها مش على أول زرار — عشان الشكل يفضل زي ما هو بالحرف */
+    d.setAttribute('tabindex','-1');try{d.focus({preventScroll:true});}catch(e){}
+    _ovOpenCount++;
+    if(!_ovPushed){_ovPushed=true;try{history.pushState({ovhost:1},'');}catch(e){_ovPushed=false;}}
+    const mo=new MutationObserver(()=>{
+      if(d.firstElementChild)return;
+      mo.disconnect();
+      try{if(d.open)d.close();}catch(e){}
+      d.remove();
+      _ovOpenCount=Math.max(0,_ovOpenCount-1);
+      if(_ovOpenCount===0&&_ovPushed){_ovPushed=false;if(history.state&&history.state.ovhost){_ovBackGuard++;try{history.back();}catch(e){_ovBackGuard=Math.max(0,_ovBackGuard-1);}}}
+    });
+    mo.observe(d,{childList:true});
+    return d;
+  }catch(e){document.body.appendChild(ov);}
+}
 function showApprovedPrintPicker_(w){
   const e=approvedPrintEntry_(w),color=state.pick.code,sampleColor=approvedPrintSampleColor_(color);if(!e||!e.print||!DOORS.some(d=>d.code===color))return;
   closeApprovedPrintPicker_();const m=approvedPrintMeta_(e),ov=document.createElement('div');ov.id='approvedPrintPicker';ov.className='approved-print-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','اختيار رسمة الطباعة المعتمدة');
   ov.innerHTML=`<div class="approved-print-dialog"><div class="approved-print-heading"><div><b>اختار رسمة الطباعة</b><div>لون الباب المطلوب <span dir="ltr">${esc(color)}</span></div></div><button type="button" class="btn outline" data-approved-close="1" aria-label="إغلاق">✕</button></div><div data-approved-reference-note class="approved-print-hint" style="margin:0 0 10px">${esc(approvedPrintReferenceNote_(color,sampleColor))}</div><div class="approved-print-grid">${APPROVED_PRINT_CODES_.map(code=>'<button type="button" class="approved-print-option '+(m&&m.code===code?'on':'')+'" data-approved-choose="'+code+'" data-approved-width="'+esc(w)+'"><img src="'+esc(approvedPrintData_(sampleColor,code))+'" alt="'+code+'، عينة '+sampleColor+'"><b dir="ltr">'+code+'</b></button>').join('')}</div><div class="approved-print-hint">الصور من الكتالوج المعتمد. المقاسات والتجهيزات تُحدد مع الباب، والصورة ليست ملف تشغيل ماكينة.</div></div>`;
-  ov.addEventListener('click',ev=>{if(ev.target===ov)closeApprovedPrintPicker_();});document.body.appendChild(ov);ov.querySelector('[data-approved-close]').focus();
+  ov.addEventListener('click',ev=>{if(ev.target===ov)closeApprovedPrintPicker_();});ovMount_(ov);ov.querySelector('[data-approved-close]').focus();
 }
 async function selectApprovedPrint_(w,code){
   const color=state.pick.code,sampleColor=approvedPrintSampleColor_(color),e=approvedPrintEntry_(w),data=approvedPrintData_(sampleColor,code);if(!e||!e.print||!data||!DOORS.some(d=>d.code===color))throw new Error('اختار الباب ورسمة من الكتالوج المعتمد');
@@ -4068,7 +4113,7 @@ function showDoorPreview(code){
         <button id="closeDoorPreview" style="flex:0 0 auto;background:rgba(255,255,255,.15);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px">إغلاق</button>
       </div>
     </div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   ov.addEventListener('click', e=>{ if(e.target===ov) ov.remove(); });
   document.getElementById('closeDoorPreview').onclick = () => ov.remove();
 }
@@ -5223,7 +5268,7 @@ function showOrdNote_(){
     <div class="sub">بتظهر للمصنع على الطلب والمستند.</div>
     <textarea rows="4" class="ordnote-ta" style="width:100%" placeholder="أي تفاصيل إضافية عن الطلب — لون، مواعيد، تسليم…" data-act="ord-note">${esc(state.orderNote)}</textarea>
     <button id="ordNoteDone" style="width:100%;margin-top:10px;background:linear-gradient(180deg,var(--brand-lt),var(--brand));color:#fff;padding:11px;border-radius:12px;font-size:14px;font-weight:700">تم</button></div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   const close=()=>{ ov.remove(); render(); };
   document.getElementById('ordNoteDone').onclick=close;
   ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
@@ -7103,7 +7148,7 @@ function showQuoteTierPicker(o){
       ${btn('dist')}${btn('showroom')}
       <button id="closeQuoteTier" style="margin-top:6px;background:rgba(255,255,255,.15);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px">إلغاء</button>
     </div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   ov.addEventListener('click', e=>{ if(e.target===ov) ov.remove(); });
   document.getElementById('closeQuoteTier').onclick = () => ov.remove();
   ov.querySelectorAll('[data-tier]').forEach(b=>{
@@ -8714,7 +8759,7 @@ function showReportPreview_(html, title, orderId, pdfKind){
       <button class="rpv-x" data-act="rpv-close" aria-label="إغلاق المعاينة">${ico('x')}</button>
     </div>
     <div class="rpv-scroll"><div class="rpv-fit"><div class="rpv-page">${html}</div></div></div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
 
   // نظبط التصغير حسب عرض الشاشة
   const fit = () => {
@@ -9176,7 +9221,7 @@ function showNewOrdersPopup_(list){
       </div>
       <button id="newOrdersClose" style="width:100%;margin-top:10px;background:rgba(255,255,255,.15);color:#fff;padding:11px;border-radius:12px;font-size:13.5px">تمام، شفتها</button>
     </div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   const close = ()=>ov.remove();
   ov.addEventListener('click', e=>{ if(e.target===ov) close(); });
   document.getElementById('newOrdersClose').onclick = close;
@@ -11975,7 +12020,7 @@ function showSameDayDialog_(hit){
       : `<button id="sdBack" class="btn brand" style="width:100%;padding:13px;font-weight:700;margin-top:12px">تمام، هبلّغ المصنع</button>
          <button id="sdNew" class="btn ghost" style="width:100%;padding:12px;margin-top:8px">ابعته كأوردر جديد برضه</button>`}
   </div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   const close = ()=>ov.remove();
   document.getElementById('sdBack').onclick = close;
   document.getElementById('sdNew').onclick = ()=>{ close(); submitOrder(); };
@@ -13279,7 +13324,7 @@ function showInstallHelp(){
     ${body}
     <button id="closeInstallHelp" style="margin-top:20px;background:linear-gradient(180deg,#6FC1FA,#3FA9F5);color:#06131F;padding:11px 26px;border-radius:10px;font-weight:700;font-size:15px">تمام</button>
   </div>`;
-  document.body.appendChild(ov);
+  ovMount_(ov);
   ov.addEventListener('click', e=>{ if(e.target===ov) ov.remove(); });
   document.getElementById('closeInstallHelp').onclick = () => ov.remove();
 }
@@ -13462,7 +13507,7 @@ function printCatOpen_(){
 }
 function printCatPaint_(){
   let ov=document.getElementById('printCatOv');
-  if(!ov){ov=document.createElement('div');ov.id='printCatOv';ov.className='pcat-ov';ov.addEventListener('click',ev=>{if(ev.target===ov)printCatClose_();});document.body.appendChild(ov);}
+  if(!ov){ov=document.createElement('div');ov.id='printCatOv';ov.className='pcat-ov';ov.addEventListener('click',ev=>{if(ev.target===ov)printCatClose_();});ovMount_(ov);}
   const st=_printCat_,src=catalogImg_(st.code),ready=catalogReady_();
   ov.innerHTML=`<div class="pcat" role="dialog" aria-modal="true" aria-label="تصميمات الطباعة">
    <div class="pcat-h"><div class="pcat-ht"><b>تصميمات الطباعة</b><span>EK01–EK22 · 22 تصميم · تصميمات المصمم</span></div><button type="button" class="btn outline" data-pcat="close" aria-label="إغلاق">✕</button></div>
@@ -14667,7 +14712,7 @@ async function factoryItemEdit294_(id,index){
     ov.querySelector('[data-result294]').textContent='تم حفظ التعديل مع الحفاظ على تقدم المصنع والمرفقات';
    }catch(e){ov.querySelector('[data-result294]').textContent=e.message+(attempted?' · العملية محفوظة للتحقق من إيصالها؛ لن نكرر الحفظ تلقائيًا.':'');}finally{processing=false;}
   };
-  document.body.appendChild(ov);
+  ovMount_(ov);
  }catch(e){toast(e.message,8000);}finally{busy(false);}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="factory-item-edit294"]');if(b)factoryItemEdit294_(b.dataset.id,Number(b.dataset.idx));});
@@ -15241,6 +15286,9 @@ html:root[data-theme] .szrow357 .chip,html:root[data-theme] .flow-chips .chip{fo
 html:root[data-theme] .flow-photo.v511 img{object-fit:contain!important;height:auto!important;max-height:min(46vh,380px)!important;width:auto!important;max-width:100%!important;border-radius:10px!important;background:#F4F6FA!important}
 /* v546: الكود في شاشات التطبيق بس بيتحوّل للدرجة الفاتحة في الدارك مود (الورقة البيضاء ما بتتأثرش) */
 html[data-theme="dark"] .cdhl-d{color:var(--ckd)!important}
+/* v574: مضيف النوافذ الأصلية — شفاف تمامًا، الشكل كله من الـCSS بتاع النافذة نفسها */
+html body dialog.ovhost{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;color:inherit!important}
+html body dialog.ovhost::backdrop{background:transparent!important}
 </style>
 </body>
 </html>
