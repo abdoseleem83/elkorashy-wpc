@@ -2776,7 +2776,7 @@ function warmExportLibs_(){
   (window.requestIdleCallback || (fn=>setTimeout(fn,1500)))(go, {timeout:4000});
 }
 
-const APP_BUILD = 'v578';
+const APP_BUILD = 'v591';
 var _nm372={edit:false};
 var _hid373=0;
 /* v376: طالما فيه أوردر شغّال (سلة فيها بنود، باب بدأ يتختار، بيانات عميل متكتبة، أو تعديل مفتوح) التطبيق مبيرجعش للرئيسية ومبيقفلش. */
@@ -15429,6 +15429,54 @@ html[data-theme="dark"] .cdhl-d{color:var(--ckd)!important}
 /* v574: مضيف النوافذ الأصلية — شفاف تمامًا، الشكل كله من الـCSS بتاع النافذة نفسها */
 html body dialog.ovhost{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;color:inherit!important}
 html body dialog.ovhost::backdrop{background:transparent!important}
+
+/* v591: البند ٩ — الكيبورد ما يغطيش خانة الكتابة. الشريطين السفليين بيختفوا وقت الكتابة،
+   والصفحة بتاخد مسافة سفلية بقدر الكيبورد عشان الخانة تتوسّط في الجزء الظاهر */
+body.kb-open #tabs,body.kb-open #bar{display:none!important}
+body.kb-open{padding-bottom:calc(var(--kb-inset,0px) + 12px)!important}
+body.kb-open #toast{bottom:calc(var(--kb-inset,0px) + 16px)!important}
 </style>
+<script>
+/* v591: البند ٩ — أول ما خانة كتابة تتاخد تركيز: الشريط السفلي يختفي، والصفحة تزق الخانة
+   للنص بعد ما الكيبورد يفتح، ولو visualViewport متاح المسافة السفلية بتتظبط على ارتفاع الكيبورد */
+(function(){
+  var TYPES=/^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/i;
+  function typing(el){return !!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!TYPES.test(el.type||'')));}
+  var root=document.documentElement,vv=window.visualViewport,t=null,last=null;
+  function inset(){
+    if(!vv)return 0;
+    var h=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+    return h>60?h:0;
+  }
+  function sync(){
+    root.style.setProperty('--kb-inset',inset()+'px');
+    var on=typing(document.activeElement)||inset()>0;
+    document.body.classList.toggle('kb-open',on);
+  }
+  function reveal(el){
+    if(!typing(el)||!el.isConnected)return;
+    try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){try{el.scrollIntoView();}catch(__){}}
+  }
+  document.addEventListener('focusin',function(e){
+    if(!typing(e.target))return;
+    last=e.target;
+    document.body.classList.add('kb-open');
+    clearTimeout(t);
+    t=setTimeout(function(){sync();reveal(last);},320);
+  },true);
+  document.addEventListener('focusout',function(e){
+    if(!typing(e.target))return;
+    clearTimeout(t);
+    setTimeout(function(){
+      if(!typing(document.activeElement)){document.body.classList.remove('kb-open');root.style.setProperty('--kb-inset','0px');}
+    },220);
+  },true);
+  if(vv){
+    vv.addEventListener('resize',function(){sync();reveal(document.activeElement);});
+    vv.addEventListener('scroll',function(){sync();});
+  }
+  window.addEventListener('orientationchange',function(){setTimeout(sync,300);});
+})();
+</script>
 </body>
 </html>
